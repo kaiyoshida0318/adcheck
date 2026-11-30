@@ -174,6 +174,12 @@ header + * { margin-top: 4px; }
 /* ★v1.1570★ 全体情報の表：足した項目の列（見出しに ✕）と、項目を選ぶプルダウン */
 .ix-x { margin-left: 6px; border: none; background: rgba(180,83,9,.12); color: #b45309; font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 4px; cursor: pointer; vertical-align: 1px; }
 .ix-x:hover { background: #b45309; color: #fff; }
+/* ★v1.1593★ 足した列の見出しをドラッグして並べ替え。落とす場所の左右にオレンジの線 */
+th.ix-drag { cursor: grab; user-select: none; }
+th.ix-drag:active { cursor: grabbing; }
+th.ix-dragging { opacity: .45; }
+th.ix-dropL { box-shadow: inset 3px 0 0 #ea580c !important; }
+th.ix-dropR { box-shadow: inset -3px 0 0 #ea580c !important; }
 .ix-pick { position: relative; margin-left: auto; }
 .ix-pbtn { font-size: 11.5px; font-weight: 700; padding: 4px 11px; border-radius: 7px; border: 1px solid #f59e0b; background: #fffbeb; color: #b45309; cursor: pointer; white-space: nowrap; font-family: inherit; }
 .ix-pbtn:hover { background: #fef3c7; }
@@ -1094,7 +1100,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1592</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1593</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -14670,7 +14676,26 @@ const INFO_XCOLS = [
 ];
 let _infoXCols = (function(){ try{ const a = JSON.parse(localStorage.getItem('adcheck_info_xcols') || '[]'); return Array.isArray(a) ? a.filter(k => INFO_XCOLS.some(c => c.k === k)) : []; }catch(e){ return []; } })();
 function _infoXColSet(k, on){ const s0 = new Set(_infoXCols); if (on) s0.add(k); else s0.delete(k); _infoXCols = INFO_XCOLS.map(c => c.k).filter(x => s0.has(x)); try{ localStorage.setItem('adcheck_info_xcols', JSON.stringify(_infoXCols)); }catch(e){} _infoXKeepOpen = !!on || _infoXKeepOpen; try{ renderRenewalGraph(); }catch(e){} }
-let _infoXKeepOpen = false;   /* チェックした直後はプルダウンを開いたままにする（続けて選べるように） */
+let _infoXKeepOpen = false;
+/* ★v1.1593★ 足した列は、見出しをつかんでドラッグすると場所を変えられる（決まった列の間にも置ける）。並びは adcheck_info_colorder に覚える */
+let _infoColOrder = (function(){ try{ const a = JSON.parse(localStorage.getItem('adcheck_info_colorder') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } })();
+let _ixDragId = null;
+function _ixOid(c){ return c.xk ? ('x:' + c.xk) : ('f:' + c.label); }
+function _ixDragStart(ev, id){ _ixDragId = id; try{ ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', id); }catch(e){} const th = ev.currentTarget; setTimeout(function(){ if (th) th.classList.add('ix-dragging'); }, 0); }
+function _ixDragEnd(ev){ _ixDragId = null; document.querySelectorAll('.ix-dragging,.ix-dropL,.ix-dropR').forEach(function(el){ el.classList.remove('ix-dragging','ix-dropL','ix-dropR'); }); }
+function _ixSide(ev, th){ const r = th.getBoundingClientRect(); return (ev.clientX < r.left + r.width / 2) ? 'L' : 'R'; }
+function _ixDragOver(ev, th){ if (!_ixDragId) return; ev.preventDefault(); try{ ev.dataTransfer.dropEffect = 'move'; }catch(e){}
+  const sd = _ixSide(ev, th); document.querySelectorAll('.ix-dropL,.ix-dropR').forEach(function(el){ if (el !== th) el.classList.remove('ix-dropL','ix-dropR'); });
+  th.classList.toggle('ix-dropL', sd === 'L'); th.classList.toggle('ix-dropR', sd === 'R'); }
+function _ixDragLeave(ev, th){ if (!th.contains(ev.relatedTarget)) th.classList.remove('ix-dropL','ix-dropR'); }
+function _ixDrop(ev, th){ ev.preventDefault(); const id = _ixDragId; const tid = th.getAttribute('data-oid'); const sd = _ixSide(ev, th); _ixDragEnd(ev); if (!id || !tid || id === tid) return;
+  const ids = Array.from(th.parentNode.querySelectorAll('th[data-oid]')).map(function(x){ return x.getAttribute('data-oid'); }).filter(function(x){ return x !== id; });
+  let i = ids.indexOf(tid); if (i < 0) return; if (sd === 'R') i++;
+  ids.splice(i, 0, id);
+  const rest = _infoColOrder.filter(function(x){ return ids.indexOf(x) < 0 && x !== id; });   /* 今は出ていない列の覚えも残す */
+  _infoColOrder = ids.concat(rest);
+  try{ localStorage.setItem('adcheck_info_colorder', JSON.stringify(_infoColOrder)); }catch(e){}
+  try{ renderRenewalGraph(); }catch(e){} }   /* チェックした直後はプルダウンを開いたままにする（続けて選べるように） */
 function _infoXPop(ev){ if (ev) ev.stopPropagation(); const p = document.getElementById('infoXPop'); if (!p) return; p.classList.toggle('open'); _infoXKeepOpen = p.classList.contains('open'); }
 document.addEventListener('click', function(e){ const p = document.getElementById('infoXPop'); if (!p || !p.classList.contains('open')) return; if (e.target.closest && e.target.closest('.ix-pick')) return; p.classList.remove('open'); _infoXKeepOpen = false; });
 function _infoXPickHtml(){
@@ -14719,6 +14744,9 @@ function _renderRenewalTableCore(labels, dataMap, code){
       if(d.src==='all'){ const se=_pick(d.name); if(se) c={label:d.label,color:'#92400e',fmt:se.fmt,vals:se.vals,dep:!!se.roas}; }
       else { const meta=_RENEWAL_METRICS[d.mk]; if(meta) c={label:d.label,color:'#92400e',fmt:meta.fmt,vals:_renewalMetricValues(d.mk,labels,dataMap,code),dep:(d.mk==='cpc')}; }
       if(c){ c.colBg='background:#fff8ec;'; c.thBg='background:#fdecc8;box-shadow:inset 0 3px 0 #f59e0b;'; c.xk=k; cols.push(c); } });
+    /* ★v1.1593★ ドラッグで決めた並びにする（覚えていない列は、今の順のまま後ろへ） */
+    cols.forEach(function(c){ c.oid=_ixOid(c); });
+    if(_infoColOrder.length){ const _pos=function(id){ const i=_infoColOrder.indexOf(id); return i<0?1e6:i; }; cols=cols.map(function(c,i){ return {c:c,i:i}; }).sort(function(a,b){ return (_pos(a.c.oid)-_pos(b.c.oid))||(a.i-b.i); }).map(function(o){ return o.c; }); }
   } else {
     const meta=_RENEWAL_METRICS[metric]||_RENEWAL_METRICS.roas;
     cols=[{label:meta.label,color:meta.color,fmt:meta.fmt,vals:_renewalMetricValues(metric,labels,dataMap,code),dep:(metric==='totsales'||metric==='cpc')}];
@@ -14736,7 +14764,9 @@ function _renderRenewalTableCore(labels, dataMap, code){
   const order=labels.map((_,i)=>i).reverse();
   const chip=l=>{ const _lt=_clTypes(l); const c=_lt.length>1?_clGradient(_lt):_clColor(l); const tl=_clLabel(l); const nt=(l.note||'').trim()||tl; return '<span style="display:inline-block;background:'+c+';color:#fff;font-size:10px;padding:1px 7px;border-radius:4px;margin:1px 2px 1px 0">'+l.date+' '+nt+'</span>'; };
   const _dateLbl=daily?'日付':'月'; const _igO=_igColGet(); const _igS=function(label){ var o=_igO[label]||{}; var a=o.a||'right'; var w=o.w; return 'text-align:'+a+';'+(w>0?('width:'+w+'px;min-width:'+w+'px;max-width:'+w+'px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'):''); }; const _dateSt=(function(){ var o=_igO[_dateLbl]||{}; var a=o.a||'left'; var w=o.w; return 'text-align:'+a+';'+(w>0?('width:'+w+'px;min-width:'+w+'px;max-width:'+w+'px;white-space:nowrap;'):''); })(); _igLastCols=[{label:_dateLbl,defAlign:'left'}].concat(cols.map(function(c){return {label:c.label,defAlign:'right'};}));
-  const head='<thead><tr style="position:sticky;top:0;z-index:2;background:var(--surface2)"><th style="padding:7px 10px;'+_dateSt+'border-bottom:2px solid var(--border);font-weight:700;color:var(--text2)">'+(daily?'\u65e5\u4ed8':'\u6708')+(_renDayCutNow?'<br><span style="display:inline-block;margin-top:3px;background:#0f766e;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px">1〜'+_renDayCutNow+'日</span>':'')+'</th>'+cols.map(c=>'<th style="padding:7px 10px;'+_igS(c.label)+'border-bottom:2px solid var(--border);font-weight:700;color:'+c.color+';'+(c.colBg||'')+(c.thBg||'')+'white-space:nowrap"'+(c.xk?' title="足した項目（✕で消す）"':'')+'>'+c.label+(c.xk?'<button class="ix-x" onclick="event.stopPropagation();_infoXColSet(\''+c.xk+'\',false)" title="この列を消す">✕</button>':'')+'</th>').join('')+'<th style="padding:7px 10px;text-align:left;border-bottom:2px solid var(--border);font-weight:700;color:#f97316;border-left:1px solid var(--border)">\u5909\u66f4\u8a18\u9332</th></tr></thead>';
+  const head='<thead><tr style="position:sticky;top:0;z-index:2;background:var(--surface2)"><th style="padding:7px 10px;'+_dateSt+'border-bottom:2px solid var(--border);font-weight:700;color:var(--text2)">'+(daily?'\u65e5\u4ed8':'\u6708')+(_renDayCutNow?'<br><span style="display:inline-block;margin-top:3px;background:#0f766e;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px">1〜'+_renDayCutNow+'日</span>':'')+'</th>'+cols.map(c=>'<th style="padding:7px 10px;'+_igS(c.label)+'border-bottom:2px solid var(--border);font-weight:700;color:'+c.color+';'+(c.colBg||'')+(c.thBg||'')+'white-space:nowrap"'+(c.xk?' title="足した項目（見出しをつかんでドラッグすると場所を変えられる／✕で消す）"':'')
+      +(c.oid?(' data-oid="'+c.oid+'" ondragover="_ixDragOver(event,this)" ondragleave="_ixDragLeave(event,this)" ondrop="_ixDrop(event,this)"'+(c.xk?' draggable="true" class="ix-drag" ondragstart="_ixDragStart(event,\''+c.oid+'\')" ondragend="_ixDragEnd(event)"':'')):'')   /* ★v1.1593★ */
+      +'>'+c.label+(c.xk?'<button class="ix-x" onclick="event.stopPropagation();_infoXColSet(\''+c.xk+'\',false)" title="この列を消す">✕</button>':'')+'</th>').join('')+'<th style="padding:7px 10px;text-align:left;border-bottom:2px solid var(--border);font-weight:700;color:#f97316;border-left:1px solid var(--border)">\u5909\u66f4\u8a18\u9332</th></tr></thead>';
   const rows=order.map(i=>{ const key=labels[i]; const dispKey=daily?key.slice(5).replace('-','/'):key.slice(0,4)+'/'+key.slice(5,7); const hasLog=!!logByKey[key]; const _fc=hasLog?_clColor(logByKey[key][0]||{}):'#f97316'; const fr=hasLog?('border-top:3px dashed '+_fc+';border-bottom:2px dashed '+_fc+';'):''; const noSales=(totSalesArr[i]||0)===0; const cells=cols.map(c=>{ const v=c.vals[i]; const show=(c.dep&&noSales)?'<span style="color:var(--text3)">\u2014</span>':c.fmt(v); return '<td style="padding:6px 10px;'+_igS(c.label)+'font-family:\'DM Mono\',monospace;border-bottom:1px solid var(--border);'+(c.colBg||'')+fr+'">'+show+'</td>'; }).join(''); const logCell=hasLog?'<td style="padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);border-left:1px solid var(--border);'+fr+'border-right:2px dashed '+_fc+';">'+logByKey[key].map(chip).join('')+'</td>':'<td style="padding:6px 10px;border-bottom:1px solid var(--border);border-left:1px solid var(--border)"></td>'; const ks=hasLog?'font-weight:700;color:var(--text)':'color:var(--text)'; return '<tr><td style="padding:6px 10px;'+_dateSt+'font-family:\'DM Mono\',monospace;border-bottom:1px solid var(--border);'+ks+';'+fr+(hasLog?'border-left:2px dashed '+_fc+';':'')+'">'+dispKey+'</td>'+cells+logCell+'</tr>'; }).join('');
   wrap.innerHTML='<table style="border-collapse:collapse;width:100%;font-size:12px">'+head+'<tbody>'+rows+'</tbody></table>';
 }
