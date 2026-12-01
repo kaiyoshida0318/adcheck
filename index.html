@@ -1106,7 +1106,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1597</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1598</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2700,6 +2700,7 @@ let _resolvedImgUrl = null;
 function _pmShowGraph(){ var c=_editItemId; closeEditModal(); if(c){ try{openRenewalGraph(c);}catch(e){} } }
 function _pmShowEdit(){ var c=_renewalGraphCode; closeRenewalGraph(); if(c){ try{openEditModal(c);}catch(e){} } }
 function openEditModal(itemId) {
+  if (!_pmSwitching) { try{ _infoXReset(); }catch(e){} }   // ★v1.1598★
   _editItemId = itemId;
   document.documentElement.style.overflow='hidden'; document.body.style.overflow='hidden';
   _resolvedImgUrl = null;
@@ -8888,7 +8889,7 @@ function _renderItemRichTable(labels, dataMap, code){
     const meta=_RENEWAL_METRICS[metric]||_RENEWAL_METRICS.roas;
     cols=[{label:meta.label,color:meta.color,fmt:meta.fmt,vals:_renewalMetricValues(metric,labels,dataMap,code),dep:(metric==='totsales'||metric==='cpc')}];
   }
-  /* ★v1.1597★ 「＋項目を追加」（全体情報と同じ項目。足した列は覚えておく） */
+  /* ★v1.1597★ 「＋項目を追加」（全体情報と同じ項目。足した列はタブを離れたら消える） */
   { const _xs=_xtS('item').sel; if(_xs.length){ let _xac=null; const _xpick=function(lbl){ if(!_xac) _xac=_allTableCols(labels,dataMap,code); return _xac.find(se=>se.label===lbl); };
       _xs.forEach(function(k){ const d=INFO_XCOLS.find(c=>c.k===k); if(!d) return; if(cols.some(c=>c.label===d.label)) return; let c=null;
         if(d.src==='all'){ const se=_xpick(d.name); if(se) c={label:d.label,color:'#92400e',fmt:se.fmt,vals:se.vals,dep:!!se.roas}; }
@@ -9264,7 +9265,7 @@ function _renderGraphTable(labels, datasets) {
   /* ★v1.1597★ 「＋項目を追加」：ほかの項目のページの線を、列として足す（今のページにある線は足さない）。並びはドラッグで変えられる */
   { const _have = new Set(datasets.map(d => d.label)), _capC = {}, _xds = [];
     _xtS('graph').sel.forEach(k => { const i = k.indexOf('|'); if (i < 0) return; const m = k.slice(0, i), lb = k.slice(i + 1); if (_have.has(lb)) return;
-      if (!_capC[m]) _capC[m] = _graphCapture(m); const d = (_capC[m] || []).find(x => x.label === lb); if (d) _xds.push({ label: (lb === '合計' ? ((_GRAPH_XMETRICS.find(x => x[0] === m) || [0, ''])[1] + ' 合計') : lb), data: d.data, borderColor: '#92400e', _xk: k, _fmtLabel: lb }); });
+      if (!_capC[m]) _capC[m] = _graphCapture(m); const d = (_capC[m] || []).find(x => x.label === lb); if (d) _xds.push({ label: (lb === '合計' ? ((_GRAPH_XMETRICS.find(x => x[0] === m) || [0, ''])[1] + ' 合計') : lb), data: d.data, borderColor: '#92400e', _xk: k }); });
     datasets = _xtOrder('graph', datasets.slice().concat(_xds), d => d._xk ? ('x:' + d._xk) : ('f:' + d.label));
     const _pw = document.getElementById('graphXPickWrap'); if (_pw) _pw.innerHTML = _xtPickHtml('graph'); }
   if (_graphPeriod === 'monthly' && _graphTableMode === 'yoy') { _renderGraphTableYoy(labels, datasets, fmtVal, thStyle, tdStyle, wrap); _setGraphTableModeUI(); return; }
@@ -13409,6 +13410,7 @@ function _kwdFromGraph(){ var c=_renewalGraphCode; try{closeRenewalGraph();}catc
 function _graphFromKwd(){ var c=_kwDetailCode; try{closeKwDetail();}catch(e){} if(c){ try{openRenewalGraph(c);}catch(e){} } }
 function _editFromKwd(){ var c=_kwDetailCode; try{closeKwDetail();}catch(e){} if(c){ try{openEditModal(c);}catch(e){} } }
 function openKwDetail(code){
+  if (!_pmSwitching) { try{ _infoXReset(); }catch(e){} }   // ★v1.1598★
   document.documentElement.style.overflow='hidden'; document.body.style.overflow='hidden';
   _kwDetailCode=code;
   if(!_pmSwitching) _kwtResetPeriod();   // ★v1.1497★ 期間は KW-個別推移と共有。新しく開いたときだけ 日別・30日
@@ -13552,6 +13554,7 @@ function _kwtCtlHtml(dayMonths, months, rangeFrom, rangeTo){
   return ctl;
 }
 function openKwTrend(code, kw){
+  if (!_pmSwitching) { try{ _infoXReset(); }catch(e){} }   // ★v1.1598★
   document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
   if (!_pmSwitching) window._kwTrendExt = null;   // ★v1.1588★ ほかの所から開いたときは光らせない（［詳細］から開いたときは、このあとで入れる）
   _kwtCode = code; if (!_pmSwitching) _kwtResetPeriod();   // ★v1.1497★ KW-全体推移から来たときは期間を引き継ぐ
@@ -14215,7 +14218,7 @@ async function _axDownload(){
 }
 
 function openRenewalGraph(code) {
-  if (!_pmSwitching && _infoXCols.length) { _infoXCols = []; try{ localStorage.setItem('adcheck_info_xcols', '[]'); }catch(e){} }   // ★v1.1594★ 新しく開いたときは「＋項目を追加」で足した列を消す（モーダル内のタブの行き来では残す。並べた位置の覚えは残す）
+  if (!_pmSwitching) _infoXReset();   // ★v1.1594★ 新しく開いたときは「＋項目を追加」で足した列を消す（モーダル内のタブの行き来では残す。並べた位置の覚えは残す）
   _infoXKeepOpen = false;
   document.documentElement.style.overflow='hidden'; document.body.style.overflow='hidden';
   _renewalHiddenFY.clear(); _renewalHiddenMetric.clear();
@@ -14708,8 +14711,8 @@ function _toggleRenewalMetric(i) {
 //   _renDayCutNow＝月途中のときの N（月全体なら 0）。renderRenewalGraph の間だけ値が入る
 let _renDayCutNow = 0;
 function _renCutSales(code, ym, cut){ const c = (_getDailySales()[code]) || {}; const a = { totSales:0, totOrders:0 }; Object.keys(c).forEach(d => { if (d.slice(0,7) === ym && +d.slice(8,10) <= cut){ a.totSales += c[d].sales || 0; a.totOrders += c[d].orders || 0; } }); return a; }
-/* ★v1.1570★ 全体情報の表に足せる項目（決まった4列＝売上ROAS・総売上・SEO売上・広告売上 のあとに足す）。
-   src:'all'＝_allTableCols の同じ名前の列／src:'m'＝_RENEWAL_METRICS の指標。選んだものは localStorage adcheck_info_xcols に残す（どの商品でも同じ） */
+/* ★v1.1570★ 全体情報の表に足せる項目。★v1.1597★ 商品-グラフでも同じ一覧を使う。
+   src:'all'＝_allTableCols の同じ名前の列／src:'m'＝_RENEWAL_METRICS の指標。どのページにも足せる（同じ名前の列があるページでは足さない）。足した列は保存しない（★v1.1598★） */
 const INFO_XCOLS = [
   { g:'広告全体', k:'adsp',   label:'全広告実績', src:'all', name:'全広告実績' },
   { g:'広告全体', k:'adroas', label:'全広告ROAS', src:'all', name:'全広告ROAS' },
@@ -14724,11 +14727,12 @@ const INFO_XCOLS = [
   { g:'そのほか', k:'orders', label:'個数',       src:'m',   mk:'orders' },
   { g:'そのほか', k:'aov',    label:'平均単価',   src:'m',   mk:'cpc' },
 ];
-let _infoXCols = (function(){ try{ const a = JSON.parse(localStorage.getItem('adcheck_info_xcols') || '[]'); return Array.isArray(a) ? a.filter(k => INFO_XCOLS.some(c => c.k === k)) : []; }catch(e){ return []; } })();
+let _infoXCols = [];   /* ★v1.1598★ 足した列は覚えない（前は adcheck_info_xcols から読み戻していた） */
+function _infoXReset(){ if (_infoXCols.length) { _infoXCols = []; try{ localStorage.setItem('adcheck_info_xcols', '[]'); }catch(e){} } _infoXKeepOpen = false; }   /* ★v1.1598★ 商品のモーダルを新しく開いたら（どのタブから開いても）足した列を消す */
 function _infoXColSet(k, on){ const s0 = new Set(_infoXCols); if (on) s0.add(k); else s0.delete(k); _infoXCols = INFO_XCOLS.map(c => c.k).filter(x => s0.has(x)); try{ localStorage.setItem('adcheck_info_xcols', JSON.stringify(_infoXCols)); }catch(e){} _infoXKeepOpen = !!on || _infoXKeepOpen; try{ renderRenewalGraph(); }catch(e){} }
 let _infoXKeepOpen = false;
-/* ★v1.1593★ 足した列は、見出しをつかんでドラッグすると場所を変えられる（決まった列の間にも置ける）。並びは adcheck_info_colorder に覚える */
-let _infoColOrder = (function(){ try{ const a = JSON.parse(localStorage.getItem('adcheck_info_colorder') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } })();
+/* ★v1.1593★ 足した列は、見出しをつかんでドラッグすると場所を変えられる（決まった列の間にも置ける）。並びは表ごと・ページごとに adcheck_<表>_colorder に覚える（★v1.1598★） */
+/* ★v1.1598★ 全体情報の並びも _xtS('info')（adcheck_info_colorder・ページごと）で持つ。前の _infoColOrder はやめた */
 let _ixDragId = null;
 function _ixOid(c){ return c.xk ? ('x:' + c.xk) : ('f:' + c.label); }
 let _ixDragXt = 'info';
@@ -14744,11 +14748,11 @@ function _ixDrop(ev, th){ ev.preventDefault(); const id = _ixDragId; const tid =
   let i = ids.indexOf(tid); if (i < 0) return; if (sd === 'R') i++;
   ids.splice(i, 0, id);
   const _t = th.getAttribute('data-xt') || 'info'; if (_t !== _ixDragXt) return;   /* ★v1.1597★ ほかの表には落とせない。 どの表か（info＝全体情報、item＝商品-グラフ、graph＝全-日月別グラフ） */
-  const _old = (_t === 'info') ? _infoColOrder : _xtS(_t).order;
+  const _old = _xtOrdArr(_t);   /* ★v1.1598★ 今のページの並び（ページごとに覚える） */
   const rest = _old.filter(function(x){ return ids.indexOf(x) < 0 && x !== id; });   /* 今は出ていない列の覚えも残す */
   const _new = ids.concat(rest);
-  if (_t === 'info') _infoColOrder = _new; else _xtS(_t).order = _new;
-  try{ localStorage.setItem('adcheck_' + _t + '_colorder', JSON.stringify(_new)); }catch(e){}
+  const _S = _xtS(_t); _S.order[_xtPage(_t)] = _new;
+  try{ localStorage.setItem('adcheck_' + _t + '_colorder', JSON.stringify(_S.order)); }catch(e){}
   _xtRender(_t); }   /* チェックした直後はプルダウンを開いたままにする（続けて選べるように） */
 function _infoXPop(ev){ if (ev) ev.stopPropagation(); const p = document.getElementById('infoXPop'); if (!p) return; p.classList.toggle('open'); _infoXKeepOpen = p.classList.contains('open'); }
 document.addEventListener('click', function(e){ const p = document.getElementById('infoXPop'); if (!p || !p.classList.contains('open')) return; if (e.target.closest && e.target.closest('.ix-pick')) return; p.classList.remove('open'); _infoXKeepOpen = false; });
@@ -14762,7 +14766,11 @@ function _infoXPickHtml(){
    足した列は覚えない（ほかのタブに移る・開き直すと消える。全体情報はモーダルを閉じたら消える）。ドラッグで決めた並びだけ adcheck_<t>_colorder に覚える */
 const _XT = {};
 function _xtLs(k){ try{ const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-function _xtS(t){ return _XT[t] || (_XT[t] = { sel: [], order: _xtLs('adcheck_' + t + '_colorder'), keep: false }); }
+/* ★v1.1598★ 並びはページ（プルダウンの項目）ごとに覚える：{ ページ: [oid…] }。前の形（配列。全体情報だけ）は「売上＆ROAS」（all）のページの並びとして読む */
+function _xtOrdLoad(t){ try{ const a = JSON.parse(localStorage.getItem('adcheck_' + t + '_colorder') || '{}'); if (Array.isArray(a)) return a.length ? { all: a } : {}; return (a && typeof a === 'object' && !Array.isArray(a)) ? a : {}; }catch(e){ return {}; } }
+function _xtS(t){ return _XT[t] || (_XT[t] = { sel: [], order: _xtOrdLoad(t), keep: false }); }
+function _xtPage(t){ const id = (t === 'item') ? 'itemGraphMetric' : (t === 'graph') ? 'graphMetricSel' : 'renewalGraphMetric'; const el = document.getElementById(id); return (el && el.value) || ''; }
+function _xtOrdArr(t){ const O = _xtS(t).order, pg = _xtPage(t); return O[pg] || []; }
 function _xtRender(t){ try{ if (t === 'item') renderItemGraph(); else if (t === 'graph') renderGraph(); else renderRenewalGraph(); }catch(e){ console.warn('[ADcheck] _xtRender', e); } }
 function _xtPool(t){ return t === 'graph' ? _graphXPool() : INFO_XCOLS; }
 function _xtSet(t, k, on){ const S = _xtS(t); S.sel = S.sel.filter(x => x !== k); if (on) S.sel.push(k); S.keep = !!on || S.keep; _xtRender(t); }
@@ -14772,7 +14780,7 @@ function _xtPickHtml(t){ const S = _xtS(t), pool = _xtPool(t); const n = S.sel.f
   let g0 = ''; pool.forEach(c => { if (c.g !== g0){ h += '<div class="ix-g">' + c.g + '</div>'; g0 = c.g; } const on = S.sel.indexOf(c.k) >= 0; h += '<label class="ix-it"><input type="checkbox"' + (on ? ' checked' : '') + ' data-k="' + _kwEsc(c.k) + '" onchange="_xtSet(\'' + t + '\',this.dataset.k,this.checked)">' + c.label + '</label>'; });
   if (!pool.length) h += '<div class="ix-g">データを読み込むと選べます</div>';
   return h + '</div></span>'; }
-function _xtOrder(t, items, idf){ const O = _xtS(t).order; if (!O.length) return items; const pos = id => { const i = O.indexOf(id); return i < 0 ? 1e6 : i; }; return items.map((c, i) => ({ c, i })).sort((a, b) => (pos(idf(a.c)) - pos(idf(b.c))) || (a.i - b.i)).map(o => o.c); }
+function _xtOrder(t, items, idf){ const O = _xtOrdArr(t); if (!O.length) return items; const pos = id => { const i = O.indexOf(id); return i < 0 ? 1e6 : i; }; return items.map((c, i) => ({ c, i })).sort((a, b) => (pos(idf(a.c)) - pos(idf(b.c))) || (a.i - b.i)).map(o => o.c); }
 function _xtThAttrs(t, oid, isX){ return ' data-xt="' + t + '" data-oid="' + _kwEsc(oid) + '" ondragover="_ixDragOver(event,this)" ondragleave="_ixDragLeave(event,this)" ondrop="_ixDrop(event,this)"' + (isX ? ' draggable="true" class="ix-drag" ondragstart="_ixDragStart(event,this.dataset.oid)" ondragend="_ixDragEnd(event)"' : ''); }
 function _xtXBtn(t, k){ return '<button class="ix-x" data-k="' + _kwEsc(k) + '" onclick="event.stopPropagation();_xtSet(\'' + t + '\',this.dataset.k,false)" title="この列を消す">✕</button>'; }
 document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.ix-pick')) return; document.querySelectorAll('.ix-pop.open[id^="xtPop_"]').forEach(function(p){ p.classList.remove('open'); const t = p.id.slice(6); if (_XT[t]) _XT[t].keep = false; }); });
@@ -14832,13 +14840,12 @@ function _renderRenewalTableCore(labels, dataMap, code){
   }
   /* ★v1.1570★ プルダウンで選んだ項目を足す（地は薄いオレンジ、見出しに ✕）。★v1.1596★ 売上＆ROAS だけでなく、どの指標のページにも足せる */
   if(_infoXCols.length){ let _xac=null; const _xpick=function(lbl){ if(!_xac) _xac=_allTableCols(labels,dataMap,code); return _xac.find(se=>se.label===lbl); };
-    _infoXCols.forEach(function(k){ const d=INFO_XCOLS.find(c=>c.k===k); if(!d) return; let c=null;
+    _infoXCols.forEach(function(k){ const d=INFO_XCOLS.find(c=>c.k===k); if(!d) return; if(cols.some(c=>c.label===d.label)) return; let c=null;   /* ★v1.1598★ 同じ名前の列があるページ（平均単価など）では足さない */
       if(d.src==='all'){ const se=_xpick(d.name); if(se) c={label:d.label,color:'#92400e',fmt:se.fmt,vals:se.vals,dep:!!se.roas}; }
       else { const meta=_RENEWAL_METRICS[d.mk]; if(meta) c={label:d.label,color:'#92400e',fmt:meta.fmt,vals:_renewalMetricValues(d.mk,labels,dataMap,code),dep:(d.mk==='cpc')}; }
       if(c){ c.colBg='background:#fff8ec;'; c.thBg='background:#fdecc8;box-shadow:inset 0 3px 0 #f59e0b;'; c.xk=k; cols.push(c); } }); }
   /* ★v1.1593★ ドラッグで決めた並びにする（覚えていない列は、今の順のまま後ろへ） */
-  cols.forEach(function(c){ c.oid=_ixOid(c); });
-  if(_infoColOrder.length){ const _pos=function(id){ const i=_infoColOrder.indexOf(id); return i<0?1e6:i; }; cols=cols.map(function(c,i){ return {c:c,i:i}; }).sort(function(a,b){ return (_pos(a.c.oid)-_pos(b.c.oid))||(a.i-b.i); }).map(function(o){ return o.c; }); }
+  cols.forEach(function(c){ c.oid=_ixOid(c); }); cols=_xtOrder('info', cols, function(c){ return c.oid; });   /* ★v1.1598★ 並びはページごとに覚える */
   { const _xp=document.getElementById('infoXPickWrap'); if(_xp) _xp.innerHTML=_infoXPickHtml(); }
   const _rtb=document.getElementById('renTblModeBtns'); if(_rtb){ _rtb.style.display=daily?'none':'flex'; const _n=document.getElementById('renTblNormal'),_y=document.getElementById('renTblYoyB'); if(_n)_n.style.cssText=_tblBtnStyle(!_renTblYoy)+'border-radius:5px 0 0 5px;'; if(_y)_y.style.cssText=_tblBtnStyle(_renTblYoy)+'border-radius:0 5px 5px 0;margin-left:-1px;'; }   /* ★v1.1480★ くっつけてペアに */
   { const _rdb = document.getElementById('renTblDayBtns'); const _cn = (typeof _monthlyLatestCut === 'function') ? _monthlyLatestCut() : 0;   /* ★v1.1535★ 月全体／月途中（全-月別データと同じ青緑） */
