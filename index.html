@@ -1100,7 +1100,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1594</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1595</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -18017,6 +18017,27 @@ function _calDefaultMonth(nowYm) {
   });
   return best || nowYm;
 }
+/* ★v1.1595★ 「あるはずなのに無い日」：今回入れた①〜④のいちばん古い日〜いちばん新しい日のあいだで、ファイルが無い日。
+   ①〜④はその種類ごとに、⑤⑥は ◯skip の自動補完も無い日（＝その日のファイルが1つも無い日）に ✕ を出す */
+function _calExpectRange(){
+  let lo = '', hi = '';
+  Object.keys(_calMonthData).forEach(ym => { const md = _calMonthData[ym] || {};
+    ['rpp','kw','item','sales'].forEach(t => { Object.keys(md[t] || {}).forEach(d => { const ds = ym + '-' + String(d).padStart(2,'0'); if (!lo || ds < lo) lo = ds; if (!hi || ds > hi) hi = ds; }); }); });
+  return { lo, hi };
+}
+function _calRuns(a, md){   /* 続いている日はまとめて「10/20〜11/19」。まとまりが4つより多いときは「ほか」 */
+  const runs = []; a.forEach(ds => { const last = runs[runs.length - 1]; if (last) { const nx = new Date(last[1] + 'T00:00:00'); nx.setDate(nx.getDate() + 1); const ns = nx.getFullYear() + '-' + String(nx.getMonth() + 1).padStart(2,'0') + '-' + String(nx.getDate()).padStart(2,'0'); if (ns === ds) { last[1] = ds; return; } } runs.push([ds, ds]); });
+  const t = runs.slice(0, 4).map(r => r[0] === r[1] ? md(r[0]) : md(r[0]) + '〜' + md(r[1])).join('・'); return t + (runs.length > 4 ? ' ほか' : '');
+}
+function _calMissingCounts(){
+  const r = _calExpectRange(), out = {}; if (!r.lo) return out;
+  const d0 = new Date(r.lo + 'T00:00:00'), d1 = new Date(r.hi + 'T00:00:00');
+  for (let d = new Date(d0); d <= d1; d.setDate(d.getDate() + 1)) {
+    const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0'), day = d.getDate(), md = _calMonthData[ym] || {};
+    _CAL_ROWS_DAILY.forEach(row => { if (!(md[row.k] || {})[day]) { (out[row.k] = out[row.k] || []).push(ym + '-' + String(day).padStart(2,'0')); } });
+  }
+  return out;
+}
 // カレンダーグリッド全体HTML（月ドロップダウン＋グリッド）を生成
 function _calBuildHtml() {
   const nowYm = _calCurrentYm();
@@ -18030,8 +18051,9 @@ function _calBuildHtml() {
   return `<div id="dropZoneCalWrap" style="text-align:left;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;background:var(--surface)">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
       <select id="dropZoneCalMonth" onchange="_calRenderMonth(this.value)" style="font-family:'DM Mono',monospace;font-size:13px;font-weight:700;padding:4px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer">${opts}</select>
-      <span style="font-size:11px;color:var(--text3)">◯=取込予定の日 ／ <span style="color:var(--amber);font-weight:700">◯skip</span>=実施したがファイル/データ無し（クーポンは他レポートがある日を自動補完） ／ <span style="background:#7c3aed;color:#fff;border-radius:8px;padding:0 5px;font-size:9px;font-weight:800">最新</span>=⑦で実際に反映されるスナップショット</span>
+      <span style="font-size:11px;color:var(--text3)">◯=取込予定の日 ／ <span style="color:var(--amber);font-weight:700">◯skip</span>=実施したがファイル/データ無し（クーポンは他レポートがある日を自動補完） ／ <span style="background:#7c3aed;color:#fff;border-radius:8px;padding:0 5px;font-size:9px;font-weight:800">最新</span>=⑦で実際に反映されるスナップショット ／ <span style="color:#dc2626;font-weight:800">✕</span>=あるはずなのに無い日（今回入れたファイルの最初の日〜最後の日のあいだで抜けている日）</span>
     </div>
+    <div id="dropZoneCalMiss"></div>
     <div id="dropZoneCalGrid" style="overflow-x:auto"></div>
   </div>`;
 }
@@ -18045,6 +18067,11 @@ function _calRenderMonth(ym) {
   const nowYm = _calCurrentYm();
   const todayDay = (ym === nowYm) ? new Date().getDate() : -1;
   const data = _calMonthData[ym] || {};
+  const _xr = _calExpectRange();   /* ★v1.1595★ */
+  { const mw = document.getElementById('dropZoneCalMiss'); if (mw) { const mc = _calMissingCounts(); const ks = _CAL_ROWS_DAILY.filter(r => (mc[r.k] || []).length);
+      const md = s => (+s.slice(5,7)) + '/' + (+s.slice(8,10));
+      mw.innerHTML = ks.length ? ('<div style="margin:0 0 8px;padding:6px 10px;border:1px solid #fecaca;background:#fef2f2;border-radius:6px;font-size:11px;color:#991b1b;line-height:1.7"><b style="color:#dc2626">✕ 抜けている日があります</b>（' + md(_xr.lo) + '〜' + md(_xr.hi) + ' のあいだ）：'
+        + ks.map(r => { const a = mc[r.k]; return '<span style="white-space:nowrap;margin-left:10px" title="' + a.map(md).join(', ') + '">' + r.badge + r.label + ' <b>' + a.length + '日</b>' + '（' + _calRuns(a, md) + '）' + '</span>'; }).join('') + '</div>') : ''; } }
   const lw = 148; // ラベル列の固定幅（残りの日付列は均等に幅いっぱいへ広がる）
   let head = `<th style="position:sticky;left:0;z-index:2;background:var(--surface2);border:1px solid var(--border);padding:4px 8px;text-align:left;font-size:10px;color:var(--text3);width:${lw}px;min-width:${lw}px;max-width:${lw}px">ファイル種別</th>`;
   for (let d = 1; d <= days; d++) {
@@ -18075,12 +18102,14 @@ function _calRenderMonth(ym) {
       const cell = rd[d];
       const hlcol = (d === todayDay) ? 'background:#fffaf3' : '';
       let mark = '';
+      const _ds = ym + '-' + String(d).padStart(2,'0');
+      if (!cell && _xr.lo && _ds >= _xr.lo && _ds <= _xr.hi) mark = `<span title="${row.badge}${row.label}：${+ym.slice(5,7)}/${d} のファイルがありません（今回入れたファイルからすると、あるはずの日）" style="color:#dc2626;font-size:13px;font-weight:800">✕</span>`;   /* ★v1.1595★ */
       if (cell) {
         const title = cell.synthetic ? 'クーポンファイル無し（実施済み・データ無し）' : (cell.files || []).join(', ');
         if (cell.status === 'skip') mark = `<span title="${title}" style="color:var(--amber);font-size:10px;font-weight:700;white-space:nowrap">◯<span style="font-size:8px">skip</span></span>`;
         else mark = `<span title="${title}" style="color:var(--green);font-size:14px;font-weight:700">◯</span>`;
       }
-      body += `<td style="border:1px solid var(--border);text-align:center;height:26px;${hlcol}">${mark}</td>`;
+      body += `<td style="border:1px solid var(--border);text-align:center;height:26px;${hlcol}${(!cell && mark) ? ';background:#fef2f2' : ''}">${mark}</td>`;
     }
     body += `</tr>`;
   });
