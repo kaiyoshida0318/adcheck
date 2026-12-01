@@ -226,6 +226,12 @@ th.ix-dropR { box-shadow: inset -3px 0 0 #ea580c !important; }
 }
 .toolbar-search { font-size: 13px; padding: 6px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); outline: none; width: 200px; font-family: inherit; transition: all 0.15s; }
 .toolbar-search:focus { border-color: var(--red); background: var(--surface); }
+/* ★v1.1596★ 検索欄の右端に ✕（文字があるときだけ出る。押すと消す）。入力欄を span で包み、✕を重ねる */
+.srchx-w { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+.srchx-w > input { padding-right: 26px !important; }
+.srchx-b { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: none; border-radius: 50%; background: #cbd5e1; color: #fff; font-size: 9px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+.srchx-b:hover { background: #64748b; }
+.srchx-w > input:placeholder-shown + .srchx-b { display: none; }
 .toolbar-select { font-size: 12px; padding: 6px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; cursor: pointer; font-family: inherit; }
 .toolbar-month { font-size: 12px; padding: 6px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; cursor: pointer; font-family: inherit; font-weight: 500; }
 .toolbar-right { margin-left: auto; display: flex; gap: 6px; }
@@ -1100,7 +1106,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1595</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1597</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1473,7 +1479,7 @@ _adcMark('script');
         <div id="itemGraphEmpty" style="text-align:center;padding:60px;color:var(--text3);font-size:13px">
           商品管理番号を入力してONを押してください。
         </div>
-        <div id="itemTblModeBtns" style="display:none;gap:4px;margin-top:18px"><button id="itemTblNormal" onclick="setItemTblYoy(false)">通常</button><button id="itemTblYoyB" onclick="setItemTblYoy(true)">前年同月比</button></div><div id="itemGraphDataTable" style="margin-top:8px;overflow-x:auto"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:18px"><div id="itemTblModeBtns" style="display:none;gap:4px"><button id="itemTblNormal" onclick="setItemTblYoy(false)">通常</button><button id="itemTblYoyB" onclick="setItemTblYoy(true)">前年同月比</button></div><span id="itemXPickWrap" style="margin-left:auto"></span></div><!-- ★v1.1597★ ＋項目を追加 --><div id="itemGraphDataTable" style="margin-top:8px;overflow-x:auto"></div>
       </div>
     </div>
   </div>
@@ -1570,6 +1576,7 @@ _adcMark('script');
           <button id="gtcNone" onclick="setGraphTableColor('none')" style="font-size:11px;padding:3px 9px;border-radius:4px;cursor:pointer;white-space:nowrap;border:1px solid var(--border);background:var(--surface2);color:var(--text3);">なし</button>
           <button onclick="openGlobalChangeLog()" title="変更記録を開く" style="font-size:11px;padding:3px 9px;border-radius:4px;cursor:pointer;white-space:nowrap;border:1px solid #f97316;background:var(--surface2);color:#f97316;font-weight:700">📝 変更記録</button>
           </div>
+          <span id="graphXPickWrap" style="margin-left:auto"></span><!-- ★v1.1597★ ＋項目を追加 -->
         </div>
         <div id="graphDataTable" style="margin-top:8px;overflow-x:auto"></div>
       </div>
@@ -8512,6 +8519,7 @@ function saveGlobalChangeLog() {
 }
 
 function _applyGlobalClLines(chart, labels) {
+  if (window._graphCapturing) return;   // ★v1.1597★ 全-日月別グラフの「＋項目を追加」用に数字だけ取り出している間は何もしない
   if (!chart || !globalChangeLogs.length) return;
   const logs = globalChangeLogs.filter(l => l.date && l.note);
   if (!logs.length) return;
@@ -8880,13 +8888,21 @@ function _renderItemRichTable(labels, dataMap, code){
     const meta=_RENEWAL_METRICS[metric]||_RENEWAL_METRICS.roas;
     cols=[{label:meta.label,color:meta.color,fmt:meta.fmt,vals:_renewalMetricValues(metric,labels,dataMap,code),dep:(metric==='totsales'||metric==='cpc')}];
   }
+  /* ★v1.1597★ 「＋項目を追加」（全体情報と同じ項目。足した列は覚えておく） */
+  { const _xs=_xtS('item').sel; if(_xs.length){ let _xac=null; const _xpick=function(lbl){ if(!_xac) _xac=_allTableCols(labels,dataMap,code); return _xac.find(se=>se.label===lbl); };
+      _xs.forEach(function(k){ const d=INFO_XCOLS.find(c=>c.k===k); if(!d) return; if(cols.some(c=>c.label===d.label)) return; let c=null;
+        if(d.src==='all'){ const se=_xpick(d.name); if(se) c={label:d.label,color:'#92400e',fmt:se.fmt,vals:se.vals,dep:!!se.roas}; }
+        else { const meta=_RENEWAL_METRICS[d.mk]; if(meta) c={label:d.label,color:'#92400e',fmt:meta.fmt,vals:_renewalMetricValues(d.mk,labels,dataMap,code),dep:(d.mk==='cpc')}; }
+        if(c){ c.colBg='background:#fff8ec;'; c.thBg='background:#fdecc8;box-shadow:inset 0 3px 0 #f59e0b;'; c.xk=k; cols.push(c); } }); }
+    cols.forEach(function(c){ c.oid=c.xk?('x:'+c.xk):('f:'+c.label); }); cols=_xtOrder('item', cols, c=>c.oid);
+    const _pw=document.getElementById('itemXPickWrap'); if(_pw) _pw.innerHTML=_xtPickHtml('item'); }
   const _itb=document.getElementById('itemTblModeBtns'); if(_itb){ _itb.style.display=daily?'none':'flex'; const _n=document.getElementById('itemTblNormal'),_y=document.getElementById('itemTblYoyB'); if(_n)_n.style.cssText=_tblBtnStyle(!_itemTblYoy); if(_y)_y.style.cssText=_tblBtnStyle(_itemTblYoy); }
   if(!daily && _itemTblYoy){ wrap.innerHTML=_richYoyTableHTML(labels,cols); return; }
   const totSalesArr=_renewalMetricValues('totsales',labels,dataMap,code);
   const order=labels.map((_,i)=>i).reverse();
   const chip=l=>{ const _lt=_clTypes(l); const c=_lt.length>1?_clGradient(_lt):_clColor(l); const tl=_clLabel(l); const nt=(l.note||'').trim()||tl; return '<span style="display:inline-block;background:'+c+';color:#fff;font-size:10px;padding:1px 7px;border-radius:4px;margin:1px 2px 1px 0">'+l.date+' '+nt+'</span>'; };
   const _dateLbl=daily?'日付':'月'; const _igO=_igColGet(); const _igS=function(label){ var o=_igO[label]||{}; var a=o.a||'right'; var w=o.w; return 'text-align:'+a+';'+(w>0?('width:'+w+'px;min-width:'+w+'px;max-width:'+w+'px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'):''); }; const _dateSt=(function(){ var o=_igO[_dateLbl]||{}; var a=o.a||'left'; var w=o.w; return 'text-align:'+a+';'+(w>0?('width:'+w+'px;min-width:'+w+'px;max-width:'+w+'px;white-space:nowrap;'):''); })(); _igLastCols=[{label:_dateLbl,defAlign:'left'}].concat(cols.map(function(c){return {label:c.label,defAlign:'right'};}));
-  const head='<thead><tr style="position:sticky;top:0;z-index:2;background:var(--surface2)"><th style="padding:7px 10px;'+_dateSt+'border-bottom:2px solid var(--border);font-weight:700;color:var(--text2)">'+(daily?'\u65e5\u4ed8':'\u6708')+'</th>'+cols.map(c=>'<th style="padding:7px 10px;'+_igS(c.label)+'border-bottom:2px solid var(--border);font-weight:700;color:'+c.color+';'+(c.colBg||'')+'white-space:nowrap">'+c.label+'</th>').join('')+'<th style="padding:7px 10px;text-align:left;border-bottom:2px solid var(--border);font-weight:700;color:#f97316;border-left:1px solid var(--border)">\u5909\u66f4\u8a18\u9332</th></tr></thead>';
+  const head='<thead><tr style="position:sticky;top:0;z-index:2;background:var(--surface2)"><th style="padding:7px 10px;'+_dateSt+'border-bottom:2px solid var(--border);font-weight:700;color:var(--text2)">'+(daily?'\u65e5\u4ed8':'\u6708')+'</th>'+cols.map(c=>'<th style="padding:7px 10px;'+_igS(c.label)+'border-bottom:2px solid var(--border);font-weight:700;color:'+c.color+';'+(c.colBg||'')+(c.thBg||'')+'white-space:nowrap"'+_xtThAttrs('item',c.oid,!!c.xk)+(c.xk?' title="足した項目（見出しをつかんでドラッグすると場所を変えられる／✕で消す）"':'')+'>'+c.label+(c.xk?_xtXBtn('item',c.xk):'')+'</th>').join('')+'<th style="padding:7px 10px;text-align:left;border-bottom:2px solid var(--border);font-weight:700;color:#f97316;border-left:1px solid var(--border)">\u5909\u66f4\u8a18\u9332</th></tr></thead>';
   const rows=order.map(i=>{ const key=labels[i]; const dispKey=daily?key.slice(5).replace('-','/'):key.slice(0,4)+'/'+key.slice(5,7); const hasLog=!!logByKey[key]; const _fc=hasLog?_clColor(logByKey[key][0]||{}):'#f97316'; const fr=hasLog?('border-top:3px dashed '+_fc+';border-bottom:2px dashed '+_fc+';'):''; const noSales=(totSalesArr[i]||0)===0; const cells=cols.map(c=>{ const v=c.vals[i]; const show=(c.dep&&noSales)?'<span style="color:var(--text3)">\u2014</span>':c.fmt(v); return '<td style="padding:6px 10px;'+_igS(c.label)+'font-family:\'DM Mono\',monospace;border-bottom:1px solid var(--border);'+(c.colBg||'')+fr+'">'+show+'</td>'; }).join(''); const logCell=hasLog?'<td style="padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);border-left:1px solid var(--border);'+fr+'border-right:2px dashed '+_fc+';">'+logByKey[key].map(chip).join('')+'</td>':'<td style="padding:6px 10px;border-bottom:1px solid var(--border);border-left:1px solid var(--border)"></td>'; const ks=hasLog?'font-weight:700;color:var(--text)':'color:var(--text)'; return '<tr><td style="padding:6px 10px;'+_dateSt+'font-family:\'DM Mono\',monospace;border-bottom:1px solid var(--border);'+ks+';'+fr+(hasLog?'border-left:2px dashed '+_fc+';':'')+'">'+dispKey+'</td>'+cells+logCell+'</tr>'; }).join('');
   wrap.innerHTML='<table style="border-collapse:collapse;width:100%;font-size:12px">'+head+'<tbody>'+rows+'</tbody></table>';
 }
@@ -9019,6 +9035,7 @@ function _renderGraphSeriesToggles(series){
   }).join('');
 }
 function _yearifyGraph(chart, labels){
+  if (window._graphCapturing) return;   // ★v1.1597★
   const yt=document.getElementById('graphYearToggles');
   _graphYearMode=false; _graphYears=[]; _graphYearSeries=[];
   const parse=lb=>{ const m=/^(\d{4})\/(\d{2})$/.exec(lb); return m?{y:+m[1],mi:+m[2]-1}:null; };
@@ -9225,6 +9242,7 @@ function setItemGraphQuickRange(kind){
 }
 
 function _renderGraphTable(labels, datasets) {
+  if (window._graphCapturing) return;   // ★v1.1597★
   const wrap = document.getElementById('graphDataTable');
   if (!wrap) return;
   if (!labels || labels.length === 0) { wrap.innerHTML = ''; return; }
@@ -9243,11 +9261,17 @@ function _renderGraphTable(labels, datasets) {
   const _clMap = {};
   _clRaw.forEach(l=>{ const k = _graphPeriod==='daily' ? (l.date.slice(5,7)+'/'+l.date.slice(8,10)) : (l.date.slice(0,7).replace('-','/')); (_clMap[k]||(_clMap[k]=[])).push(l.note); });
   const _clFrame = lbl => { const n=_clMap[lbl]; return n?{ title:String(n.filter(Boolean).join(' / ')).replace(/"/g,'&quot;') }:null; };
+  /* ★v1.1597★ 「＋項目を追加」：ほかの項目のページの線を、列として足す（今のページにある線は足さない）。並びはドラッグで変えられる */
+  { const _have = new Set(datasets.map(d => d.label)), _capC = {}, _xds = [];
+    _xtS('graph').sel.forEach(k => { const i = k.indexOf('|'); if (i < 0) return; const m = k.slice(0, i), lb = k.slice(i + 1); if (_have.has(lb)) return;
+      if (!_capC[m]) _capC[m] = _graphCapture(m); const d = (_capC[m] || []).find(x => x.label === lb); if (d) _xds.push({ label: (lb === '合計' ? ((_GRAPH_XMETRICS.find(x => x[0] === m) || [0, ''])[1] + ' 合計') : lb), data: d.data, borderColor: '#92400e', _xk: k, _fmtLabel: lb }); });
+    datasets = _xtOrder('graph', datasets.slice().concat(_xds), d => d._xk ? ('x:' + d._xk) : ('f:' + d.label));
+    const _pw = document.getElementById('graphXPickWrap'); if (_pw) _pw.innerHTML = _xtPickHtml('graph'); }
   if (_graphPeriod === 'monthly' && _graphTableMode === 'yoy') { _renderGraphTableYoy(labels, datasets, fmtVal, thStyle, tdStyle, wrap); _setGraphTableModeUI(); return; }
 
   const headerRow = `<tr>
     <th style="${thStyle};text-align:left;background:var(--surface2)">${_graphPeriod === 'daily' ? '日付' : '月'}</th>
-    ${datasets.map(ds => `<th style="${thStyle};color:${ds.borderColor||'var(--text3)'}">${ds.label}</th>`).join('')}
+    ${datasets.map(ds => `<th style="${thStyle};color:${ds.borderColor||'var(--text3)'}${ds._xk?';background:#fdecc8;box-shadow:inset 0 3px 0 #f59e0b':''}"${_xtThAttrs('graph', ds._xk?('x:'+ds._xk):('f:'+ds.label), !!ds._xk)}${ds._xk?' title="足した項目（見出しをつかんでドラッグすると場所を変えられる／✕で消す）"':''}>${ds.label}${ds._xk?_xtXBtn('graph', ds._xk):''}</th>`).join('')}
   </tr>`;
 
   let dataRows;
@@ -9256,7 +9280,7 @@ function _renderGraphTable(labels, datasets) {
       const origIdx = labels.length - 1 - i;
       return `<tr>
       <td ${_clFrame(lbl)?('title="'+_clFrame(lbl).title+'" '):''}style="${tdStyle};text-align:left;font-weight:500;color:var(--text);${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;border-left:2px dashed #f97316;':''}">${_clFrame(lbl)?'📝':''}${lbl}</td>
-      ${datasets.map((ds,di) => `<td style="${tdStyle};${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;':''}${_clFrame(lbl)&&di===datasets.length-1?'border-right:2px dashed #f97316;':''}">${fmtVal(ds.data[origIdx], ds)}</td>`).join('')}
+      ${datasets.map((ds,di) => `<td style="${tdStyle};${ds._xk?'box-shadow:inset 0 0 0 9999px rgba(245,158,11,.09);':''}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;':''}${_clFrame(lbl)&&di===datasets.length-1?'border-right:2px dashed #f97316;':''}">${fmtVal(ds.data[origIdx], ds)}</td>`).join('')}
     </tr>`;
     }).join('');
   } else {
@@ -9280,7 +9304,7 @@ function _renderGraphTable(labels, datasets) {
       }
       return `<tr>
       <td ${_clFrame(lbl)?('title="'+_clFrame(lbl).title+'" '):''}style="${tdStyle};text-align:left;font-weight:600;color:var(--text);background:${bg};${divider}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;border-left:2px dashed #f97316;':''}">${_clFrame(lbl)?'📝':''}${lbl}</td>
-      ${datasets.map((ds,di) => `<td style="${tdStyle};background:${bg};${divider}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;':''}${_clFrame(lbl)&&di===datasets.length-1?'border-right:2px dashed #f97316;':''}">${fmtVal(ds.data[idx], ds)}</td>`).join('')}
+      ${datasets.map((ds,di) => `<td style="${tdStyle};background:${bg};${ds._xk?'box-shadow:inset 0 0 0 9999px rgba(245,158,11,.09);':''}${divider}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;':''}${_clFrame(lbl)&&di===datasets.length-1?'border-right:2px dashed #f97316;':''}">${fmtVal(ds.data[idx], ds)}</td>`).join('')}
     </tr>`;
     }).join('');
   }
@@ -9328,6 +9352,7 @@ function _graphLegendNoop() {}
 
 // 全-日月別グラフ：指標ON/OFFボタン（リニューアル実施済と同じ仕組み）
 function _renderGraphToggles() {
+  if (window._graphCapturing) return;   // ★v1.1597★
   const wrap = document.getElementById('graphMetricToggles');
   if (!wrap) return;
   const chart = _chartInstance;
@@ -9677,8 +9702,8 @@ function renderItemTrend(){
     <div style="font-size:10px;color:var(--text3);margin-top:6px">※ 累積（月初〜当日）と日別（当日単体）を併記。実績額＝当日の実費（各指標の分母ベース：ROAS＝spend / ROAS-KW＝KW / ROAS-20＝非KW）。最上段＝当月の確定見込み（累積）。</div>`;
 }
 
-function renderGraph() {
-  const metric = document.getElementById('graphMetricSel')?.value || 'spend';
+function renderGraph(_capMetric) {
+  const metric = (window._graphCapturing && _capMetric) ? _capMetric : (document.getElementById('graphMetricSel')?.value || 'spend');   // ★v1.1597★ 数字だけ取り出すときは、別の項目のページを作る
   const canvas = document.getElementById('graphCanvas');
   const empty  = document.getElementById('graphEmpty');
   if (!canvas) return;
@@ -11132,6 +11157,29 @@ function _kpPer(w){ return w?_kwWatchPer:_kwAllPer; }
 function _kpRe(w){ if(w) renderKwWatch(); else renderKwAllData(); }
 function _kpCloseRange(w){ if(w) _kwWatchRangeOpen=false; else _kwAllRangeOpen=false; }
 function kwWatchSearch(v){ _kwWatchSearch=(v!=null?String(v):'').trim(); renderKwWatch(); }
+/* ★v1.1596★ 検索欄に ✕ を付ける。後から描かれる検索欄（KW-全体データなど）にも付くように、画面の変化を見て付ける */
+const _SRCHX_SEL = 'input[type=text][placeholder*="検索"], input[type=text][placeholder*="絞り込み"], #itemGraphCode, #kwCmp1, #kwCmp2, #kwCmp3';
+function _srchxApply(){
+  document.querySelectorAll(_SRCHX_SEL).forEach(function(el){
+    if (el.dataset.srchx) return; el.dataset.srchx = '1';
+    if (!el.parentNode || !el.getAttribute('placeholder')) return;
+    const w = document.createElement('span'); w.className = 'srchx-w';
+    const sw = el.style.width; if (sw && /%$/.test(sw)) { w.style.width = sw; el.style.width = '100%'; }
+    if (el.style.marginLeft) { w.style.marginLeft = el.style.marginLeft; el.style.marginLeft = '0'; }
+    el.parentNode.insertBefore(w, el); w.appendChild(el);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'srchx-b'; b.textContent = '✕'; b.title = '検索の文字を消す';
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); });   /* 入力欄からフォーカスを外さない（候補の一覧が閉じないように） */
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation();
+      el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true }));
+      if (/Enter/.test(el.getAttribute('onkeydown') || '') && el.id !== 'kwIndivSearch') el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));   /* Enter で検索する欄（KW-全体データなど）は、消したら検索し直す */
+      try{ el.focus(); }catch(_){} });
+    w.appendChild(b);
+  });
+}
+(function(){ let _q = false; const run = function(){ _q = false; try{ _srchxApply(); }catch(e){} };
+  const mo = new MutationObserver(function(){ if (_q) return; _q = true; requestAnimationFrame(run); });
+  const start = function(){ run(); try{ mo.observe(document.body, { childList: true, subtree: true }); }catch(e){} };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start(); })();
 function kwWatchSearchClear(){ _kwWatchSearch=''; renderKwWatch(); }
 function _kwAllXrToggle(k,w){ var X=w?_kwWatchXr:_kwAllXr; X[k]=!X[k]; try{ localStorage.setItem(w?'adcheck_kwwatch_xr_roas':'adcheck_kwall_xr_roas', JSON.stringify(X)); }catch(e){} _kpRe(w); }
 function setKwAllPeriod(m){ _kwAllPer.mode='month'; _kwAllPer.ym=''; if(m==='month'){ var L=_xrLastDay(); if(L){ var y=+L.slice(0,4), mo=+L.slice(5,7)-1; if(mo<1){ mo=12; y--; } _kwAllPer.ym=''+y+String(mo).padStart(2,'0'); } } renderKwAllData(); }   /* 前の呼び方（当月／前月）も動くように */
@@ -11762,7 +11810,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _roasLeg='<div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--text2)"><span style="font-weight:700">ROAS文字色</span>'+[['#15803d','800以上'],['#16a34a','600-800'],['#555','400-600'],['#ea580c','200-400'],['#dc2626','0-200']].map(function(pp){return '<span style="display:inline-flex;align-items:center;gap:4px"><span style="font-weight:800;color:'+pp[0]+'">■</span>'+pp[1]+'</span>';}).join('')+'</div>';
   var _shareLeg='<div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--text2)"><span style="font-weight:700">当商品内割合 文字色</span>'+[['#dc2626','70-100'],['#ea580c','50-70'],['#ca8a04','30-50'],['#555','0-30']].map(function(pp){return '<span style="display:inline-flex;align-items:center;gap:4px"><span style="font-weight:800;color:'+pp[0]+'">■</span>'+pp[1]+'</span>';}).join('')+'</div>';
   var _sid=_tw?'kwWatchSearchInput':'kwAllSearchInput', _sfn=_tw?'kwWatchSearch':'kwAllSearch';   /* ★v1.1575★ */
-  var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" style="width:180px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)"><button onclick="'+_sfn+'(document.getElementById(\''+_sid+'\').value)" style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:6px;border:1px solid #00897B;background:#00897B;color:#fff;cursor:pointer;white-space:nowrap">検索</button>'+(_srch?'<button onclick="'+_sfn+'Clear()" style="font-size:11px;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;white-space:nowrap">クリア</button>':'')+'</div>');
+  var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" style="width:180px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)"><button onclick="'+_sfn+'(document.getElementById(\''+_sid+'\').value)" style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:6px;border:1px solid #00897B;background:#00897B;color:#fff;cursor:pointer;white-space:nowrap">検索</button>'/* ★v1.1596★ 「クリア」ボタンは、検索欄の中の ✕ に置きかえた */+'</div>');
   var _searchNote=_srch?('<span style="font-size:11px;color:#00796b;font-weight:600;margin-left:8px">検索:「'+_kwEsc(_srch)+'」'+(_tw?'':'（実績0の登録KWも表示）')+'</span>'):'';
   var _countLbl='<div style="font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap">'+(_latestDate?('<span style="color:var(--text3);font-weight:600;margin-right:10px">'+_latestDate.slice(0,4)+'/'+_latestDate.slice(5,7)+'/'+_latestDate.slice(8,10)+'</span>'):'')+_searchNote+'</div>';   /* ★v1.1576★ 「全KW ◯件」は出さない */
   var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
@@ -14683,7 +14731,8 @@ let _infoXKeepOpen = false;
 let _infoColOrder = (function(){ try{ const a = JSON.parse(localStorage.getItem('adcheck_info_colorder') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } })();
 let _ixDragId = null;
 function _ixOid(c){ return c.xk ? ('x:' + c.xk) : ('f:' + c.label); }
-function _ixDragStart(ev, id){ _ixDragId = id; try{ ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', id); }catch(e){} const th = ev.currentTarget; setTimeout(function(){ if (th) th.classList.add('ix-dragging'); }, 0); }
+let _ixDragXt = 'info';
+function _ixDragStart(ev, id){ _ixDragId = id; _ixDragXt = (ev.currentTarget && ev.currentTarget.getAttribute('data-xt')) || 'info'; try{ ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', id); }catch(e){} const th = ev.currentTarget; setTimeout(function(){ if (th) th.classList.add('ix-dragging'); }, 0); }
 function _ixDragEnd(ev){ _ixDragId = null; document.querySelectorAll('.ix-dragging,.ix-dropL,.ix-dropR').forEach(function(el){ el.classList.remove('ix-dragging','ix-dropL','ix-dropR'); }); }
 function _ixSide(ev, th){ const r = th.getBoundingClientRect(); return (ev.clientX < r.left + r.width / 2) ? 'L' : 'R'; }
 function _ixDragOver(ev, th){ if (!_ixDragId) return; ev.preventDefault(); try{ ev.dataTransfer.dropEffect = 'move'; }catch(e){}
@@ -14694,10 +14743,13 @@ function _ixDrop(ev, th){ ev.preventDefault(); const id = _ixDragId; const tid =
   const ids = Array.from(th.parentNode.querySelectorAll('th[data-oid]')).map(function(x){ return x.getAttribute('data-oid'); }).filter(function(x){ return x !== id; });
   let i = ids.indexOf(tid); if (i < 0) return; if (sd === 'R') i++;
   ids.splice(i, 0, id);
-  const rest = _infoColOrder.filter(function(x){ return ids.indexOf(x) < 0 && x !== id; });   /* 今は出ていない列の覚えも残す */
-  _infoColOrder = ids.concat(rest);
-  try{ localStorage.setItem('adcheck_info_colorder', JSON.stringify(_infoColOrder)); }catch(e){}
-  try{ renderRenewalGraph(); }catch(e){} }   /* チェックした直後はプルダウンを開いたままにする（続けて選べるように） */
+  const _t = th.getAttribute('data-xt') || 'info'; if (_t !== _ixDragXt) return;   /* ★v1.1597★ ほかの表には落とせない。 どの表か（info＝全体情報、item＝商品-グラフ、graph＝全-日月別グラフ） */
+  const _old = (_t === 'info') ? _infoColOrder : _xtS(_t).order;
+  const rest = _old.filter(function(x){ return ids.indexOf(x) < 0 && x !== id; });   /* 今は出ていない列の覚えも残す */
+  const _new = ids.concat(rest);
+  if (_t === 'info') _infoColOrder = _new; else _xtS(_t).order = _new;
+  try{ localStorage.setItem('adcheck_' + _t + '_colorder', JSON.stringify(_new)); }catch(e){}
+  _xtRender(_t); }   /* チェックした直後はプルダウンを開いたままにする（続けて選べるように） */
 function _infoXPop(ev){ if (ev) ev.stopPropagation(); const p = document.getElementById('infoXPop'); if (!p) return; p.classList.toggle('open'); _infoXKeepOpen = p.classList.contains('open'); }
 document.addEventListener('click', function(e){ const p = document.getElementById('infoXPop'); if (!p || !p.classList.contains('open')) return; if (e.target.closest && e.target.closest('.ix-pick')) return; p.classList.remove('open'); _infoXKeepOpen = false; });
 function _infoXPickHtml(){
@@ -14706,6 +14758,39 @@ function _infoXPickHtml(){
   INFO_XCOLS.forEach(c => { if (c.g !== g0){ h += '<div class="ix-g">' + c.g + '</div>'; g0 = c.g; } const on = _infoXCols.indexOf(c.k) >= 0; h += '<label class="ix-it"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="_infoXColSet(\'' + c.k + '\', this.checked)">' + c.label + '</label>'; });
   return h + '</div></span>';
 }
+/* ★v1.1597★ 「＋項目を追加」を、ほかのプルダウンで項目を選ぶ表にも（t＝'item' 商品-グラフ／'graph' 全-日月別グラフ）。
+   足した列は覚えない（ほかのタブに移る・開き直すと消える。全体情報はモーダルを閉じたら消える）。ドラッグで決めた並びだけ adcheck_<t>_colorder に覚える */
+const _XT = {};
+function _xtLs(k){ try{ const a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function _xtS(t){ return _XT[t] || (_XT[t] = { sel: [], order: _xtLs('adcheck_' + t + '_colorder'), keep: false }); }
+function _xtRender(t){ try{ if (t === 'item') renderItemGraph(); else if (t === 'graph') renderGraph(); else renderRenewalGraph(); }catch(e){ console.warn('[ADcheck] _xtRender', e); } }
+function _xtPool(t){ return t === 'graph' ? _graphXPool() : INFO_XCOLS; }
+function _xtSet(t, k, on){ const S = _xtS(t); S.sel = S.sel.filter(x => x !== k); if (on) S.sel.push(k); S.keep = !!on || S.keep; _xtRender(t); }
+function _xtPop(ev, t){ if (ev) ev.stopPropagation(); const p = document.getElementById('xtPop_' + t); if (!p) return; p.classList.toggle('open'); _xtS(t).keep = p.classList.contains('open'); }
+function _xtPickHtml(t){ const S = _xtS(t), pool = _xtPool(t); const n = S.sel.filter(k => pool.some(c => c.k === k)).length;
+  let h = '<span class="ix-pick"><button type="button" class="ix-pbtn" onclick="_xtPop(event,\'' + t + '\')" title="表に項目を足す（決まった列はそのまま）">＋ 項目を追加' + (n ? '（' + n + '）' : '') + ' ▾</button><div id="xtPop_' + t + '" class="ix-pop' + (S.keep ? ' open' : '') + '" onclick="event.stopPropagation()">';
+  let g0 = ''; pool.forEach(c => { if (c.g !== g0){ h += '<div class="ix-g">' + c.g + '</div>'; g0 = c.g; } const on = S.sel.indexOf(c.k) >= 0; h += '<label class="ix-it"><input type="checkbox"' + (on ? ' checked' : '') + ' data-k="' + _kwEsc(c.k) + '" onchange="_xtSet(\'' + t + '\',this.dataset.k,this.checked)">' + c.label + '</label>'; });
+  if (!pool.length) h += '<div class="ix-g">データを読み込むと選べます</div>';
+  return h + '</div></span>'; }
+function _xtOrder(t, items, idf){ const O = _xtS(t).order; if (!O.length) return items; const pos = id => { const i = O.indexOf(id); return i < 0 ? 1e6 : i; }; return items.map((c, i) => ({ c, i })).sort((a, b) => (pos(idf(a.c)) - pos(idf(b.c))) || (a.i - b.i)).map(o => o.c); }
+function _xtThAttrs(t, oid, isX){ return ' data-xt="' + t + '" data-oid="' + _kwEsc(oid) + '" ondragover="_ixDragOver(event,this)" ondragleave="_ixDragLeave(event,this)" ondrop="_ixDrop(event,this)"' + (isX ? ' draggable="true" class="ix-drag" ondragstart="_ixDragStart(event,this.dataset.oid)" ondragend="_ixDragEnd(event)"' : ''); }
+function _xtXBtn(t, k){ return '<button class="ix-x" data-k="' + _kwEsc(k) + '" onclick="event.stopPropagation();_xtSet(\'' + t + '\',this.dataset.k,false)" title="この列を消す">✕</button>'; }
+document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.ix-pick')) return; document.querySelectorAll('.ix-pop.open[id^="xtPop_"]').forEach(function(p){ p.classList.remove('open'); const t = p.id.slice(6); if (_XT[t]) _XT[t].keep = false; }); });
+/* 全-日月別グラフ：プルダウンの別のページの線を、グラフを描かずに数字だけ取り出す（Chart をいったん空の入れ物にかえて renderGraph を通す） */
+function _graphCapture(metric){
+  const real = _chartInstance, RealChart = window.Chart; let ds = null;
+  window._graphCapturing = true; _chartInstance = null;
+  window.Chart = function(cv, cfg){ this.data = (cfg && cfg.data) || { datasets: [] }; this.options = (cfg && cfg.options) || {}; this.destroy = function(){}; this.update = function(){}; };
+  try{ renderGraph(metric); ds = (_chartInstance && _chartInstance.data) ? _chartInstance.data.datasets : null; }
+  catch(e){ console.warn('[ADcheck] _graphCapture', metric, e); }
+  finally{ window.Chart = RealChart; _chartInstance = real; window._graphCapturing = false; }
+  return ds || [];
+}
+const _GRAPH_XMETRICS = [['sales','売上'],['spend','実績額'],['spend_ratio','実績額-割合'],['roas','ROAS-メイン'],['roas5','ROAS-5項目'],['cvr','CVR-メイン'],['cvr5','CVR-5項目']];
+let _graphXPoolCache = null;
+function _graphXPool(){ if (_graphXPoolCache) return _graphXPoolCache; const out = [], seen = new Set();
+  _GRAPH_XMETRICS.forEach(function(a){ (_graphCapture(a[0]) || []).forEach(function(ds){ const lb = ds && ds.label; if (!lb || seen.has(lb)) return; seen.add(lb); out.push({ k: a[0] + '|' + lb, g: a[1], label: (lb === '合計' ? a[1] + ' 合計' : lb) }); });   /* 「合計」だけだと何の合計か分からないので、ページ名を付けて出す */ });
+  if (out.length) _graphXPoolCache = out; return out; }
 function _renderRenewalTable(labels, dataMap, code){
   const wrap = document.getElementById('renewalGraphTable'); if (!wrap) return;
   wrap.classList.toggle('ren-cut', !!_renDayCutNow);
@@ -14741,19 +14826,20 @@ function _renderRenewalTableCore(labels, dataMap, code){
     const _ac=_allTableCols(labels,dataMap,code); const _pick=lbl=>_ac.find(se=>se.label===lbl);
     const _want=[['売上ROAS','売上ROAS'],['総売上','総売上'],['SEO売上','SEO売上'],['広告売上','広告売上合計']];
     cols=_want.map(function(w){ const se=_pick(w[1]); return se?{label:w[0],color:se.color,fmt:se.fmt,vals:se.vals,dep:!!se.roas,colBg:'background:#eef4fb;'}:null; }).filter(Boolean);
-    /* ★v1.1570★ プルダウンで選んだ項目を足す（地は薄いオレンジ、見出しに ✕） */
-    _infoXCols.forEach(function(k){ const d=INFO_XCOLS.find(c=>c.k===k); if(!d) return; let c=null;
-      if(d.src==='all'){ const se=_pick(d.name); if(se) c={label:d.label,color:'#92400e',fmt:se.fmt,vals:se.vals,dep:!!se.roas}; }
-      else { const meta=_RENEWAL_METRICS[d.mk]; if(meta) c={label:d.label,color:'#92400e',fmt:meta.fmt,vals:_renewalMetricValues(d.mk,labels,dataMap,code),dep:(d.mk==='cpc')}; }
-      if(c){ c.colBg='background:#fff8ec;'; c.thBg='background:#fdecc8;box-shadow:inset 0 3px 0 #f59e0b;'; c.xk=k; cols.push(c); } });
-    /* ★v1.1593★ ドラッグで決めた並びにする（覚えていない列は、今の順のまま後ろへ） */
-    cols.forEach(function(c){ c.oid=_ixOid(c); });
-    if(_infoColOrder.length){ const _pos=function(id){ const i=_infoColOrder.indexOf(id); return i<0?1e6:i; }; cols=cols.map(function(c,i){ return {c:c,i:i}; }).sort(function(a,b){ return (_pos(a.c.oid)-_pos(b.c.oid))||(a.i-b.i); }).map(function(o){ return o.c; }); }
   } else {
     const meta=_RENEWAL_METRICS[metric]||_RENEWAL_METRICS.roas;
     cols=[{label:meta.label,color:meta.color,fmt:meta.fmt,vals:_renewalMetricValues(metric,labels,dataMap,code),dep:(metric==='totsales'||metric==='cpc')}];
   }
-  { const _xp=document.getElementById('infoXPickWrap'); if(_xp) _xp.innerHTML=(metric==='all')?_infoXPickHtml():''; }   /* ★v1.1570★ */
+  /* ★v1.1570★ プルダウンで選んだ項目を足す（地は薄いオレンジ、見出しに ✕）。★v1.1596★ 売上＆ROAS だけでなく、どの指標のページにも足せる */
+  if(_infoXCols.length){ let _xac=null; const _xpick=function(lbl){ if(!_xac) _xac=_allTableCols(labels,dataMap,code); return _xac.find(se=>se.label===lbl); };
+    _infoXCols.forEach(function(k){ const d=INFO_XCOLS.find(c=>c.k===k); if(!d) return; let c=null;
+      if(d.src==='all'){ const se=_xpick(d.name); if(se) c={label:d.label,color:'#92400e',fmt:se.fmt,vals:se.vals,dep:!!se.roas}; }
+      else { const meta=_RENEWAL_METRICS[d.mk]; if(meta) c={label:d.label,color:'#92400e',fmt:meta.fmt,vals:_renewalMetricValues(d.mk,labels,dataMap,code),dep:(d.mk==='cpc')}; }
+      if(c){ c.colBg='background:#fff8ec;'; c.thBg='background:#fdecc8;box-shadow:inset 0 3px 0 #f59e0b;'; c.xk=k; cols.push(c); } }); }
+  /* ★v1.1593★ ドラッグで決めた並びにする（覚えていない列は、今の順のまま後ろへ） */
+  cols.forEach(function(c){ c.oid=_ixOid(c); });
+  if(_infoColOrder.length){ const _pos=function(id){ const i=_infoColOrder.indexOf(id); return i<0?1e6:i; }; cols=cols.map(function(c,i){ return {c:c,i:i}; }).sort(function(a,b){ return (_pos(a.c.oid)-_pos(b.c.oid))||(a.i-b.i); }).map(function(o){ return o.c; }); }
+  { const _xp=document.getElementById('infoXPickWrap'); if(_xp) _xp.innerHTML=_infoXPickHtml(); }
   const _rtb=document.getElementById('renTblModeBtns'); if(_rtb){ _rtb.style.display=daily?'none':'flex'; const _n=document.getElementById('renTblNormal'),_y=document.getElementById('renTblYoyB'); if(_n)_n.style.cssText=_tblBtnStyle(!_renTblYoy)+'border-radius:5px 0 0 5px;'; if(_y)_y.style.cssText=_tblBtnStyle(_renTblYoy)+'border-radius:0 5px 5px 0;margin-left:-1px;'; }   /* ★v1.1480★ くっつけてペアに */
   { const _rdb = document.getElementById('renTblDayBtns'); const _cn = (typeof _monthlyLatestCut === 'function') ? _monthlyLatestCut() : 0;   /* ★v1.1535★ 月全体／月途中（全-月別データと同じ青緑） */
     if (_rdb){ _rdb.style.display = (!daily && _cn) ? 'flex' : 'none';
@@ -17494,6 +17580,7 @@ function _openDailyWorkPages() {
   }
 }
 function switchTab(tab) {
+  try{ const _pv = _currentTab; if (_pv !== tab) { [['graph','graph'],['item-graph','item']].forEach(function(x){ const S = _XT[x[1]]; if (_pv === x[0] && S && S.sel.length) { S.sel = []; S.keep = false; setTimeout(function(){ _xtRender(x[1]); }, 0); } }); } }catch(e){}   // ★v1.1597★ 「＋項目を追加」で足した列は、そのタブを離れたら消す（全体情報と同じく、一度閉じたら消える）
   _currentTab = tab;
   try { _yoyPageLock(tab === 'yoy'); } catch(e){}   // ★v1.1399★ 全-比較はページ自体をスクロールさせない
   _sroasFilter = null; try{ _renderSroasFilterBtns(); }catch(e){}
