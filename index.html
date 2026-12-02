@@ -708,7 +708,12 @@ tr.kwt-avg.xr-l + tr.kwt-avg.xr-s td { border-top: 2px solid #3b82f6; }
 .kwoff-t { background: #fff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 .kwoff-t.on { background: #2563eb; color: #fff; border-color: #2563eb; }
 .kwoff-t select, .kwoff-t input[type=date] { font-size: 11px; padding: 0 2px; border: 1px solid #bfdbfe; border-radius: 4px; color: #1d4ed8; background: #fff; }
-.kwoff-ft { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.kwoff-ft { display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.kwoff-clrw { margin-right: auto; display: flex; flex-direction: column; gap: 3px; }   /* ★v1.1608★ */
+.kwoff-clr-all { color: #b91c1c; border-color: #fca5a5 !important; align-self: flex-start; }
+.kwoff-clr-all:hover { background: #fef2f2 !important; }
+.kwoff-clrn { font-size: 10px; color: #6b7280; line-height: 1.4; }
+.kwoff-hint { margin-top: 8px; font-size: 10px; color: #0f766e; background: #f0fdfa; border-radius: 6px; padding: 5px 8px; }
 .kwoff-clr { padding: 5px 12px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; font-size: 12px; cursor: pointer; }
 .kwoff-sv { padding: 5px 14px; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
 .kwoff-sv:hover { background: #1d4ed8; }
@@ -1107,7 +1112,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1607</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1608</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -10603,7 +10608,7 @@ function _kwOffOpen(chip){
       var o=e.target.closest('[data-kwoff-r]'); if(o){ var on=o.classList.contains('on'); p.querySelectorAll('[data-kwoff-r]').forEach(function(x){ x.classList.remove('on'); }); if(!on) o.classList.add('on'); return; }
       var t=e.target.closest('[data-kwoff-t]'); if(t){ var k=t.dataset.kwoffT; p.querySelectorAll('[data-kwoff-t]').forEach(function(x){ x.classList.toggle('on',x===t); }); p.querySelector('#kwOffRevChk').checked=true; _kwOffSyncT(); if(k==='month') p.querySelector('#kwOffMonth').focus(); if(k==='date'){ var di=p.querySelector('#kwOffDate'); di.focus(); try{ di.showPicker&&di.showPicker(); }catch(_e){} } return; }
       if(e.target.closest('[data-kwoff-save]')){ _kwOffSave(); return; }
-      if(e.target.closest('[data-kwoff-clear]')){ _kwOffSave(true); return; }
+      if(e.target.closest('[data-kwoff-clear]')){ if(_kwOffCur&&!_kwOffCur.live&&!confirm('「'+_kwOffCur.kw+'」の 外した理由・メモ・復活の予定 を全部消しますか？')) return; _kwOffSave(true); return; }   /* ★v1.1608★ 押したら確かめる */
       if(e.target.closest('[data-kwoff-x]')){ _kwOffClose(); return; }
     });
     p.addEventListener('change',function(e){ if(e.target.id==='kwOffRevChk') _kwOffSyncT(); if(e.target.id==='kwOffMonth'||e.target.id==='kwOffDate'){ var k=e.target.id==='kwOffMonth'?'month':'date'; p.querySelectorAll('[data-kwoff-t]').forEach(function(x){ x.classList.toggle('on',x.dataset.kwoffT===k); }); p.querySelector('#kwOffRevChk').checked=true; _kwOffSyncT(); } });
@@ -10624,7 +10629,11 @@ function _kwOffOpen(chip){
      +'<span class="kwoff-t'+(tk==='month'?' on':'')+'" data-kwoff-t="month">月を指定 <select id="kwOffMonth">'+mOpts+'</select></span>'
      +'<span class="kwoff-t'+(tk==='date'?' on':'')+'" data-kwoff-t="date">日付を指定 <input type="date" id="kwOffDate"></span>'
    +'</div>'
-   +'<div class="kwoff-ft">'+(_kwOffGet(code,kw)?'<button type="button" class="kwoff-clr" data-kwoff-clear title="'+(live?'停止予定を取り消し、理由・メモ・復活の予定も消します':'理由・メモ・復活の予定をすべて消します')+'">'+(live?'停止をやめる':'消す')+'</button>':'')+'<button type="button" class="kwoff-sv" data-kwoff-save>'+(live?'停止予定にする':'保存')+'</button></div>';
+   /* ★v1.1608★ 「消す」→「記録を全部消す」。何が消えるかを下に書き、保存ボタンから離して左に置く。押したら確かめる */
+   +'<div class="kwoff-ft">'+(_kwOffGet(code,kw)?(live
+       ?'<button type="button" class="kwoff-clr" data-kwoff-clear title="停止予定を取り消し、理由・メモ・復活の予定も消します">停止をやめる</button>'
+       :'<div class="kwoff-clrw"><button type="button" class="kwoff-clr kwoff-clr-all" data-kwoff-clear>記録を全部消す</button><div class="kwoff-clrn">外した理由・メモ・復活の予定を<br>まとめて消します（KWはそのまま）</div></div>'):'')+'<button type="button" class="kwoff-sv" data-kwoff-save>'+(live?'停止予定にする':'保存')+'</button></div>'
+   +(!live&&rv?'<div class="kwoff-hint">復活候補だけやめるときは、上の「↻ 復活候補にする」のチェックを外して［保存］</div>':'');
   if(tk==='month'){ var ms=p.querySelector('#kwOffMonth'); if(![].some.call(ms.options,function(o){return o.value===rv;})) ms.insertAdjacentHTML('afterbegin','<option value="'+rv+'">'+_kwOffRvLabel(rv)+'</option>'); ms.value=rv; }
   if(tk==='date') p.querySelector('#kwOffDate').value=rv;
   _kwOffCur={code:code,kw:kw,live:live,t:Date.now()};
