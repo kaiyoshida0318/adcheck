@@ -1107,7 +1107,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1606</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1607</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1183,6 +1183,7 @@ _adcMark('script');
   <button class="tab-btn tab-btn-basic" id="tab-btn-kw-compare" onclick="switchTab('kw-compare')">KW-比較</button>
   <span class="tab-row-label" style="color:#7c3aed;padding-left:10px">【入札単価対策】</span>
   <button class="tab-btn" id="tab-btn-mar-watch" onclick="switchTab('mar-watch')">注視分-KW一覧<span style="font-size:9px;color:var(--text3);font-weight:400;margin-left:3px" id="cnt-mar-watch"></span></button>
+  <button class="tab-btn" id="tab-btn-kw-revive" onclick="switchTab('kw-revive')">復活候補-KW一覧<span style="font-size:9px;color:var(--text3);font-weight:400;margin-left:3px" id="cnt-kw-revive"></span></button><!-- ★v1.1607★ -->
   <button class="tab-btn" id="tab-btn-kw-watch-prod" onclick="switchTab('kw-watch-prod')">注視分-商品個別</button><!-- ★v1.1582★ 商品詳細→商品個別 -->
   <button class="tab-btn" id="tab-btn-kw-watch-monthly" onclick="switchTab('kw-watch-monthly')">注視分-月別推移</button>
   <span class="tab-row-label" style="color:#db2777;padding-left:16px">【広告暴走対策】</span>
@@ -1864,6 +1865,7 @@ _adcMark('script');
   <div class="tab-panel" id="tab-mar-jisshi"></div>
   <div class="tab-panel" id="tab-mar-select"></div>
   <div class="tab-panel" id="tab-mar-watch"></div>
+  <div class="tab-panel" id="tab-kw-revive"></div><!-- ★v1.1607★ 復活候補-KW一覧 -->
   <div class="tab-panel" id="tab-kw-watch-monthly">
     <div class="table-card">
       <div class="table-toolbar" style="flex-wrap:wrap;gap:8px">
@@ -10661,6 +10663,7 @@ function _kwOffSave(clear){ _kwOffUnwatched=false;
     if(!pc.kwOff) pc.kwOff={};
     var td=new Date(); var at=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0');
     var o={at:at}; if(r) o.r=r; if(m) o.m=m; if(rv) o.rv=rv;
+    if(rv && old && old.off) o.off=old.off;   /* ★v1.1607★ 止めたのを見つけた日（復活候補-KW一覧で使う）を残す */
     if(live) o.pl=(old&&old.pl)||at; else if(old&&old.pl) o.pl=old.pl;   /* ★v1.1545★ 停止予定にした日 */
     pc.kwOff[kw]=o;
     /* ★v1.1590★ 広告を停止（停止予定）にしたら、注視も外す */
@@ -10670,6 +10673,7 @@ function _kwOffSave(clear){ _kwOffUnwatched=false;
   }
   _kwOffClose();
   _kwOffRefresh(code,kw);
+  try{ _updateKwRvCount(); if(_currentTab==='kw-revive') renderKwRevive(); }catch(e){}   /* ★v1.1607★ */
   if(_kwOffUnwatched){ try{ if(_currentTab==='mar-watch') renderKwWatch(); }catch(e){} }   /* ★v1.1590★ 注視分-KW一覧を見ているときは、その行を消す */
   try{ saveProductCache(); }catch(e){}
   try{ _saveToast('saving'); }catch(e){}
@@ -11263,6 +11267,91 @@ function _openKwColPanel(){
   _renderKwColPanel(); p.style.display='block';
 }
 function renderKwWatch(){ _renderKwTable({containerId:'tab-mar-watch',watchOnly:true}); }
+/* ★v1.1607★ 【入札単価対策】復活候補-KW一覧：KW-個別推移・商品-当日データで「↻ 復活候補にする」を付けたKW（kwOff[kw].rv）だけを、全商品まとめて出す
+   状態：時期が来た（赤）／まだ／止める前（停止予定のまま、まだ登録KWにある）／復活済（一度止めたあと、登録KWに戻った）
+   「一度止めた」は kwOff[kw].off（止めたのを見つけた日）で覚える。この一覧を開いたときに、登録KWに無いのを見つけたら付ける
+   次のセール前：カレンダー設定のセールの _KWRV_SALE_DAYS 日前から「時期が来た」 */
+var _KWRV_SALE_DAYS=7;
+function _kwRvToday(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function _kwRvDays(a,b){ return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000); }   /* a から b まで何日 */
+function _kwRvMd(d){ return (+d.slice(5,7))+'/'+(+d.slice(8,10)); }
+function _kwRvNextSale(today){ var best=null; try{ (calEvents||[]).forEach(function(e){ if(!e||!e.start) return; if((e.end||e.start)<today) return; if(!best||e.start<best.start) best=e; }); }catch(e){} return best; }
+function _kwRvRegistered(code,kw){ try{ var m=(_currentKwSnap&&_currentKwSnap.byCode)?_snapKwMap(_currentKwSnap.byCode[code]):null; return !!(m&&Object.keys(m).length&&Object.prototype.hasOwnProperty.call(m,kw)); }catch(e){ return false; } }
+function _kwRvItems(){ var out=[]; Object.keys(productCache).forEach(function(c){ if(c==='__global__') return; var o=productCache[c]&&productCache[c].kwOff; if(!o) return; Object.keys(o).forEach(function(k){ if(o[k]&&o[k].rv) out.push({code:c,kw:k,o:o[k]}); }); }); return out; }
+function _updateKwRvCount(){ var el=document.getElementById('cnt-kw-revive'); if(el){ var n=_kwRvItems().length; el.textContent=n?('('+n+')'):''; } }
+/* 時期の判定 → {due, lbl, key}（key＝並べる日） */
+function _kwRvWhen(rv, today){
+  if(rv==='sale'){ var s=_kwRvNextSale(today); if(!s) return {due:false, lbl:'セールの予定なし', key:'9999'};
+    var dd=_kwRvDays(today,s.start), nm=_kwEsc(s.label||'セール');
+    if(dd<=0) return {due:true, lbl:'セール中（'+nm+' 〜'+_kwRvMd(s.end||s.start)+'）', key:s.start};
+    return {due:dd<=_KWRV_SALE_DAYS, lbl:'あと'+dd+'日（'+_kwRvMd(s.start)+' '+nm+'）', key:s.start}; }
+  if(/^\d{4}-\d{2}-\d{2}$/.test(rv)){ var d=_kwRvDays(today,rv); return {due:d<=0, lbl:(d>0?('あと'+d+'日'):(d===0?'今日':(-d)+'日過ぎた')), key:rv}; }
+  if(/^\d{4}-\d{2}$/.test(rv)){ var cm=today.slice(0,7); if(cm>=rv) return {due:true, lbl:(cm===rv?'今月':'過ぎた'), key:rv+'-01'};
+    var n=(+rv.slice(0,4)-+cm.slice(0,4))*12+(+rv.slice(5,7)-+cm.slice(5,7)); return {due:false, lbl:'あと'+n+'か月', key:rv+'-01'}; }
+  return {due:false, lbl:'', key:'9999'};
+}
+/* 最後に出稿した月と、その月のROAS・CPC */
+function _kwRvLast(code,kw){ var rs=_kwRowsOf(code).filter(function(r){ return (r.kw||'(空)')===kw; }); if(!rs.length) return null;
+  var ym=rs.reduce(function(m,r){ return r.ym>m?r.ym:m; },''), ld=rs.reduce(function(m,r){ return r.date>m?r.date:m; },''); var sp=0,sa=0,cl=0;
+  rs.forEach(function(r){ if(r.ym!==ym) return; sp+=(r.spend||0); sa+=(r.sales||0); cl+=(r.cl||0); });
+  return {ym:ym, last:ld, roas:(sp>0?sa/sp*100:null), cpc:(cl>0?sp/cl:null), sp:sp}; }
+function _kwRvDone(code,kw){
+  var pc=productCache[code], o=pc&&pc.kwOff&&pc.kwOff[kw]; if(!o) return;
+  if(!confirm('「'+kw+'」を復活候補の一覧から外しますか？（外した理由・メモは残ります）')) return;
+  delete o.rv; delete o.off; if(!o.r&&!o.m&&!o.pl) delete pc.kwOff[kw];
+  try{ saveProductCache(); }catch(e){} Promise.resolve().then(function(){ return saveProductCacheToGitHub(); }).catch(function(e){ console.warn('[ADcheck] 復活候補の保存に失敗',e); });
+  renderKwRevive();
+}
+function renderKwRevive(){
+  var cont=document.getElementById('tab-kw-revive'); if(!cont) return;
+  var today=_kwRvToday(), items=_kwRvItems(), dirty=false;
+  var ST={due:{o:0,t:'時期が来た',c:'#dc2626',bg:'#fee2e2'}, wait:{o:1,t:'まだ',c:'#475569',bg:'#f1f5f9'}, pre:{o:2,t:'止める前',c:'#b45309',bg:'#fef3c7'}, back:{o:3,t:'復活済',c:'#15803d',bg:'#dcfce7'}};
+  items.forEach(function(x){
+    var reg=_kwRvRegistered(x.code,x.kw);
+    if(!reg && _kwStoppedNow(x.code,x.kw) && !x.o.off){ x.o.off=today; dirty=true; }   /* 止めたのを見つけた日を覚える */
+    x.w=_kwRvWhen(x.o.rv,today);
+    x.st=reg ? (x.o.off?'back':'pre') : (x.w.due?'due':'wait');
+    x.last=_kwRvLast(x.code,x.kw);
+  });
+  if(dirty){ try{ saveProductCache(); }catch(e){} Promise.resolve().then(function(){ return saveProductCacheToGitHub(); }).catch(function(e){ console.warn('[ADcheck] 復活候補の保存に失敗',e); }); }
+  items.sort(function(a,b){ return (ST[a.st].o-ST[b.st].o) || (a.w.key<b.w.key?-1:a.w.key>b.w.key?1:0) || String(a.code).localeCompare(String(b.code)) || (a.kw<b.kw?-1:1); });
+  var cnt={due:0,wait:0,pre:0,back:0}; items.forEach(function(x){ cnt[x.st]++; });
+  var ns=_kwRvNextSale(today);
+  var H='padding:8px 8px;text-align:center;font-size:11px;font-weight:700;color:#444;border-bottom:2px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;background:var(--surface)';
+  var T='padding:7px 8px;text-align:center;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle';
+  var h='<div style="padding:12px 16px">'
+   +'<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px">'
+   +'<div style="font-size:13px;color:var(--text2)">KW-個別推移・商品-当日データで <b style="color:#0f766e">↻ 復活候補にする</b> を付けたKW</div>'
+   +['due','wait','pre','back'].map(function(k){ return '<span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;background:'+ST[k].bg+';color:'+ST[k].c+'">'+ST[k].t+' '+cnt[k]+'</span>'; }).join('')
+   +'<span style="margin-left:auto;font-size:11px;color:var(--text3)">次のセール：'+(ns?(_kwEsc(ns.label||'セール')+' '+_kwRvMd(ns.start)+'〜'+_kwRvMd(ns.end||ns.start)):'予定なし')+'　／　「次のセール前」は '+_KWRV_SALE_DAYS+'日前から「時期が来た」</span>'
+   +'</div>';
+  if(!items.length){ cont.innerHTML=h+'<div style="padding:50px;text-align:center;color:var(--text3);font-size:13px">復活候補のKWはありません。<br>KW-個別推移・商品-当日データで、外したKWの「＋理由」から「↻ 復活候補にする」を付けると、ここに出ます。</div></div>'; _updateKwRvCount(); return; }
+  h+='<div style="max-height:calc(100vh - 230px);overflow:auto;border:1px solid var(--border);border-radius:8px"><table style="border-collapse:collapse;width:100%;font-family:\'Noto Sans JP\',sans-serif"><thead><tr>'
+   +'<th style="'+H+';text-align:left">商品</th><th style="'+H+';text-align:left">KW</th><th style="'+H+'">状態</th><th style="'+H+'">復活の時期</th><th style="'+H+';text-align:left">理由・時期<div style="font-size:9px;font-weight:600;color:var(--text3)">押すと直せる</div></th><th style="'+H+';text-align:left">メモ</th>'
+   +'<th style="'+H+'">最後に出稿</th><th style="'+H+';background:#fcecf2">その月の<br>ROAS</th><th style="'+H+';background:#f3ecfd">その月の<br>CPC</th><th style="'+H+';background:#eef2ff;color:#1d4ed8">確認</th><th style="'+H+'"></th>'
+   +'</tr></thead><tbody>';
+  items.forEach(function(x){
+    var pc=productCache[x.code]||{}, nm=pc.manualName||pc.name||x.code, img=pc.manualImg||pc.img||'', S=ST[x.st], L=x.last, back=(x.st==='back');
+    var roas=L&&L.roas!=null?Math.round(L.roas):null;
+    h+='<tr data-key="'+_kwEsc(x.code+'|'+x.kw)+'"'+(back?' style="opacity:.6"':'')+'>'
+     +'<td style="'+T+';text-align:left"><div style="display:flex;align-items:center;gap:8px;min-width:0">'+(img?'<img loading="lazy" src="'+_kwEsc(img)+'" style="width:34px;height:34px;object-fit:cover;border-radius:5px;border:1px solid var(--border);flex:none;cursor:pointer" onclick="openRenewalGraph(\''+_kwEsc(x.code)+'\')" title="商品情報を開く">':'<div style="width:34px;height:34px;flex:none;border:1px dashed var(--border);border-radius:5px"></div>')
+       +'<div style="min-width:0;max-width:240px"><div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+_kwEsc(nm)+'">'+_kwEsc(nm)+'</div><div style="font-size:10px;color:var(--text3)">'+_kwEsc(pc.itemNumber||'')+'　'+_kwEsc(x.code)+'</div></div></div></td>'
+     +'<td style="'+T+';text-align:left;font-weight:700;font-size:13px">'+_kwEsc(x.kw)+'</td>'
+     +'<td style="'+T+'"><span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px;background:'+S.bg+';color:'+S.c+';white-space:nowrap"'+(x.st==='pre'?' title="停止予定のまま、まだ登録KWにあります（まだ止めていない）"':back?' title="一度止めたあと、登録KWに戻っています"':'')+'>'+S.t+'</span></td>'
+     +'<td style="'+T+';white-space:nowrap;font-size:11px;'+(x.st==='due'?'color:#dc2626;font-weight:700':'color:var(--text2)')+'">'+x.w.lbl+'</td>'
+     +'<td style="'+T+';text-align:left;white-space:nowrap">'+_kwOffCell(x.code,x.kw)+'</td>'
+     +'<td style="'+T+';text-align:left;font-size:11px;color:var(--text2);max-width:320px">'+_kwEsc(x.o.m||'')+(x.o.at?'<div style="font-size:9px;color:var(--text3);margin-top:2px">'+x.o.at.replace(/-/g,'/')+' に記入</div>':'')+'</td>'
+     +'<td style="'+T+';font-size:11px;white-space:nowrap">'+(L?(L.ym.slice(0,4)+'/'+L.ym.slice(4,6)+'<div style="font-size:9px;color:var(--text3)">最後 '+L.last.slice(5).replace('-','/')+'</div>'):'<span style="color:var(--text3)">—</span>')+'</td>'
+     +'<td style="'+T+';background:#fdf4f7;font-weight:700;color:'+(roas==null?'#999':roas>=400?'#555':roas>=200?'#ea580c':'#dc2626')+'">'+(roas!=null?roas.toLocaleString()+'%':'—')+'</td>'
+     +'<td style="'+T+';background:#f8f4fe">'+(L&&L.cpc!=null?Math.round(L.cpc).toLocaleString():'—')+'</td>'
+     +'<td style="'+T+';background:#f5f7ff"><button onclick="openKwTrend(this.dataset.code,this.dataset.kw)" data-code="'+_kwEsc(x.code)+'" data-kw="'+_kwEsc(x.kw)+'" title="このKWの KW-個別推移 を開く" style="width:38px;height:22px;padding:0;border-radius:4px;border:none;background:#ea580c;color:#fff;font-weight:700;font-size:10px;cursor:pointer">詳細</button></td>'
+     +'<td style="'+T+'">'+(back?'<button onclick="_kwRvDone(this.dataset.code,this.dataset.kw)" data-code="'+_kwEsc(x.code)+'" data-kw="'+_kwEsc(x.kw)+'" style="font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid #15803d;background:#fff;color:#15803d;cursor:pointer;white-space:nowrap;font-weight:700">一覧から外す</button>':'')+'</td>'
+     +'</tr>';
+  });
+  h+='</tbody></table></div></div>';
+  cont.innerHTML=h; _updateKwRvCount();
+}
+
 function _isAdNone(code){ var pc=productCache[code]||{}; if(pc.retired) return true; /* 引退商品は広告調整の各一覧から除外（引退済商品タブのみ表示） */ var st=pc.status||''; return st==='g3'||st==='mid2'||st==='mid2y'; }
 function _watchedCodes(){ var arr=[]; Object.keys(productCache).forEach(function(c){ if(c==='__global__') return; if(_isAdNone(c)) return; /* ★v1.1376★ 広告無し・引退済は注視分の各画面に出さない */ var w=productCache[c]&&productCache[c].watchKws; if(w&&w.length) arr.push(c); }); return arr; }
 function _setKwWPPeriodUI(){ var d=document.getElementById('kwWPDaily'), m=document.getElementById('kwWPMonthly'); var on='font-size:11px;padding:5px 14px;border-radius:5px;border:1px solid #00897B;background:#00897B;color:#fff;cursor:pointer;white-space:nowrap'; var off='font-size:11px;padding:5px 14px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;white-space:nowrap'; if(d)d.style.cssText=(_kwIndivPeriod==='daily')?on:off; if(m)m.style.cssText=(_kwIndivPeriod==='monthly')?on:off; }
@@ -17648,6 +17737,7 @@ function switchTab(tab) {
   if (tab === 'kw-all') { renderKwAllData(); }
   if (tab === 'kw-indiv-table') { renderKwIndivTableAll(); }
   if (tab === 'mar-watch') { renderKwWatch(); }
+  if (tab === 'kw-revive') { renderKwRevive(); }   // ★v1.1607★
   if (tab === 'kw-watch-prod') { renderKwWatchProd(); }
   if (tab === 'kw-watch-monthly') { _kwwmSrcFn=null; _kwwmBodyId='kwWatchMonthlyBody'; _kwwmSelId='kwWatchMonthlySel'; _kwwmIdPfx='kwwm'; _kwWatchMonthlyCode='__ALL__'; renderKwWatchMonthly(); }
   if (tab === 'runaway') { renderRunaway(); }
@@ -19146,6 +19236,7 @@ function _updateStatusCounts() {
   set('mar-kouho',     marCount.kouho);
   set('mar-jisshi',    marCount.jisshi);
   (function(){ var c=0; Object.keys(productCache).forEach(function(k){ var w=productCache[k]&&productCache[k].watchKws; if(w&&w.length) c+=w.length; }); set('mar-watch', c); })();
+  try{ _updateKwRvCount(); }catch(e){}   /* ★v1.1607★ */
 }
 
 function renderAll() {
