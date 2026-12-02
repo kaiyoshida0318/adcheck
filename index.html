@@ -993,6 +993,7 @@ nav.tab-sub-row.tab-sub-row-3 { gap: 1px; }
 .manual-badge { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-left: 4px; vertical-align: middle; flex-shrink: 0; }
 tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-stop td *:not(button){color:#a0a0a0!important}tr.kwall-stop img{opacity:.45}tr.kwall-stop button{opacity:.55}   /* ★v1.1604★ KW-全体データ・注視分-KW一覧：止めたKWの行はうすく */
 .yt-cpy{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:none;border-radius:3px;color:#94a3b8;cursor:pointer;font-size:10px;font-weight:800}.yt-cpy:hover{color:#0f766e;background:#ccfbf1}.yt-cpy.done{color:#16a34a}   /* ★v1.1610★ 寄与度トップ20：商品管理番号のコピー */
+#clTip{position:fixed;z-index:99999;display:none;max-width:420px;padding:7px 10px 8px;border-radius:8px;background:#ffedd5;border:1.5px solid #f97316;color:#431407;font-size:12px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;font-family:'Noto Sans JP',sans-serif}#clTip .clt-hd{font-size:10px;font-weight:800;color:#c2410c;margin-bottom:3px}#clTip .clt-row b{display:inline-block;min-width:38px;margin-right:6px;color:#c2410c}#clTip .clt-row+.clt-row{border-top:1px dashed #fdba74;margin-top:3px;padding-top:3px}   /* ★v1.1611★ 変更記録の吹き出し */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1113,7 +1114,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1610</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1611</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -9282,8 +9283,9 @@ function _renderGraphTable(labels, datasets) {
 
   const _clRaw = (typeof globalChangeLogs!=='undefined'?globalChangeLogs:[]).filter(l=>l&&l.date&&l.note);
   const _clMap = {};
-  _clRaw.forEach(l=>{ const k = _graphPeriod==='daily' ? (l.date.slice(5,7)+'/'+l.date.slice(8,10)) : (l.date.slice(0,7).replace('-','/')); (_clMap[k]||(_clMap[k]=[])).push(l.note); });
-  const _clFrame = lbl => { const n=_clMap[lbl]; return n?{ title:String(n.filter(Boolean).join(' / ')).replace(/"/g,'&quot;') }:null; };
+  _clRaw.forEach(l=>{ const k = _graphPeriod==='daily' ? (l.date.slice(5,7)+'/'+l.date.slice(8,10)) : (l.date.slice(0,7).replace('-','/')); (_clMap[k]||(_clMap[k]=[])).push((+l.date.slice(5,7))+'/'+(+l.date.slice(8,10))+'\t'+l.note); });
+  /* ★v1.1611★ 変更記録は title（出るまで待つ）ではなく、マウスを当てたらすぐ出る色付きの吹き出し（data-cltip → _clTipShow）。1行＝「日付<TAB>内容」 */
+  const _clFrame = lbl => { const n=_clMap[lbl]; return n?{ title:String(n.filter(Boolean).join('\n')).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;') }:null; };
   /* ★v1.1597★ 「＋項目を追加」：ほかの項目のページの線を、列として足す（今のページにある線は足さない）。並びはドラッグで変えられる */
   { const _have = new Set(datasets.map(d => d.label)), _capC = {}, _xds = [];
     _xtS('graph').sel.forEach(k => { const i = k.indexOf('|'); if (i < 0) return; const m = k.slice(0, i), lb = k.slice(i + 1); if (_have.has(lb)) return;
@@ -9302,7 +9304,7 @@ function _renderGraphTable(labels, datasets) {
     dataRows = [...labels].reverse().map((lbl, i) => {
       const origIdx = labels.length - 1 - i;
       return `<tr>
-      <td ${_clFrame(lbl)?('title="'+_clFrame(lbl).title+'" '):''}style="${tdStyle};text-align:left;font-weight:500;color:var(--text);${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;border-left:2px dashed #f97316;':''}">${_clFrame(lbl)?'📝':''}${lbl}</td>
+      <td ${_clFrame(lbl)?('data-cltip="'+_clFrame(lbl).title+'" '):''}style="${tdStyle};text-align:left;font-weight:500;color:var(--text);${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;border-left:2px dashed #f97316;':''}">${_clFrame(lbl)?'📝':''}${lbl}</td>
       ${datasets.map((ds,di) => `<td style="${tdStyle};${ds._xk?'box-shadow:inset 0 0 0 9999px rgba(245,158,11,.09);':''}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;':''}${_clFrame(lbl)&&di===datasets.length-1?'border-right:2px dashed #f97316;':''}">${fmtVal(ds.data[origIdx], ds)}</td>`).join('')}
     </tr>`;
     }).join('');
@@ -9326,7 +9328,7 @@ function _renderGraphTable(labels, datasets) {
         bg = tints[grp % 2];
       }
       return `<tr>
-      <td ${_clFrame(lbl)?('title="'+_clFrame(lbl).title+'" '):''}style="${tdStyle};text-align:left;font-weight:600;color:var(--text);background:${bg};${divider}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;border-left:2px dashed #f97316;':''}">${_clFrame(lbl)?'📝':''}${lbl}</td>
+      <td ${_clFrame(lbl)?('data-cltip="'+_clFrame(lbl).title+'" '):''}style="${tdStyle};text-align:left;font-weight:600;color:var(--text);background:${bg};${divider}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;border-left:2px dashed #f97316;':''}">${_clFrame(lbl)?'📝':''}${lbl}</td>
       ${datasets.map((ds,di) => `<td style="${tdStyle};background:${bg};${ds._xk?'box-shadow:inset 0 0 0 9999px rgba(245,158,11,.09);':''}${divider}${_clFrame(lbl)?'border-top:3px dashed #f97316;border-bottom:2px dashed #f97316;':''}${_clFrame(lbl)&&di===datasets.length-1?'border-right:2px dashed #f97316;':''}">${fmtVal(ds.data[idx], ds)}</td>`).join('')}
     </tr>`;
     }).join('');
@@ -17718,6 +17720,23 @@ function _openDailyWorkPages() {
     alert('ポップアップがブロックされました（' + blocked + '件）。\nブラウザのアドレスバー右のポップアップ許可アイコンから、このサイトのポップアップを常に許可に設定してください。');
   }
 }
+/* ★v1.1611★ 変更記録の吹き出し（全-日月別グラフの表の日付・月）。マウスを当てたらすぐ出す */
+function _clTipEl(){ let t = document.getElementById('clTip'); if (!t){ t = document.createElement('div'); t.id = 'clTip'; document.body.appendChild(t); } return t; }
+function _clTipShow(td){
+  const t = _clTipEl(), esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const lines = String(td.getAttribute('data-cltip') || '').split('\n').filter(Boolean);
+  t.innerHTML = '<div class="clt-hd">📝 変更記録</div>' + lines.map(x => { const i = x.indexOf('\t'); return '<div class="clt-row">' + (i >= 0 ? '<b>' + esc(x.slice(0, i)) + '</b>' + esc(x.slice(i + 1)) : esc(x)) + '</div>'; }).join('');
+  t.style.display = 'block'; t.style.left = '0px'; t.style.top = '0px';
+  const b = document.body, k = (b.offsetWidth > 0) ? (b.getBoundingClientRect().width / b.offsetWidth) : 1;
+  const r = td.getBoundingClientRect(), tr = t.getBoundingClientRect();
+  let x = r.right + 8, y = r.top - 4;
+  if (x + tr.width > window.innerWidth - 8) x = Math.max(8, r.left - 8 - tr.width);
+  if (y + tr.height > window.innerHeight - 8) y = Math.max(8, window.innerHeight - 8 - tr.height);
+  t.style.left = (x / (k || 1)) + 'px'; t.style.top = (y / (k || 1)) + 'px';
+}
+document.addEventListener('mouseover', function(e){ const td = e.target && e.target.closest && e.target.closest('[data-cltip]'); const t = document.getElementById('clTip');
+  if (td) { if (!t || t._for !== td || t.style.display !== 'block') { _clTipShow(td); _clTipEl()._for = td; } } else if (t && t.style.display === 'block') { t.style.display = 'none'; t._for = null; } });
+document.addEventListener('scroll', function(){ const t = document.getElementById('clTip'); if (t) { t.style.display = 'none'; t._for = null; } }, true);
 function switchTab(tab) {
   try{ const _pv = _currentTab; if (_pv !== tab) { [['graph','graph'],['item-graph','item']].forEach(function(x){ const S = _XT[x[1]]; if (_pv === x[0] && S && S.sel.length) { S.sel = []; S.keep = false; setTimeout(function(){ _xtRender(x[1]); }, 0); } }); } }catch(e){}   // ★v1.1597★ 「＋項目を追加」で足した列は、そのタブを離れたら消す（全体情報と同じく、一度閉じたら消える）
   _currentTab = tab;
