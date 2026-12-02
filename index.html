@@ -1106,7 +1106,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1602</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1603</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -11153,7 +11153,7 @@ var _kwAllXr=(function(){ try{ var o=JSON.parse(localStorage.getItem('adcheck_kw
 var _kwWatchPer={mode:'month', day:'', ym:'', s:'', e:''};
 var _kwWatchRangeOpen=false;
 var _kwWatchXr=(function(){ try{ var o=JSON.parse(localStorage.getItem('adcheck_kwwatch_xr_roas')||'{}'); return {l30:!!o.l30, s30:!!o.s30}; }catch(e){ return {l30:false, s30:false}; } })();
-var _kwWatchExclMaru=false;   /* 注視は最初「◎含み」（注視したKWを隠さない） */
+var _kwWatchExclMaru=false;   /* 注視は最初「◎含み」（注視したKWを隠さない）。★v1.1603★ ボタンの名前は「全KW」 */
 var _kwWatchSearch='';
 function _kpPer(w){ return w?_kwWatchPer:_kwAllPer; }
 function _kpRe(w){ if(w) renderKwWatch(); else renderKwAllData(); }
@@ -11783,9 +11783,11 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _onSt='font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;border:1px solid #00897B;background:#00897B;color:#fff;white-space:nowrap';
   var _offSt='font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text3);white-space:nowrap';
   var _mv=_tw?'_kwWatchExclMaru':'_kwAllExclMaru';
-  var _maruToggle='<div style="display:inline-flex;gap:4px;margin-right:12px"><button onclick="'+_mv+'=true; '+_reRender+';" style="'+(_exM?_onSt:_offSt)+'">◎以外</button><button onclick="'+_mv+'=false; '+_reRender+';" style="'+(_exM?_offSt:_onSt)+'">◎含み</button></div>';
+  /* ★v1.1603★ ［◎以外｜全KW］をくっつけた切り替えにした（旧：◎以外・◎含み の離れた2つ） */
+  var _segL=';border-radius:6px 0 0 6px', _segR=';border-radius:0 6px 6px 0;margin-left:-1px';
+  var _maruToggle='<div style="display:inline-flex;margin-right:12px"><button onclick="'+_mv+'=true; '+_reRender+';" title="判定が◎のKWを隠して出す" style="'+(_exM?_onSt:_offSt)+_segL+'">◎以外</button><button onclick="'+_mv+'=false; '+_reRender+';" title="◎のKWも含めて全部出す" style="'+(_exM?_offSt:_onSt)+_segR+'">全KW</button></div>';
   /* ★v1.1568★ 期間：［日別 ▾］［月別 ▾］［期間指定］ と ［ROASの列：直近30日・確定30日］ */
-  var _periodToggle='';
+  var _periodToggle='', _roasBlk2='';
   if(_P){
     var _wd=['日','月','火','水','木','金','土'];
     var _dates=[...new Set(kwRows.map(function(r){ return r.date; }).filter(Boolean))].sort().reverse();
@@ -11803,9 +11805,11 @@ function _renderKwTable(cfg){ cfg=cfg||{};
           +'<input id="'+(_tw?'kwWatchRe':'kwAllRe')+'" type="date" class="kp-date" value="'+_P.e+'" min="'+(_dates[_dates.length-1]||'')+'" max="'+_gLD+'" onchange="_kwAllApplyRange('+_tw+')">')
         : ('<button class="kp-btn" style="margin-left:4px" onclick="_kwAllRangeBtn('+_tw+')" title="開始日〜終了日を決めて見る">期間指定</button>'))
       +'</div>';   /* ★v1.1576★ 期間指定：押すとオレンジの［期間指定 ✕］と日付2つ。日付を変えるとすぐ反映 */
-    _periodToggle+='<div class="kt-seg" title="ROASの列を足して出します（ほかの列は変わりません）"><span class="kt-lbl">ROASの列</span>'+['l30','s30'].map(function(k){ var C=XR_COL[k], r=_xrRange(k,_gLD), on=!!(_tw?_kwWatchXr:_kwAllXr)[k]; return '<button class="kt-btn'+(on?' on':'')+'" style="'+(on?'background:'+C.c+';border-color:'+C.c:'')+'" onclick="_kwAllXrToggle(\''+k+'\','+_tw+')" title="'+XR_NAME[k]+'のROASの列を'+(on?'消す':'出す')+'（'+_xrYmd(r[0])+'〜'+_xrYmd(r[1])+'）\n'+XR_TIP[k]+'">'+(on?'<span>\u2713</span>':'<span style="color:#9ca3af">\uFF0B</span>')+XR_NAME[k]+'</button>'; }).join('')+'</div>';
+    var _roasBlk='<div class="kt-seg" title="ROASの列を足して出します（ほかの列は変わりません）"><span class="kt-lbl">ROASの列</span>'+['l30','s30'].map(function(k){ var C=XR_COL[k], r=_xrRange(k,_gLD), on=!!(_tw?_kwWatchXr:_kwAllXr)[k]; return '<button class="kt-btn'+(on?' on':'')+'" style="'+(on?'background:'+C.c+';border-color:'+C.c:'')+'" onclick="_kwAllXrToggle(\''+k+'\','+_tw+')" title="'+XR_NAME[k]+'のROASの列を'+(on?'消す':'出す')+'（'+_xrYmd(r[0])+'〜'+_xrYmd(r[1])+'）\n'+XR_TIP[k]+'">'+(on?'<span>\u2713</span>':'<span style="color:#9ca3af">\uFF0B</span>')+XR_NAME[k]+'</button>'; }).join('')+'</div>';
     var _xi=''; ['l30','s30'].forEach(function(k){ if(!(_tw?_kwWatchXr:_kwAllXr)[k]) return; var r=_xrRange(k,_gLD), C=XR_COL[k]; _xi+='<span style="margin-right:10px" title="'+XR_TIP[k]+'"><b style="color:'+C.t+'">'+XR_NAME[k]+'</b> '+_xrMd(r[0])+'〜'+_xrMd(r[1])+'</span>'; });
-    if(_xi) _periodToggle+='<span class="kt-info">'+_xi+'</span>';
+    if(_xi) _roasBlk+='<span class="kt-info">'+_xi+'</span>';
+    /* ★v1.1603★ 期間指定のときは、ROASの列のまとまりを丸ごと2段目（並べ替えの右）へ。1段目が折り返さないように */
+    if(_rOn) _roasBlk2='<div style="display:inline-flex;align-items:center;gap:10px;margin-left:14px">'+_roasBlk+'</div>'; else _periodToggle+=_roasBlk;
   }
   const opts=[['spend','実績額順'],['sales','売上順'],['kwvol','KWvol順'],['mclick','月CL合計順'],['roas','ROAS順'],['cvr','CVR順']];
   const sortSel='<select onchange="_kwAllSort=this.value; _kwAllSortDir=\'desc\'; '+_reRender+';" style="font-size:12px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)">'+(opts.some(function(p){return p[0]===_kwAllSort;})?'':'<option value="" selected disabled>見出しで並べ替え中</option>')+opts.map(function(p){return '<option value="'+p[0]+'"'+(_kwAllSort===p[0]?' selected':'')+'>'+p[1]+'</option>';}).join('')+'</select>';
@@ -11821,7 +11825,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _row1, _row2;
   if(true){   /* ★v1.1568★ ★v1.1575★ 注視も同じ並び。1段目：件数・期間・ROASの列（右に項目調整）／2段目：検索・◎・並べ替え（右に色の説明） */
     _row1='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+_countLbl+_periodToggle+'</div>'+_colBtn+'</div>';
-    _row2='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:0;flex-wrap:wrap">'+_searchBox+_maruToggle+'<span style="font-size:11px;color:var(--text3);margin-right:6px">並べ替え</span>'+sortSel+'</div><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+_roasLeg+_shareLeg+'</div></div>';
+    _row2='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:0;flex-wrap:wrap">'+_searchBox+_maruToggle+'<span style="font-size:11px;color:var(--text3);margin-right:6px">並べ替え</span>'+sortSel+_roasBlk2+'</div><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+_roasLeg+_shareLeg+'</div></div>';
   } else {
   _row1='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+_countLbl+_periodToggle+_searchBox+_maruToggle+'<span style="font-size:11px;color:var(--text3)">並べ替え</span>'+sortSel+'</div>'+_colBtn+'</div>';
   // 2段目：配色の凡例
