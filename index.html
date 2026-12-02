@@ -1106,7 +1106,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1598</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1599</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -11942,6 +11942,9 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
     const _n2=v=>(v==null)?'\u2014':Number(v).toLocaleString();
     const _curYm6=_monthLast?(_monthLast.slice(0,4)+_monthLast.slice(5,7)):'';
     let _prevYm6=''; if(_curYm6){ let _yy=+_curYm6.slice(0,4), _mm=+_curYm6.slice(4,6)-1; if(_mm<1){_mm=12;_yy--;} _prevYm6=''+_yy+String(_mm).padStart(2,'0'); }
+    /* ★v1.1599★ 前月(満了)は、どの商品も「KWデータ全体の最新月の前の月」にする。
+       前は商品ごとの最新月の前の月だったので、今月のデータがまだ無い商品は、前月が1つ前（11月のつもりが10月）になっていた */
+    if(monthMode){ try{ const _GL=_kwIdxGet().L; if(_GL){ let _gy=+_GL.slice(0,4), _gm=+_GL.slice(5,7)-1; if(_gm<1){_gm=12;_gy--;} _prevYm6=''+_gy+String(_gm).padStart(2,'0'); } }catch(e){} }
     const _prevByKw={}; if(_prevYm6){ _kwRowsOf(code).forEach(r=>{ if(r.itemCode===code && r.ym===_prevYm6){ const k=r.kw||'(空)'; (_prevByKw[k]||(_prevByKw[k]=[])).push(r); } }); }
     const _prevCpcOf=function(kw){ const pv=_prevByKw[kw]; if(!pv) return null; let ps=0,pc=0; pv.forEach(r=>{ps+=(r.spend||0);pc+=(r.cl||0);}); return pc>0?(ps/pc):null; };
     // === 前月(満了)モード: KWvol〜月クリック等の実績を前月ベースに置き換える（目安/入札/判定/対応は当日のまま） ===
@@ -11977,7 +11980,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
       +'<th style="'+_H+';background:#e4eefb"'+(xr&&!xr.keepVol?' title="'+XR_NAME[xr.k]+'の最後の3日（'+_xrMd(_xrAdd(xr.e,-2))+'〜'+_xrMd(xr.e)+'）"':'')+'>直近3日クリック</th>'
       +'<th style="'+_H+'">判定</th>'+'<th style="'+_H+';background:#eef9f0">対応</th>'+'<th style="'+_H+';background:#fff7ed;color:#c2410c" title="出稿を止めると決めたら押して理由を入れる。止めたKWは「停止済」">停止</th>'   /* ★v1.1545★ 停止列 */
       +'</tr></thead><tbody>';
-    _rowKws.forEach(kw=>{ if(_pastSet[kw]){ var _bx='□'; var _Tg=_T+';background:#fafafa'; var _ag=_pastAgg[kw]||{}; if(xr){ const _xv=_xrv(kw); _ag=_xv.has?{sp:_xv.sp,sa:_xv.sa,cvr:(_xv.cl>0?(_xv.od/_xv.cl*100).toFixed(2)+'%':null),roas:(_xv.sp>0?Math.round(_xv.sa/_xv.sp*100).toLocaleString()+'%':null),lym:_ag.lym}:{lym:_ag.lym}; }   /* ★v1.1559★ */ var _ul=function(t){ return (t==null||t==='')?('<span style="color:#bbb">'+_bx+'</span>'):('<span style="text-decoration:underline;color:#555">'+t+'</span>'); };
+    _rowKws.forEach(kw=>{ if(_pastSet[kw]){ var _bx='□'; var _Tg=_T+';background:#fafafa'; var _ag=_pastAgg[kw]||{}; if(xr||monthMode){ const _xv=xr?_xrv(kw):_pm(kw);   /* ★v1.1599★ 前月(満了)でも、止めたKWの行に前月の数字を出す */ _ag=_xv.has?{sp:_xv.sp,sa:_xv.sa,cvr:(_xv.cl>0?(_xv.od/_xv.cl*100).toFixed(2)+'%':null),roas:(_xv.sp>0?Math.round(_xv.sa/_xv.sp*100).toLocaleString()+'%':null),lym:_ag.lym}:{lym:_ag.lym}; }   /* ★v1.1559★ */ var _ul=function(t){ return (t==null||t==='')?('<span style="color:#bbb">'+_bx+'</span>'):('<span style="text-decoration:underline;color:#555">'+t+'</span>'); };
       _h+='<tr>'
         +'<td style="'+_Tg+';font-weight:700;text-align:left;font-size:12px;color:#888">'+_kwtLink(code,kw)+_wchBadge(kw)+_kwtBadge(code,kw)+'</td>'
         +'<td style="'+_Tg+';font-size:11px;color:#666">'+_n2((xr&&!xr.keepVol)?Math.round(_xrVol[kw]||0):_kwVol[kw])+'</td>'
@@ -12001,8 +12004,8 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
         var _zk=_zeroImpKind(_zme); // 'zeroImpBlack'(46+) / 'zeroImpRed'(45-)
         _h+='<tr>'
           +'<td style="'+_T+';background:#fff;font-weight:700;text-align:left;font-size:12px">'+_kwtLink(code,kw)+_wchBadge(kw)+_kwtBadge(code,kw)+'</td>'
-          +(function(){ /* ★v1.1559★ 直近30日／確定30日：今月クリックが無くても、その30日にデータがあれば出す */ var x=xr?_xrv(kw):null; if(x&&x.has){ var c=function(t,col){ return '<td style="'+_T+';background:#fff;font-size:11px'+(col?';color:'+col:'')+'">'+t+'</td>'; };
-            return c(_n2(Math.round(x.kwvol)),'#555')+c(x.share.toFixed(2)+'%','#555')+(function(){ var pc=_prevCpcOf(kw); var bg=pc!=null?'#fbe7cf':'#fff'; return '<td style="'+_T+';font-size:11px;color:#333;background:'+bg+'">'+(pc!=null?Math.round(pc).toLocaleString():'—')+'</td>'; })()+'<td style="'+_T+';background:#e6d6fb;font-size:11px">'+((_zme!=null&&_zme>0)?_n2(_zme):'—')+'</td>'+'<td style="'+_T+';background:#d9edca;font-size:11px">'+(function(){ var b=_kwBidNow(code,kw); return b?Math.round(b).toLocaleString():'—'; })()+'</td>'+c(x.sp?Math.round(x.sp).toLocaleString():'—')+c(x.sa?Math.round(x.sa).toLocaleString():'—')+c(x.cl>0?(x.od/x.cl*100).toFixed(2)+'%':'—')+c(x.sp>0?Math.round(x.sa/x.sp*100).toLocaleString()+'%':'—')+c(_n2(x.cl),'#333')+c(_n2(x.r3),'#333'); }
+          +(function(){ /* ★v1.1559★ 直近30日／確定30日：今月クリックが無くても、その30日にデータがあれば出す */ var x=xr?_xrv(kw):(monthMode?_pm(kw):null); if(x&&x.has){ var c=function(t,col){ return '<td style="'+_T+';background:#fff;font-size:11px'+(col?';color:'+col:'')+'">'+t+'</td>'; };   /* ★v1.1599★ 前月(満了)でも、今月まだ出ていない登録KWに前月の数字を出す */
+            return c(_n2(Math.round(x.kwvol)),'#555')+c(x.share.toFixed(2)+'%','#555')+(function(){ var pc=monthMode?_prev2CpcOf(kw):_prevCpcOf(kw); var bg=pc!=null?'#fbe7cf':'#fff'; return '<td style="'+_T+';font-size:11px;color:#333;background:'+bg+'">'+(pc!=null?Math.round(pc).toLocaleString():'—')+'</td>'; })()+'<td style="'+_T+';background:#e6d6fb;font-size:11px">'+((_zme!=null&&_zme>0)?_n2(_zme):'—')+'</td>'+'<td style="'+_T+';background:#d9edca;font-size:11px">'+(function(){ var b=_kwBidNow(code,kw); return b?Math.round(b).toLocaleString():'—'; })()+'</td>'+c(x.sp?Math.round(x.sp).toLocaleString():'—')+c(x.sa?Math.round(x.sa).toLocaleString():'—')+c(x.cl>0?(x.od/x.cl*100).toFixed(2)+'%':'—')+c(x.sp>0?Math.round(x.sa/x.sp*100).toLocaleString()+'%':'—')+c(_n2(x.cl),'#333')+c(_n2(x.r3),'#333'); }
             return '<td style="'+_T+';background:#fff;font-size:11px;color:#555">'+_n2(_zv)+'</td>'
           +'<td style="'+_T+';background:#fff;font-size:11px;color:#555">0.00%</td>'
           +(function(){ var pc=_prevCpcOf(kw); var bg=pc!=null?'#fbe7cf':'#fff'; return '<td style="'+_T+';font-size:11px;color:#333;background:'+bg+'">'+(pc!=null?Math.round(pc).toLocaleString():'—')+'</td>'; })()+'<td style="'+_T+';background:#e6d6fb;font-size:11px">'+((_zme!=null&&_zme>0)?_n2(_zme):'—')+'</td>'+'<td style="'+_T+';background:#d9edca;font-size:11px">'+(function(){ var b=_kwBidNow(code,kw); return b?Math.round(b).toLocaleString():'—'; })()+'</td>'   /* ★v1.1572★ 前月・目安・入札（KW割合の右）。目安＝登録KWの目安、入札＝今の入札額 */
@@ -12047,7 +12050,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
   /* ★v1.1561★ 【状態】通常／放置中の仕組みは廃止（productCache[code].idle は残っていても見ない） */
   let _hdMeta;
   if(xr){ const _C=XR_COL[xr.k]; _hdMeta='\u3000|\u3000'+_xrYmd(xr.s)+(xr.s===xr.e?'':'〜'+_xrYmd(xr.e))+'\u3000|\u3000<span style="color:'+_C.t+';font-weight:700">'+XR_NAME[xr.k]+'</span>'; }   /* ★v1.1559★ */
-  else if(monthMode && _monthLast){ let _yy=+_monthLast.slice(0,4), _mm=+_monthLast.slice(5,7)-1; if(_mm<1){_mm=12;_yy--;} _hdMeta='\u3000|\u3000'+_yy+'/'+String(_mm).padStart(2,'0')+'\u3000|\u3000<span style="color:#c2410c;font-weight:700">前月(満了)</span>'; }
+  else if(monthMode && _monthLast){ const _gL2=_kwIdxGet().L||_monthLast; let _yy=+_gL2.slice(0,4), _mm=+_gL2.slice(5,7)-1;   /* ★v1.1599★ 全体の最新月の前の月 */ if(_mm<1){_mm=12;_yy--;} _hdMeta='\u3000|\u3000'+_yy+'/'+String(_mm).padStart(2,'0')+'\u3000|\u3000<span style="color:#c2410c;font-weight:700">前月(満了)</span>'; }
   else if(daily && _monthLast){ const _gL=_kwIdxGet().L; const _cur=!_gL||_gL.slice(0,7)===_monthLast.slice(0,7); const _mE=(_cur&&_gL)?_gL:_monthLast;   /* ★v1.1565★ 当月はレポートを追加した最新の日まで */ _hdMeta='\u3000|\u3000'+_monthLast.slice(0,4)+'/'+_monthLast.slice(5,7)+'/01〜'+_mE.slice(5,7)+'/'+_mE.slice(8,10)+'\u3000|\u3000<span style="color:#00897B;font-weight:700">'+(_cur?'当月':(+_monthLast.slice(5,7))+'月')+'</span>'; }   /* ★v1.1561★ */
   else { _hdMeta=(_monthLast?('\u3000|\u3000'+_monthLast.slice(0,4)+'/'+_monthLast.slice(5,7)+'/'+_monthLast.slice(8,10)):'')+'\u3000|\u3000'+(daily?'日別':'月別'); }
   // ★v1.1360★ 画像・商品名クリックで商品モーダル（全体情報／KW詳細／編集）を開く。
