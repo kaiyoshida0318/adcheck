@@ -1106,7 +1106,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1599</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1600</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -11051,10 +11051,11 @@ function _xrAdd(ds,n){ var d=new Date(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(
 function _xrRange(k,L){ if(!L) L=_xrLastDay(); if(!L){ var t=new Date(); L=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); } return k==='l30'?[_xrAdd(L,-29),L]:[_xrAdd(L,-59),_xrAdd(L,-30)]; }
 function _xrMd(d){ return (+d.slice(5,7))+'/'+(+d.slice(8,10)); }
 function _xrYmd(d){ return d.replace(/-/g,'/'); }
-var XR_NAME={ l30:'直近30日', s30:'確定30日', d1:'当日' };   /* ★v1.1583★ d1＝商品-当日データの「当日」 */
-var XR_COL={ l30:{c:'#3b82f6',bg:'#eff6ff',t:'#1d4ed8'}, s30:{c:'#8b5cf6',bg:'#f5f3ff',t:'#6d28d9'}, d1:{c:'#0ea5e9',bg:'#f0f9ff',t:'#0369a1'} };
+var XR_NAME={ l30:'直近30日', s30:'確定30日', d1:'当日', cm:'当月' };   /* ★v1.1600★ cm＝今月のデータがまだ無い商品の「当月」 */   /* ★v1.1583★ d1＝商品-当日データの「当日」 */
+var XR_COL={ l30:{c:'#3b82f6',bg:'#eff6ff',t:'#1d4ed8'}, s30:{c:'#8b5cf6',bg:'#f5f3ff',t:'#6d28d9'}, d1:{c:'#0ea5e9',bg:'#f0f9ff',t:'#0369a1'}, cm:{c:'#00897B',bg:'#e0f2f1',t:'#00796b'} };
 var XR_TIP={ l30:'KWデータの最終日までの30日間。楽天の広告売上はクリックから最大30日（720時間）あとまで増えるので、直近の日は売上がまだ増える途中で、少し低めに出ることがあります',
   s30:'直近30日のすぐ前の30日間（KWデータの最終日の30日前まで）。30日以上たった日だけなので、広告の売上（クリックから最大30日＝720時間あとまで増える）が出そろった数字で見られます' };
+XR_TIP.cm='今月（1日〜最新日）の数字。この商品は今月まだ広告のデータが無いので、空になります';   /* ★v1.1600★ */
 var _xrDDc={n:-1,d:[]};
 function _xrDataDays(s,e){ if(_xrDDc.n!==kwRows.length){ var m={}; for(var i=0;i<kwRows.length;i++){ m[kwRows[i].date]=1; } _xrDDc={n:kwRows.length,d:Object.keys(m)}; } return _xrDDc.d.filter(function(d){ return d>=s&&d<=e; }).length; }   // データのある日数（どの商品でもKWの行がある日）
 var _kwTblPeriodMode='day'; // 'day'=当日 / 'month'=前月(満了) / ★v1.1559★ 'l30'=直近30日 / 's30'=確定30日
@@ -11871,6 +11872,9 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
   let ym='';
   if(daily){ const months=[...new Set(rows.map(r=>r.ym))].filter(Boolean).sort(); ym=months[months.length-1]||''; rows=rows.filter(r=>r.ym===ym); }
   if(!rows.length) return null;
+  /* ★v1.1600★ 当月で、この商品に今月（KWデータ全体の最新月）のデータがまだ無いときは、今月（まだ空）として出す。
+     KWの並び・KWvol・KW割合・目安・入札・判定はこの商品の最後の月のまま、実績の列だけ今月（1日〜最新日）の数字（＝まだ無い）にする */
+  if(daily && !monthMode && !xr && pfx==='tbl'){   /* 商品-当日データだけ（商品-個別データは月を選ぶプルダウンとグラフがその商品の月なので、そのまま） */ const _GL0=_kwIdxGet().L; if(_GL0 && ym && ym < _GL0.slice(0,4)+_GL0.slice(5,7)) xr={k:'cm', s:_GL0.slice(0,8)+'01', e:_GL0, keepVol:true}; }
   const byKw={}; rows.forEach(r=>{ const k=r.kw||'(空)'; (byKw[k]||(byKw[k]=[])).push(r); });
   const _monthLast=rows.reduce((m,r)=>(r.date>m?r.date:m),''); const _latest=_monthLast;
   const _kwSpend={}; Object.keys(byKw).forEach(kw=>{ _kwSpend[kw]=byKw[kw].reduce((a,r)=>a+(r.spend||0),0); });
@@ -11944,7 +11948,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
     let _prevYm6=''; if(_curYm6){ let _yy=+_curYm6.slice(0,4), _mm=+_curYm6.slice(4,6)-1; if(_mm<1){_mm=12;_yy--;} _prevYm6=''+_yy+String(_mm).padStart(2,'0'); }
     /* ★v1.1599★ 前月(満了)は、どの商品も「KWデータ全体の最新月の前の月」にする。
        前は商品ごとの最新月の前の月だったので、今月のデータがまだ無い商品は、前月が1つ前（11月のつもりが10月）になっていた */
-    if(monthMode){ try{ const _GL=_kwIdxGet().L; if(_GL){ let _gy=+_GL.slice(0,4), _gm=+_GL.slice(5,7)-1; if(_gm<1){_gm=12;_gy--;} _prevYm6=''+_gy+String(_gm).padStart(2,'0'); } }catch(e){} }
+    if(monthMode || (xr && xr.k==='cm')){ try{ const _GL=_kwIdxGet().L;   /* ★v1.1600★ 今月まだ無い商品の当月も、前月＝全体の最新月の前の月 */ if(_GL){ let _gy=+_GL.slice(0,4), _gm=+_GL.slice(5,7)-1; if(_gm<1){_gm=12;_gy--;} _prevYm6=''+_gy+String(_gm).padStart(2,'0'); } }catch(e){} }
     const _prevByKw={}; if(_prevYm6){ _kwRowsOf(code).forEach(r=>{ if(r.itemCode===code && r.ym===_prevYm6){ const k=r.kw||'(空)'; (_prevByKw[k]||(_prevByKw[k]=[])).push(r); } }); }
     const _prevCpcOf=function(kw){ const pv=_prevByKw[kw]; if(!pv) return null; let ps=0,pc=0; pv.forEach(r=>{ps+=(r.spend||0);pc+=(r.cl||0);}); return pc>0?(ps/pc):null; };
     // === 前月(満了)モード: KWvol〜月クリック等の実績を前月ベースに置き換える（目安/入札/判定/対応は当日のまま） ===
@@ -11962,21 +11966,21 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
     const _xrByKw={}, _xrVol={}; let _xrTot=0; const _XC=xr?XR_COL[xr.k]:null;
     if(xr){ _kwRowsOf(code).forEach(r=>{ if(r.itemCode===code && r.date>=xr.s && r.date<=xr.e){ const k=r.kw||'(空)'; (_xrByKw[k]||(_xrByKw[k]=[])).push(r); } });
       Object.keys(_xrByKw).forEach(k=>{ const v=_kwiPredVol(_xrByKw[k],xr.e); _xrVol[k]=v; _xrTot+=v; }); }
-    const _xrv=function(kw){ const rs=_xrByKw[kw]||[]; let sp=0,sa=0,od=0,cl=0; rs.forEach(r=>{sp+=(r.spend||0);sa+=(r.sales||0);od+=(r.orders||0);cl+=(r.cl||0);}); if(xr.keepVol){ const kv=_kwVol[kw]||0; return {kwvol:kv, share:_totVol>0?(kv/_totVol*100):0, sp:sp, sa:sa, od:od, cl:cl, r3:_kwiRecent3(byKw[kw]||rs,_latest), has:rs.length>0, keep:true}; }   /* ★v1.1583★ 当日：KWvol・KW割合・直近3日は当月の計算のまま */
+    const _xrv=function(kw){ const rs=_xrByKw[kw]||[]; let sp=0,sa=0,od=0,cl=0; rs.forEach(r=>{sp+=(r.spend||0);sa+=(r.sales||0);od+=(r.orders||0);cl+=(r.cl||0);}); if(xr.keepVol){ const kv=_kwVol[kw]||0; return {kwvol:kv, share:_totVol>0?(kv/_totVol*100):0, sp:sp, sa:sa, od:od, cl:cl, r3:_kwiRecent3(byKw[kw]||rs,xr.e), has:rs.length>0, keep:true}; }   /* ★v1.1600★ 直近3日は最新日まで */   /* ★v1.1583★ 当日：KWvol・KW割合・直近3日は当月の計算のまま */
       const kwvol=_xrVol[kw]||0; return {kwvol:kwvol, share:_xrTot>0?(kwvol/_xrTot*100):0, sp:sp, sa:sa, od:od, cl:cl, r3:_kwiRecent3(rs,xr.e), has:rs.length>0}; };
     /* ★v1.1561★ 直近30日／確定30日の ROAS の列（見出し・セル） */
     const _xrcKs=xrc?['l30','s30'].filter(function(k){ return !!xrc[k]; }):[];
     const _xrcTh=function(){ return _xrcKs.map(function(k){ const C=XR_COL[k], o=xrc[k]; return '<th style="'+_H+';background:'+C.bg+';box-shadow:inset 0 -2px 0 '+C.c+';color:#444" title="'+XR_NAME[k]+'：'+_xrYmd(o.s)+'〜'+_xrYmd(o.e)+'\n'+XR_TIP[k]+'">ROAS<div style="font-size:9px;font-weight:700;color:'+C.t+'">'+XR_NAME[k]+'</div></th>'; }).join(''); };
     const _xrcTd=function(kw,gray){ return _xrcKs.map(function(k){ const C=XR_COL[k], a=((xrc[k].m[code]||{})[kw]); const q=_kwTblRoasCell(a?a[0]:0, a?a[1]:0); return '<td style="'+_T+';font-size:11px;background:'+C.bg+';color:'+(gray?(q.w>400?'#888':'#bbb'):q.c)+';font-weight:'+(gray?400:q.w)+'">'+q.t+'</td>'; }).join(''); };
     const _curLbl=(function(){ const _gL=_kwIdxGet().L; const _cur=!_gL||_gL.slice(0,7)===_latest.slice(0,7); return (_cur?'当月':(+_latest.slice(5,7))+'月')+'(1日〜'+(+(_cur&&_gL?_gL:_latest).slice(8,10))+'日)'; })();   /* ★v1.1565★ 当月は、その商品の最後のデータの日ではなく、レポートを追加した最新の日（KWデータの最終日）まで。合計はその日まで足しても同じ（後の行が無い） */   /* ★v1.1561★ 「11月12日」→「当月(1日〜12日)」（中身は月の1日からの合計なので） */
-    const _hdrLbl=xr?('<span style="color:'+_XC.t+'">'+XR_NAME[xr.k]+'</span><div style="font-size:9px;font-weight:600;color:'+_XC.t+'">'+(xr.s===xr.e?_xrMd(xr.e):(_xrMd(xr.s)+'〜'+_xrMd(xr.e)))+'</div>'):monthMode?('前月'+(_prevYm6?('('+(+_prevYm6.slice(4,6))+'月)'):'')):_curLbl;
+    const _hdrLbl=(xr&&xr.k==='cm')?('当月(1日〜'+(+xr.e.slice(8,10))+'日)'):xr?('<span style="color:'+_XC.t+'">'+XR_NAME[xr.k]+'</span><div style="font-size:9px;font-weight:600;color:'+_XC.t+'">'+(xr.s===xr.e?_xrMd(xr.e):(_xrMd(xr.s)+'〜'+_xrMd(xr.e)))+'</div>'):monthMode?('前月'+(_prevYm6?('('+(+_prevYm6.slice(4,6))+'月)'):'')):_curLbl;
     let _h='<thead><tr>'
       +'<th style="'+_H+';background:'+(xr?_XC.bg+';border-bottom:2px solid '+_XC.c+'" title="'+_xrYmd(xr.s)+(xr.s===xr.e?'':'〜'+_xrYmd(xr.e))+'　'+(XR_TIP[xr.k]||'最新日1日だけの数字'):'#eef2ff')+'">'+_hdrLbl+'</th>'
       +'<th style="'+_H+';background:#e6f4ea">KWvol</th>'
       +'<th style="'+_H+';background:#e6f4ea">KW割合</th>'
       +'<th style="'+_H+';background:#fbe7cf;color:#c2410c">前月</th>'+'<th style="'+_H+';background:#ede4fb;color:#7c3aed">目安</th>'+'<th style="'+_H+';background:#dcefca;color:#00897B">入札</th>'   /* ★v1.1572★ 前月・目安・入札は KW割合 の右 */
-      +'<th style="'+_H+';background:#fcf2d8">実績額</th>'+'<th style="'+_H+';background:#fcf2d8">売上</th>'+'<th style="'+_H+';background:#fbe4ec">CVR</th>'+'<th style="'+_H+';background:#fbe4ec">ROAS'+(xrc?('<div style="font-size:9px;font-weight:600;color:#888">'+(monthMode?(_prevYm6?(+_prevYm6.slice(4,6))+'月':'前月'):(xr&&xr.k==='d1')?_xrMd(xr.e):(+_latest.slice(5,7))+'月')+'</div>'):'')+'</th>'+_xrcTh()
-      +'<th style="'+_H+';background:#e4eefb">'+(xr?(xr.k==='d1'?'当日クリック':'30日クリック合計'):'月クリック合計')+'</th>'
+      +'<th style="'+_H+';background:#fcf2d8">実績額</th>'+'<th style="'+_H+';background:#fcf2d8">売上</th>'+'<th style="'+_H+';background:#fbe4ec">CVR</th>'+'<th style="'+_H+';background:#fbe4ec">ROAS'+(xrc?('<div style="font-size:9px;font-weight:600;color:#888">'+(monthMode?(_prevYm6?(+_prevYm6.slice(4,6))+'月':'前月'):(xr&&xr.k==='d1')?_xrMd(xr.e):(xr&&xr.k==='cm')?(+xr.e.slice(5,7))+'月':(+_latest.slice(5,7))+'月')+'</div>'):'')+'</th>'+_xrcTh()
+      +'<th style="'+_H+';background:#e4eefb">'+(xr?(xr.k==='d1'?'当日クリック':xr.k==='cm'?'月クリック合計':'30日クリック合計'):'月クリック合計')+'</th>'
       +'<th style="'+_H+';background:#e4eefb"'+(xr&&!xr.keepVol?' title="'+XR_NAME[xr.k]+'の最後の3日（'+_xrMd(_xrAdd(xr.e,-2))+'〜'+_xrMd(xr.e)+'）"':'')+'>直近3日クリック</th>'
       +'<th style="'+_H+'">判定</th>'+'<th style="'+_H+';background:#eef9f0">対応</th>'+'<th style="'+_H+';background:#fff7ed;color:#c2410c" title="出稿を止めると決めたら押して理由を入れる。止めたKWは「停止済」">停止</th>'   /* ★v1.1545★ 停止列 */
       +'</tr></thead><tbody>';
