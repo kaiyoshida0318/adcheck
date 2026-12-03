@@ -171,6 +171,7 @@ header + * { margin-top: 4px; }
 .kt-link:hover { background: #f3f4f6; color: var(--text); }
 .kt-link + .kt-link { border-left: 1px solid #eef0f3; border-radius: 0 6px 6px 0; }
 .kt-info { font-size: 11px; color: var(--text3); white-space: nowrap; }
+.kt-info2 { display: inline-flex; flex-direction: column; justify-content: center; font-size: 10px; line-height: 1.25; }   /* ★v1.1641★ */
 /* ★v1.1570★ 全体情報の表：足した項目の列（見出しに ✕）と、項目を選ぶプルダウン */
 .ix-x { margin-left: 6px; border: none; background: rgba(180,83,9,.12); color: #b45309; font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 4px; cursor: pointer; vertical-align: 1px; }
 .ix-x:hover { background: #b45309; color: #fff; }
@@ -1119,7 +1120,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1639</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1641</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -11274,6 +11275,31 @@ function _kwAllPerResolve(L,P){ if(!L) return null; P=P||_kwAllPer; var o={mode:
 function _saleKouho(code){ var m=productCache[code]&&productCache[code].marathon; return !!(m&&m.indexOf('kouho')>=0); }
 function _saleChip(code){ return _saleKouho(code)?'<span class="sale-chip" title="マラソン/SS の「候補」が押されています">候補</span>':''; }
 function renderKwAllData(){ _renderKwTable({containerId:'tab-kw-all',watchOnly:false}); }
+/* ★v1.1640★ KW-全体データ／注視分-KW一覧：今の表をそのままCSVで（全部の行・全部の項目。Excelで開けるようにBOMつき） */
+function _kwTblCsv(tw){
+  var L=(window._kwTblLast||{})[tw?'watch':'all']; if(!L||!L.rows){ alert('表がまだありません'); return; }
+  var txt=function(h){ return String(h==null?'':h).replace(/<[^>]*>/g,'').replace(/&nbsp;| /g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim(); };
+  var r1=function(v){ return v==null?'':Math.round(v); }, r2=function(v){ return v==null?'':Math.round(v*100)/100; };
+  var H=['商品番号','商品管理番号','商品名','初回販売日','リニューアル日','KW','KWvol','実績額','実績額の割合(表全体)%','売上','売上ROAS(商品)%','CVR%','ROAS%'];
+  L.xrKs.forEach(function(k){ H.push('ROAS '+XR_NAME[k]+'%'); });
+  H=H.concat(['当商品内割合%','月クリック合計','直近3日クリック','目安','入札','判定','セール','注視','停止']);
+  var tot=0; L.rows.forEach(function(o){ tot+=(o.spend||0); });
+  var lines=[H];
+  L.rows.forEach(function(o){
+    var pc=productCache[o.code]||{}, fs=_firstSaleDate(o.code), rn=_renewalDate(o.code);
+    var row=[pc.itemNumber||'', o.code, o.name||'', fs||'', rn||'', o.kw, r1(o.kwvol), r1(o.spend), tot>0?r2((o.spend||0)/tot*100):'', r1(o.sales), r1(o.salesRoas), r2(o.cvr), r1(o.roas)];
+    L.xrKs.forEach(function(k){ var a=((L.xrc[k].m[o.code]||{})[o.kw]); row.push((a&&a[0]>0)?Math.round(a[1]/a[0]*100):''); });
+    var sh=(o.prodSpend>0&&o.spend!=null)?(o.spend/o.prodSpend*100):null;
+    row=row.concat([r2(sh), r1(o.mclick), r1(o.recent3), r1(o.gui), r1(o.act),
+      o.stop?(o.stopPl?'停止予定':'停止済'):txt(o.zero?_taiouMarkGlyph(o.kind):_kwiMkM(o.act,o.gui,o.streak)),
+      _saleKouho(o.code)?'候補':'', _isWatched(o.code,o.kw)?'注視':'', o.stop?(o.stopPl?'停止予定':'停止済'):'']);
+    lines.push(row);
+  });
+  var csv='﻿'+lines.map(function(r){ return r.map(function(v){ v=String(v==null?'':v); return /[",\r\n]/.test(v)?('"'+v.replace(/"/g,'""')+'"'):v; }).join(','); }).join('\r\n')+'\r\n';
+  var P=L.P||{}, per=P.mode==='day'?(P.s||''):P.mode==='month'?(P.ym6||''):P.mode==='range'?((P.s||'')+'-'+(P.e||'')):(L.ld||'');
+  var fn=(tw?'注視分-KW一覧':'KW-全体データ')+'_'+String(per).replace(/-/g,'')+(L.srch?('_検索'+String(L.srch).replace(/[\\/:*?"<>|]/g,'')):'')+'.csv';
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
 function kwAllSearch(v){ _kwAllSearch=(v!=null?String(v):'').trim(); renderKwAllData(); }
 function kwAllSearchClear(){ _kwAllSearch=''; renderKwAllData(); }
 // ── KW-全体データ 項目調整（列の表示ON/OFF・幅）──
@@ -11947,6 +11973,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
       +'</tr>';
   });
   h+='</tbody></table>';
+  try{ (window._kwTblLast||(window._kwTblLast={}))[_tw?'watch':'all']={ rows:rows.slice(), xrKs:_xrKs.slice(), xrc:_xrc, P:_P, srch:_srch, exM:_exM, ld:_latestDate }; }catch(e){}   /* ★v1.1640★ ダウンロード用に、今の表の行（期間・検索・◎・並べ替えを反映したもの）を残す */
   var _onSt='font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;border:1px solid #00897B;background:#00897B;color:#fff;white-space:nowrap';
   var _offSt='font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text3);white-space:nowrap';
   var _mv=_tw?'_kwWatchExclMaru':'_kwAllExclMaru';
@@ -11973,8 +12000,8 @@ function _renderKwTable(cfg){ cfg=cfg||{};
         : ('<button class="kp-btn" style="margin-left:4px" onclick="_kwAllRangeBtn('+_tw+')" title="開始日〜終了日を決めて見る">期間指定</button>'))
       +'</div>';   /* ★v1.1576★ 期間指定：押すとオレンジの［期間指定 ✕］と日付2つ。日付を変えるとすぐ反映 */
     var _roasBlk='<div class="kt-seg" title="ROASの列を足して出します（ほかの列は変わりません）"><span class="kt-lbl">ROASの列</span>'+['l30','s30'].map(function(k){ var C=XR_COL[k], r=_xrRange(k,_gLD), on=!!(_tw?_kwWatchXr:_kwAllXr)[k]; return '<button class="kt-btn'+(on?' on':'')+'" style="'+(on?'background:'+C.c+';border-color:'+C.c:'')+'" onclick="_kwAllXrToggle(\''+k+'\','+_tw+')" title="'+XR_NAME[k]+'のROASの列を'+(on?'消す':'出す')+'（'+_xrYmd(r[0])+'〜'+_xrYmd(r[1])+'）\n'+XR_TIP[k]+'">'+(on?'<span>\u2713</span>':'<span style="color:#9ca3af">\uFF0B</span>')+XR_NAME[k]+'</button>'; }).join('')+'</div>';
-    var _xi=''; ['l30','s30'].forEach(function(k){ if(!(_tw?_kwWatchXr:_kwAllXr)[k]) return; var r=_xrRange(k,_gLD), C=XR_COL[k]; _xi+='<span style="margin-right:10px" title="'+XR_TIP[k]+'"><b style="color:'+C.t+'">'+XR_NAME[k]+'</b> '+_xrMd(r[0])+'〜'+_xrMd(r[1])+'</span>'; });
-    if(_xi) _roasBlk+='<span class="kt-info">'+_xi+'</span>';
+    var _xi=''; ['l30','s30'].forEach(function(k){ if(!(_tw?_kwWatchXr:_kwAllXr)[k]) return; var r=_xrRange(k,_gLD), C=XR_COL[k]; _xi+='<div title="'+XR_TIP[k]+'"><b style="color:'+C.t+'">'+XR_NAME[k]+'</b> '+_xrMd(r[0])+'〜'+_xrMd(r[1])+'</div>';   /* ★v1.1641★ 2つの期間は上下に積む（横に並べると1段目が折り返すため） */ });
+    if(_xi) _roasBlk+='<span class="kt-info kt-info2">'+_xi+'</span>';
     /* ★v1.1603★ 期間指定のときは、ROASの列のまとまりを丸ごと2段目（並べ替えの右）へ。1段目が折り返さないように */
     if(_rOn) _roasBlk2='<div style="display:inline-flex;align-items:center;gap:10px;margin-left:14px">'+_roasBlk+'</div>'; else _periodToggle+=_roasBlk;
   }
@@ -11986,7 +12013,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" style="width:180px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)"><button onclick="'+_sfn+'(document.getElementById(\''+_sid+'\').value)" style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:6px;border:1px solid #00897B;background:#00897B;color:#fff;cursor:pointer;white-space:nowrap">検索</button>'/* ★v1.1596★ 「クリア」ボタンは、検索欄の中の ✕ に置きかえた */+'</div>');
   var _searchNote=_srch?('<span style="font-size:11px;color:#00796b;font-weight:600;margin-left:8px">検索:「'+_kwEsc(_srch)+'」'+(_tw?'':'（実績0の登録KWも表示）')+'</span>'):'';
   var _countLbl='<div style="font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap">'+(_latestDate?('<span style="color:var(--text3);font-weight:600;margin-right:10px">'+_latestDate.slice(0,4)+'/'+_latestDate.slice(5,7)+'/'+_latestDate.slice(8,10)+'</span>'):'')+_searchNote+'</div>';   /* ★v1.1576★ 「全KW ◯件」は出さない */
-  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
+  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+'<button onclick="_kwTblCsv('+_tw+')" title="今の表（期間・検索・◎以外／全KW・並べ替えのまま）の全部の行と全部の項目を、CSVファイルでダウンロード（項目調整で消している列も入る）" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;cursor:pointer;white-space:nowrap;font-weight:700">⬇ CSV</button>'/* ★v1.1640★ ★v1.1641★ 短く「CSV」（1段目を折り返さないため） */+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
     +'<button onclick="_openKwColPanel()" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">項目調整</button></div>';   /* ★v1.1576★ マークの意味は項目調整のすぐ左（1つにまとめた） */
   // 1段目：件数＋操作系（期間/検索/◎/並べ替え）を左に、項目調整を右端に
   var _row1, _row2;
