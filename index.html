@@ -1149,7 +1149,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1654</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1655</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2826,12 +2826,12 @@ function _spImpHow(){
     +'<div class="spi-st"><span class="spi-n">1</span><div>RMS の<b>「商品一括編集」→「CSVファイルダウンロード」</b>を開く</div></div>'
     +'<div class="spi-st"><span class="spi-n">2</span><div>上のタブは<b>「商品情報（normal-item.csv）」</b></div></div>'
     +'<div class="spi-st"><span class="spi-n">3</span><div>最終更新日は<b>「指定しない」</b><div class="spi-tip">「指定する」のままだと、しばらく直していない商品が入りません。<b>少ないときは、読み込んだときに赤いエラーが出ます</b></div></div></div>'
-    +'<div class="spi-st"><span class="spi-n">4</span><div>ダウンロード項目は、次の<b>3つだけ</b>にチェック<div class="spi-chk">☑ 管理 ＞ <b>商品番号</b><br>☑ 価格 ＞ <b>通常購入販売価格</b><br>☑ バリエーション ＞ <b>バリエーション項目名・選択肢</b></div><div class="spi-tip">商品管理番号・SKU管理番号・<b>システム連携用SKU番号</b>は自動で入ります。種類の名前（「3枚セット」など）と、SKUごとのシステム連携用SKU番号が入ります</div></div></div>'
+    +'<div class="spi-st"><span class="spi-n">4</span><div>ダウンロード項目は、次の<b>4つだけ</b>にチェック<div class="spi-chk">☑ 管理 ＞ <b>商品番号</b><br>☑ 管理 ＞ <b>システム連携用SKU番号</b><br>☑ 価格 ＞ <b>通常購入販売価格</b><br>☑ バリエーション ＞ <b>バリエーション項目名・選択肢</b></div><div class="spi-tip">商品管理番号・SKU管理番号は自動で入ります。種類の名前（「3枚セット」など）と、SKUごとのシステム連携用SKU番号（原価の自動結びつけに使います）が入ります</div></div></div>'
     +'<div class="spi-st"><span class="spi-n">5</span><div>ダウンロードしたファイルを、下に入れる</div></div>'
     +'</div><div class="spi-mock" aria-hidden="true"><div class="spi-mt">RMS の画面（イメージ）</div>'
     +'<div class="spi-mtabs"><span class="on">商品情報（normal-item.csv）</span><span>カテゴリ（item-cat.csv）</span></div>'
     +'<div class="spi-mr"><span class="k">最終更新日</span><span>○ 指定する　<b class="hl">◉ 指定しない</b></span></div>'
-    +'<div class="spi-mr"><span class="k">管理</span><span><b class="hl">☑ 商品番号</b>　☐ システム連携用SKU番号</span></div>'
+    +'<div class="spi-mr"><span class="k">管理</span><span><b class="hl">☑ 商品番号</b>　<b class="hl">☑ システム連携用SKU番号</b></span></div>'
     +'<div class="spi-mr"><span class="k">価格</span><span><b class="hl">☑ 通常購入販売価格</b>　☐ 表示価格<br>☐ 消費税　☐ 消費税率</span></div>'
     +'<div class="spi-mr"><span class="k">配送〜製品情報</span><span style="color:#94a3b8">☐ どれもチェックしない</span></div>'
     +'<div class="spi-mr"><span class="k">バリエーション</span><span>☐ バリエーション定義<br><b class="hl">☑ バリエーション項目名・選択肢</b></span></div>'
@@ -2854,7 +2854,7 @@ function _spImpRender(){ var m=document.getElementById('spImp'); if(!m) return; 
       +(chg.nw?'<span class="spi-b nw">新しく入る '+chg.nw+'</span>':'')+(chg.ch?'<span class="spi-b ch">価格が変わる '+chg.ch+'</span>':'')+(chg.nm?'<span class="spi-b nm">種類（バリエーション）が入る '+chg.nm+'</span>':'')+(chg.eq?'<span class="spi-b eq">今と同じ '+chg.eq+'</span>':'')
       +(R.miss?'<span class="spi-b eq" title="ADcheck にあるのに、CSV に入っていなかった商品。この商品の価格はそのままです（③の最終更新日を「指定しない」にすると入ります）">CSVに無い商品 '+R.miss+'（そのまま）</span>':'')+'</div>'
       +(R.lost&&R.lost.length?'<div class="spi-bad"><div class="spi-bad-h">⚠ 商品が足りません：直近30日に売れている <b>'+R.lost.length+'商品</b> が、この CSV に入っていません（CSV は '+R.nCsv+'商品）</div><div>RMS の「最終更新日」が<b>「指定する」</b>のままになっていませんか？ ③を<b>「指定しない」</b>にして、ダウンロードし直してください。</div><div class="spi-bad-l">入っていない商品：'+R.lost.slice(0,12).map(function(c){ var pc=productCache[c]||{}; return _spEsc(pc.itemNumber||c); }).join('・')+(R.lost.length>12?' ほか'+(R.lost.length-12):'')+'</div><label class="spi-bad-ok"><input type="checkbox" '+(R.force?'checked ':'')+'onchange="_spImp.force=this.checked;_spImpRender()"> わかっているので、このまま反映する（入っている商品だけ入れます）</label></div>':'')
-      +(R.noY?'<div class="spi-warn">このCSVには「システム連携用SKU番号」が入っていません。④で「管理 ＞ 商品番号」にチェックを入れると入ります（原価の自動結びつけに使います）。</div>':'')
+      +(R.noY?'<div class="spi-warn">このCSVには「システム連携用SKU番号」が入っていません。④で「管理 ＞ システム連携用SKU番号」にもチェックを入れて、ダウンロードし直してください（原価の自動結びつけに使います）。</div>':'')
       +(R.noVar?'<div class="spi-warn">このCSVには「バリエーション項目名・選択肢」が入っていないので、種類の名前は付きません（価格だけ入ります）。名前も入れたいときは、④の2つ目にもチェックしてダウンロードし直してください。</div>':'')
       +'<div class="spi-tabs">'+tb('multi','複数の価格','#0891b2')+tb('single','1つの価格','#64748b')+(cnt.none?tb('none','ADcheckに無い（入れない）','#94a3b8'):'')+'</div>'
       +'<div class="spi-lb"><table class="sp-tbl spi-tbl"><thead><tr><th style="width:40px"></th><th style="text-align:left">商品番号<div class="sp-sub">商品管理番号</div></th><th style="text-align:left;width:150px">商品名</th><th style="text-align:left">CSV の価格と種類<div class="sp-sub">同じ価格は1つにまとめています（×は SKU の数。乗せると SKU が全部出ます）</div></th><th>今との違い</th></tr></thead><tbody>';
