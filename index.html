@@ -1025,6 +1025,8 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sc-ents{flex-direction:column;align-items:flex-start;gap:4px!important}.sc-fold{font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer;white-space:nowrap}.sc-fold:hover{background:#cffafe}
 .sc-sum1{cursor:pointer;padding:3px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.sc-sum1:hover{background:#ecfeff}.sc-sm{font-family:'DM Mono',monospace;font-size:11.5px;color:#334155}.sc-sm i{font-style:normal;color:#64748b;font-size:10.5px;margin-left:1px}.sc-sm b{color:#94a3b8;font-weight:400}.sc-mute2{color:#94a3b8;font-family:'Noto Sans JP',sans-serif;font-size:11px}.sc-close{margin-top:4px;font-size:10.5px;padding:2px 10px;border-radius:12px;border:1px solid var(--border);background:#fff;color:#334155;cursor:pointer}
 .sc-folded .sc-r td,.sc-folded .sc-hd td{padding-top:2px;padding-bottom:2px}   /* ★v1.1651★ 列幅・縦に並べる・畳む */
+.sc-pend{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:10px;margin:8px 18px 0;padding:10px 16px;border-radius:10px;background:#fffbeb;border:1px solid #fbbf24;box-shadow:0 -4px 16px rgba(0,0,0,.08)}.sc-pend-t{flex:1;font-size:12.5px;color:#92400e}.sc-pend-ok{font-size:12px;font-weight:800;padding:7px 18px;border-radius:8px;border:none;background:#0891b2;color:#fff;cursor:pointer}.sc-pend-ok:hover{background:#0e7490}.sc-pend-ng{font-size:12px;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:#fff;color:#475569;cursor:pointer}
+.sc-pend-done{background:#ecfdf5;border-color:#6ee7b7}.sc-pend-done .sc-pend-t{color:#047857;font-weight:700}.sc-more td{padding:14px!important;text-align:center!important;color:#94a3b8;font-size:11px}   /* ★v1.1653★ まとめて保存・少しずつ描く */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1145,7 +1147,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1652</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1653</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3298,17 +3300,28 @@ async function _zkSignOut(){ if(!confirm('このパソコンが覚えている�
 /* ★v1.1650★ 結びつけ：1つのバリエーション（SKU）に、商品コード／代表商品コードと個数を何組でも。原価＝（原価×個数）の合計
    保存：productCache[商品管理番号].costLink = {v:2, all:[{c:'コード',q:個数}], sku:{'バリエーション名':[{c,q},…]}}（コードと個数だけ。原価は保存しない）
    バリエーションに結びつけが無いときは、商品全体の結びつけを使う */
-function _scLink(code){ var pc=productCache[code], L=(pc&&pc.costLink)||{};
+function _scLink(code){ if(Object.prototype.hasOwnProperty.call(_scPend,code)) return _scPend[code]||{v:2,all:[],sku:{}}; var pc=productCache[code], L=(pc&&pc.costLink)||{};   /* ★v1.1653★ まだ保存していない変更があれば、そちらを使う */
   if(L.v===2&&!_scHas(L.all)) return L;
-  if(L.v===2){ var M={v:2,all:[],sku:Object.assign({},L.sku||{})}; _scSkus(code).forEach(function(k){ if(!_scHas(M.sku[k.lb])) M.sku[k.lb]=L.all.map(function(x){ return {c:x.c,q:x.q}; }); }); if(pc){ pc.costLink=M; _scMigSave(); } return M; }   /* ★v1.1652★ 商品全体の行をなくしたので、その結びつけは各バリエーションへ写す */
+  if(L.v===2){ var M={v:2,all:[],sku:Object.assign({},L.sku||{})}; _scSkus(code).forEach(function(k){ if(!_scHas(M.sku[k.lb])) M.sku[k.lb]=L.all.map(function(x){ return {c:x.c,q:x.q}; }); }); return M; }   /* ★v1.1652★ 商品全体の行をなくしたので、その結びつけは各バリエーションへ写す */
   var N={v:2,all:L.all?[{c:L.all,q:1}]:[],sku:{}};   /* v1.1649 の形（all:'コード', rows:[{p,n,c}]）から読みかえる */
   (L.rows||[]).forEach(function(r){ if(!r||!r.c) return; _scSkus(code).forEach(function(k){ if(k.p===r.p&&!N.sku[k.lb]) N.sku[k.lb]=[{c:r.c,q:1}]; }); });
   if(_scHas(N.all)){ _scSkus(code).forEach(function(k){ if(!_scHas(N.sku[k.lb])) N.sku[k.lb]=N.all.map(function(x){ return {c:x.c,q:x.q}; }); }); N.all=[]; }   /* ★v1.1652★ */
   return N; }
-var _scMigT=null; function _scMigSave(){ clearTimeout(_scMigT); _scMigT=setTimeout(_spSave,500); }
-function _scSetLink(code,L){ var pc=productCache[code]||(productCache[code]={}); var all=(L.all||[]), sku={};
+/* ★v1.1653★ 直しても、すぐには保存しない（1回ごとに全商品のデータを保存していて重かったため）。
+   直したものは _scPend にためて、下に出る「💾 保存する」でまとめて保存（この端末＋GitHub）。「取り消す」で捨てる */
+var _scPend={};
+function _scSetLink(code,L){ var all=(L.all||[]), sku={};
   Object.keys(L.sku||{}).forEach(function(k){ if((L.sku[k]||[]).length) sku[k]=L.sku[k]; });
-  if(!all.length&&!Object.keys(sku).length) delete pc.costLink; else pc.costLink={v:2,all:all,sku:sku}; _spSave(); }
+  _scPend[code]=(!all.length&&!Object.keys(sku).length)?null:{v:2,all:all,sku:sku}; _scPendBar(); }
+function _scPendN(){ return Object.keys(_scPend).length; }
+function _scPendBar(){ var cont=document.getElementById('tab-sku-cost'); if(!cont) return; var b=document.getElementById('scPendBar'), n=_scPendN();
+  if(!n){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('div'); b.id='scPendBar'; b.className='sc-pend'; cont.appendChild(b); }
+  b.innerHTML='<span class="sc-pend-t">✎ まだ保存していない変更：<b>'+n+'商品</b></span><button class="sc-pend-ng" onclick="_scPendCancel()">取り消す</button><button class="sc-pend-ok" onclick="_scPendSave()">💾 保存する</button>'; }
+function _scPendSave(){ _scFlush(); Object.keys(_scPend).forEach(function(c){ var pc=productCache[c]||(productCache[c]={}); if(_scPend[c]) pc.costLink=_scPend[c]; else delete pc.costLink; });
+  var n=_scPendN(); _scPend={}; _spSave(); _scPendBar(); var cont=document.getElementById('tab-sku-cost'); if(cont&&n){ var d=document.createElement('div'); d.className='sc-pend sc-pend-done'; d.innerHTML='<span class="sc-pend-t">✓ '+n+'商品の結びつけを保存しました</span>'; cont.appendChild(d); setTimeout(function(){ d.remove(); },2500); } }
+function _scPendCancel(){ if(!confirm('保存していない変更（'+_scPendN()+'商品）を取り消しますか？')) return; _scPend={}; _scDirtyInp=null; var sy=(document.querySelector('#tab-sku-cost .sp-box')||{}).scrollTop||0; _scRender(); var b=document.querySelector('#tab-sku-cost .sp-box'); if(b) b.scrollTop=sy; }
+window.addEventListener('beforeunload',function(e){ if(_scPendN()){ e.preventDefault(); e.returnValue=''; } });
 function _scHas(list){ return (list||[]).some(function(x){ return x&&x.c; }); }
 /* バリエーション（SKU）を全部、名前の順に。インポートで入れた skuVar があればそれを、無ければ価格ごと */
 function _scSkus(code){ var pc=productCache[code]||{}, V=pc.skuVar, out=[];
@@ -3362,11 +3375,19 @@ function _scRender(){
     +(noVar?'<div class="spi-warn" style="margin-bottom:8px">'+noVar+'商品は、バリエーションの一覧がまだ無いので、価格ごとに1行で出しています。「個別-価格入力」の「⬆ インポート」で、「バリエーション項目名・選択肢」入りの CSV を入れ直すと、バリエーションが全部並びます。</div>':'')
     +'<div class="sp-box"><table class="sp-tbl sc-tbl'+(_scFold?' sc-folded':'')+'" data-cw-off="1">'+_scColgroup()+'<thead><tr><th>'+_scRz(0)+'</th><th style="text-align:left">商品番号<div class="sp-sub">商品管理番号</div>'+_scRz(1)+'</th><th style="text-align:left">バリエーション<div class="sp-sub">名前の順</div>'+_scRz(2)+'</th><th>価格'+_scRz(3)+'</th><th>原価<div class="sp-sub">結びつけの合計</div>'+_scRz(4)+'</th><th>原価率'+_scRz(5)+'</th><th style="text-align:left"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1">結びつけ<div class="sp-sub">在庫金額計算くんの商品コード／代表商品コード × 個数</div></div><button class="sc-fold" onclick="_scFoldToggle()" title="'+(_scFold?'結びつけの欄を全部広げます':'結びつけの欄を畳んで、原価（合計）だけを見やすくします。畳んでいても、行の結びつけを押すとその行だけ直せます')+'">'+(_scFold?'▼ 広げる':'▲ 畳む')+'</button></div></th></tr></thead><tbody>';
   if(!codes.length) h+='<tr><td colspan="7" style="padding:40px;text-align:center;color:var(--text3)">'+(nAll?'該当する商品がありません':'まず「個別-価格入力」で価格を入れてください')+'</td></tr>';
-  _scRows={};
-  codes.forEach(function(c){ h+=_scBlock(c); });
+  _scRows={}; _scList=codes; _scShown=0;
   h+='</tbody></table></div></div>';
   cont.innerHTML=h;
+  _scMore(); var box=cont.querySelector('.sp-box'); if(box) box.addEventListener('scroll',function(){ if(box.scrollTop+box.clientHeight>box.scrollHeight-900) _scMore(); },{passive:true});
+  _scPendBar();
 }
+/* ★v1.1653★ 少しずつ描く：はじめは上のほうだけ。下までスクロールしたら続きを足す（5,000行を一度に描くとスクロールが重いため） */
+var _scList=[], _scShown=0;
+function _scMore(){ var tb=document.querySelector('#tab-sku-cost table.sc-tbl tbody'); if(!tb||_scShown>=_scList.length) return;
+  var h='', rows=0; while(_scShown<_scList.length&&rows<250){ var c=_scList[_scShown++]; h+=_scBlock(c); rows+=(_scRows[c]||[]).length; }
+  var old=tb.querySelector('tr.sc-more'); if(old) old.remove();
+  if(_scShown<_scList.length) h+='<tr class="sc-more"><td colspan="7"><button class="sc-b" onclick="_scMore()">続きを出す（あと '+(_scList.length-_scShown)+'商品）</button><span style="margin-left:8px">下までスクロールしても出ます</span></td></tr>';
+  tb.insertAdjacentHTML('beforeend',h); }
 /* ★v1.1650★ 1商品ぶんの行（直したときは、この商品の行だけ描き直す。全部描き直すと重いため） */
 function _scBlock(c){ var h=''; var pc=productCache[c]||{}, img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', L=_scLink(c), K=_scSkus(c); _scRows[c]=K;
     /* ★v1.1652★ 「商品全体」の行はなくした。1行目のバリエーションの行に、画像と商品番号を付ける（data-code はこの商品の行の先頭の印） */
@@ -3414,7 +3435,7 @@ function _scKeyOf(c,r){ return r==='a'?null:((_scRows[c]||[])[+r]||{}).lb; }
 function _scGetList(L,c,r){ if(r==='a') return (L.all||[]).slice(); var k=_scKeyOf(c,r); return ((L.sku||{})[k]||[]).slice(); }
 function _scPutList(L,c,r,list){ var N={all:(L.all||[]).slice(),sku:Object.assign({},L.sku||{})}; if(r==='a') N.all=list; else { var k=_scKeyOf(c,r); if(k==null) return null; if(list.length) N.sku[k]=list; else delete N.sku[k]; } return N; }
 function _scRepaint(c){ var hd=document.querySelector('#tab-sku-cost tr.sc-hd[data-code="'+c+'"]'); if(!hd) return false;
-  var olds=[hd], n=hd.nextElementSibling; while(n&&!n.classList.contains('sc-hd')){ olds.push(n); n=n.nextElementSibling; }
+  var olds=[hd], n=hd.nextElementSibling; while(n&&!n.classList.contains('sc-hd')&&!n.classList.contains('sc-more')){ olds.push(n); n=n.nextElementSibling; }
   var tb=document.createElement('tbody'); tb.innerHTML=_scBlock(c); var frag=document.createDocumentFragment(); while(tb.firstChild) frag.appendChild(tb.firstChild);
   hd.parentNode.insertBefore(frag,hd); olds.forEach(function(x){ x.remove(); }); return true; }
 function _scAfter(c,r,e,sel){ var sy=(document.querySelector('#tab-sku-cost .sp-box')||{}).scrollTop||0; if(!_scRepaint(c)) _scRender(); var b=document.querySelector('#tab-sku-cost .sp-box'); if(b) b.scrollTop=sy;
@@ -3457,7 +3478,7 @@ function _scAuto(){ var D=_zk.data; if(!D) return; var n=0, nv=0;
     var empty=K.filter(function(k){ return !_scHas((L.sku||{})[k.lb]); }); if(!empty.length) return;
     var cand=[pc.itemNumber,c].filter(Boolean), hit=''; for(var k=0;k<cand.length&&!hit;k++){ var g=D.findGroup(cand[k]), it=D.find(cand[k]); hit=g?g.rep_code:(it?it.code:''); }
     if(!hit) return; var sku=Object.assign({},L.sku||{}); empty.forEach(function(k){ sku[k.lb]=[{c:hit,q:1}]; nv++; }); _scSetLink(c,{all:[],sku:sku}); n++; });   /* ★v1.1652★ まだ何も入っていないバリエーションにだけ入れる */
-  _scRender(); alert(n?n+'商品・'+nv+'バリエーションに、商品番号と同じコード（×1）を入れました。セット品など原価が違うバリエーションは、行ごとに直してください。':'まだ結びつけていないバリエーションで、商品番号・商品管理番号と同じコードは見つかりませんでした。'); }
+  _scRender(); alert(n?n+'商品・'+nv+'バリエーションに、商品番号と同じコード（×1）を入れました。セット品など原価が違うバリエーションは、行ごとに直してください。\n（下の「💾 保存する」を押すと保存されます）':'まだ結びつけていないバリエーションで、商品番号・商品管理番号と同じコードは見つかりませんでした。'); }
 function saveProductCache() {
   try{ _purgeAdNoneWatch(); }catch(e){}
   try {
