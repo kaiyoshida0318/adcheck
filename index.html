@@ -1120,7 +1120,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1641</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1642</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1432,8 +1432,8 @@ _adcMark('script');
         <div style="position:relative;display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
           <input type="text" id="itemGraphCode" placeholder="商品名・管理番号・商品番号を入力..."
             style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:220px;background:var(--surface);color:var(--text)"
-            oninput="_itemGraphSuggest(this.value)">
-          <button onclick="_itemGraphToggle()" id="itemGraphOnBtn"
+            oninput="_itemGraphSuggest(this.value);_itemGraphLive(this.value)">
+          <button onclick="_itemGraphToggle()" id="itemGraphOnBtn" hidden aria-hidden="true"
             style="padding:6px 16px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px;cursor:pointer;font-weight:600">検索</button>
           <span id="itemGraphLabel" style="font-size:12px;color:var(--text3)"></span>
           <div id="itemGraphSuggest" style="display:none;position:absolute;top:40px;left:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow);max-height:200px;overflow-y:auto;z-index:100;min-width:300px"></div>
@@ -1492,7 +1492,7 @@ _adcMark('script');
           <canvas id="itemGraphCanvas" style="display:none"></canvas>
         </div>
         <div id="itemGraphEmpty" style="text-align:center;padding:60px;color:var(--text3);font-size:13px">
-          商品管理番号を入力してONを押してください。
+          商品名・商品管理番号・商品番号を入力して、出てきた候補を選んでください。
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:18px"><div id="itemTblModeBtns" style="display:none;gap:4px"><button id="itemTblNormal" onclick="setItemTblYoy(false)">通常</button><button id="itemTblYoyB" onclick="setItemTblYoy(true)">前年同月比</button></div><span id="itemXPickWrap" style="margin-left:auto"></span></div><!-- ★v1.1597★ ＋項目を追加 --><div id="itemGraphDataTable" style="margin-top:8px;overflow-x:auto"></div>
       </div>
@@ -1722,8 +1722,7 @@ _adcMark('script');
     <div class="table-card">
       <div class="table-toolbar" style="flex-wrap:wrap;gap:8px">
         <select id="kwIndivMonth" onchange="renderKwIndiv()" style="display:none;font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer"></select>
-        <input type="text" id="kwIndivSearch" placeholder="商品管理番号・商品名で検索" onkeydown="if(event.key==='Enter')kwIndivSearch()" style="width:240px;font-size:13px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)">
-        <button onclick="kwIndivSearch()" style="font-size:12px;font-weight:700;padding:6px 16px;border-radius:6px;border:1px solid #00897B;background:#00897B;color:#fff;cursor:pointer;white-space:nowrap">検索</button>
+        <input type="text" id="kwIndivSearch" placeholder="商品管理番号・商品名で検索" onkeydown="if(event.key==='Enter')kwIndivSearch()" oninput="if(!event.isComposing)_kwIndivLive(this)" oncompositionend="_kwIndivLive(this)" style="width:240px;font-size:13px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)"><!-- ★v1.1642★ 検索ボタンをやめて、打ち込んだら出す -->
         <button onclick="kwIndivSave()" style="font-size:12px;font-weight:600;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;white-space:nowrap">保存</button>
         <select id="kwIndivSaved" onchange="kwIndivLoadSaved(this.value)" style="font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;max-width:220px"><option value="">保存済みから選択</option></select>
         <div class="toolbar-right" style="display:flex;align-items:center;gap:8px">
@@ -8375,7 +8374,14 @@ function _itemGraphSelect(code) {
   document.getElementById('itemGraphCode').value = num;
   document.getElementById('itemGraphSuggest').style.display = 'none';
   _itemGraphCode = code;
+  _itemGraphOn = false; _itemGraphToggle();   // ★v1.1642★ 候補を選んだらすぐグラフを出す（検索ボタンはやめた）
 }
+/* ★v1.1642★ 商品-グラフ：打ち込んで止まったら、候補が1つだけならそのグラフを出す。消したらグラフを消す */
+let _itemGraphLiveT = null;
+function _itemGraphLive(val){ clearTimeout(_itemGraphLiveT); const v=(val||'').trim();
+  if (!v){ if (_itemGraphOn) _itemGraphToggle(); return; }
+  _itemGraphLiveT = setTimeout(function(){ const q=v.toLowerCase(); const m=Object.keys(itemDailyData).filter(code=>{ if(productCache[code]?.retired) return false; const c=productCache[code]||{}; return (c.itemNumber||'').toLowerCase().includes(q)||(c.manualName||c.name||'').toLowerCase().includes(q)||code.toLowerCase().includes(q)||(DB[code]?.id||'').toLowerCase().includes(q); });
+    if (m.length===1 && !(_itemGraphOn && _itemGraphCode===m[0])) _itemGraphSelect(m[0]); }, 400); }
 
 function _itemGraphToggle() {
   const input = document.getElementById('itemGraphCode').value.trim();
@@ -8394,7 +8400,7 @@ function _itemGraphToggle() {
     const canvas = document.getElementById('itemGraphCanvas');
     const empty = document.getElementById('itemGraphEmpty');
     if (canvas) canvas.style.display = 'none';
-    if (empty) { empty.style.display = 'block'; empty.textContent = '商品管理番号を入力してONを押してください。'; }
+    if (empty) { empty.style.display = 'block'; empty.textContent = '商品名・商品管理番号・商品番号を入力して、出てきた候補を選んでください。'; }
     if (_itemChartInstance) { _itemChartInstance.destroy(); _itemChartInstance = null; }
     return;
   }
@@ -10801,6 +10807,12 @@ function _kwIndivMatches(q){
   kwRows.forEach(r=>{ if(!r.itemCode) return; spendMap[r.itemCode]=(spendMap[r.itemCode]||0)+(r.spend||0); if(String(r.itemCode).indexOf(q)>=0) set.set(r.itemCode,1); if(r.kw && r.kw.indexOf(q)>=0) set.set(r.itemCode,1); });
   return [...set.keys()].filter(c=>!_isAdNone(c)).sort((a,b)=>(spendMap[b]||0)-(spendMap[a]||0));
 }
+/* ★v1.1642★ 商品-個別データ：打ち込んで 0.4 秒止まったら探す。1つならその商品、いくつかなら候補、無ければ「見つかりません」（打ち込み中は知らせの窓を出さない） */
+var _kwIndivLiveT=null;
+function _kwIndivLive(el){ clearTimeout(_kwIndivLiveT); _kwIndivLiveT=setTimeout(function(){ var q=(el.value||'').trim(); if(!q) return; var m=_kwIndivMatches(q);
+  if(m.length===1){ if(_kwIndivCode!==m[0]){ _kwIndivCode=m[0]; _syncKwIndivMonths(); renderKwIndiv(); } return; }
+  if(m.length>1){ _kwIndivShowCandidates(m); return; }
+  _kwIndivCode=null; _syncKwIndivMonths(); try{ _kwIndivCharts.forEach(function(c){try{c.destroy();}catch(e){}}); _kwIndivCharts=[]; }catch(e){} var hd=document.getElementById('kwIndivHeaderName'); if(hd) hd.innerHTML=''; var em=document.getElementById('kwIndivEmpty'); if(em) em.style.display='none'; var w=document.getElementById('kwIndivCharts'); if(w) w.innerHTML='<div style="font-size:12px;color:var(--text3);margin:6px 0">該当する商品が見つかりません</div>'; },400); }
 function kwIndivSearch(){
   const el=document.getElementById('kwIndivSearch'); const q=el?el.value:'';
   const matches=_kwIndivMatches(q);
@@ -11301,6 +11313,9 @@ function _kwTblCsv(tw){
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500);
 }
 function kwAllSearch(v){ _kwAllSearch=(v!=null?String(v):'').trim(); renderKwAllData(); }
+/* ★v1.1642★ 検索欄：打ち込んで 0.35 秒止まったら検索（日本語の変換中は待つ）。作り直したあとも検索欄にカーソルを戻す */
+var _kwSrchT=null;
+function _kwSrchLive(el,tw){ clearTimeout(_kwSrchT); var v=el.value, id=el.id; _kwSrchT=setTimeout(function(){ var cur=(tw?_kwWatchSearch:_kwAllSearch)||''; if(v.trim()===cur) return; window._kwSrchRefocus=(document.activeElement&&document.activeElement.id===id)?id:''; if(tw) kwWatchSearch(v); else kwAllSearch(v); },350); }
 function kwAllSearchClear(){ _kwAllSearch=''; renderKwAllData(); }
 // ── KW-全体データ 項目調整（列の表示ON/OFF・幅）──
 var _KWALLCOLS=[
@@ -12010,7 +12025,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _roasLeg='<div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--text2)"><span style="font-weight:700">ROAS文字色</span>'+[['#15803d','800以上'],['#16a34a','600-800'],['#555','400-600'],['#ea580c','200-400'],['#dc2626','0-200']].map(function(pp){return '<span style="display:inline-flex;align-items:center;gap:4px"><span style="font-weight:800;color:'+pp[0]+'">■</span>'+pp[1]+'</span>';}).join('')+'</div>';
   var _shareLeg='<div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--text2)"><span style="font-weight:700">当商品内割合 文字色</span>'+[['#dc2626','70-100'],['#ea580c','50-70'],['#ca8a04','30-50'],['#555','0-30']].map(function(pp){return '<span style="display:inline-flex;align-items:center;gap:4px"><span style="font-weight:800;color:'+pp[0]+'">■</span>'+pp[1]+'</span>';}).join('')+'</div>';
   var _sid=_tw?'kwWatchSearchInput':'kwAllSearchInput', _sfn=_tw?'kwWatchSearch':'kwAllSearch';   /* ★v1.1575★ */
-  var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" style="width:180px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)"><button onclick="'+_sfn+'(document.getElementById(\''+_sid+'\').value)" style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:6px;border:1px solid #00897B;background:#00897B;color:#fff;cursor:pointer;white-space:nowrap">検索</button>'/* ★v1.1596★ 「クリア」ボタンは、検索欄の中の ✕ に置きかえた */+'</div>');
+  var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" oninput="if(!event.isComposing)_kwSrchLive(this,'+_tw+')" oncompositionend="_kwSrchLive(this,'+_tw+')" style="width:200px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)">'/* ★v1.1596★ 「クリア」ボタンは、検索欄の中の ✕ に置きかえた ★v1.1642★ 検索ボタンをやめて、打ち込んだら（少し止まったら）出す */+'</div>');
   var _searchNote=_srch?('<span style="font-size:11px;color:#00796b;font-weight:600;margin-left:8px">検索:「'+_kwEsc(_srch)+'」'+(_tw?'':'（実績0の登録KWも表示）')+'</span>'):'';
   var _countLbl='<div style="font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap">'+(_latestDate?('<span style="color:var(--text3);font-weight:600;margin-right:10px">'+_latestDate.slice(0,4)+'/'+_latestDate.slice(5,7)+'/'+_latestDate.slice(8,10)+'</span>'):'')+_searchNote+'</div>';   /* ★v1.1576★ 「全KW ◯件」は出さない */
   var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+'<button onclick="_kwTblCsv('+_tw+')" title="今の表（期間・検索・◎以外／全KW・並べ替えのまま）の全部の行と全部の項目を、CSVファイルでダウンロード（項目調整で消している列も入る）" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;cursor:pointer;white-space:nowrap;font-weight:700">⬇ CSV</button>'/* ★v1.1640★ ★v1.1641★ 短く「CSV」（1段目を折り返さないため） */+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
@@ -12028,6 +12043,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   const top='<div style="margin-bottom:10px">'+_row1+_row2+'</div>';
   cont.innerHTML='<div style="padding:10px 14px">'+top+'<div id="'+(_tw?'kwWatchBox':'kwAllBox')+'" style="max-height:calc(100vh - 240px);overflow:auto;border:1px solid var(--border);border-radius:8px">'+h+'</div></div>';
   try{ _applyKwColStyle(); }catch(e){}   /* ★v1.1575★ 注視にも */
+  if(window._kwSrchRefocus===_sid){ window._kwSrchRefocus=''; setTimeout(function(){ var el=document.getElementById(_sid); if(el){ el.focus(); var n=el.value.length; try{ el.setSelectionRange(n,n); }catch(e){} } },0); }   /* ★v1.1642★ 打ち込み中に表を作り直しても、検索欄に文字を打ち続けられるように */
 }
 
 // ★v1.1533★ KW-個別推移の固定したKW名の行に出す「判定｜対応」。商品-当日データと同じものを出すため、同じ処理（_buildKwTableBlock）で
