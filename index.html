@@ -1020,6 +1020,11 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sc-c{white-space:nowrap;text-align:right!important;font-variant-numeric:tabular-nums}.sc-mute{color:#cbd5e1!important}.sc-inh b{color:#94a3b8;font-weight:600}.sc-rv{font-size:9px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:4px;padding:0 4px;margin-left:4px}
 .sc-sug{position:absolute;z-index:10070;display:none;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.18);max-height:320px;overflow:auto;padding:4px}.sc-sg{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:12px}.sc-sg:hover,.sc-sg.on{background:#ecfeff}.sc-sg b{font-family:'DM Mono',monospace;font-weight:600}.sc-sg-n{flex:1;color:#64748b;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}.sc-sg-c{color:#0e7490;font-weight:700;font-variant-numeric:tabular-nums}.sc-sg-none{padding:8px;font-size:12px;color:#94a3b8}   /* ★v1.1649★ 個別-原価入力 */
 .sc-ents{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.sc-ent{display:inline-flex;align-items:center;gap:4px}.sc-ent .sc-cd{width:190px;font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;font-family:'DM Mono',monospace}.sc-ent .sc-q{width:46px;font-size:12px;padding:4px 4px;border:1px solid var(--border);border-radius:6px;background:#fff;text-align:right}.sc-ent input:focus{border-color:#0891b2;outline:none;box-shadow:0 0 0 2px #cffafe}.sc-ent .sc-cd::placeholder{color:#cbd5e1;font-family:'Noto Sans JP',sans-serif;font-size:10.5px}.sc-x{font-size:11px;color:#94a3b8}.sc-del{border:none;background:none;color:#cbd5e1;cursor:pointer;font-size:11px;padding:2px 3px;border-radius:4px}.sc-del:hover{color:#dc2626;background:#fee2e2}.sc-addb{font-size:10.5px;padding:3px 9px;border-radius:12px;border:1px dashed #67e8f9;background:#fff;color:#0891b2;cursor:pointer;white-space:nowrap}.sc-addb:hover{background:#ecfeff}   /* ★v1.1650★ 結びつけを何組でも */
+.sc-tbl{table-layout:fixed}.sc-tbl th{overflow:visible}.sc-tbl td{overflow:hidden}.sc-rz{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:3}.sc-rz:hover,.sc-rzing .sc-rz{background:linear-gradient(90deg,transparent 4px,#0891b2 4px,#0891b2 7px)}body.sc-rzing{cursor:col-resize!important;user-select:none}
+.sc-vn{max-width:none!important}.sc-pn{max-width:none!important}
+.sc-ents{flex-direction:column;align-items:flex-start;gap:4px!important}.sc-fold{font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer;white-space:nowrap}.sc-fold:hover{background:#cffafe}
+.sc-sum1{cursor:pointer;padding:3px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.sc-sum1:hover{background:#ecfeff}.sc-sm{font-family:'DM Mono',monospace;font-size:11.5px;color:#334155}.sc-sm i{font-style:normal;color:#64748b;font-size:10.5px;margin-left:1px}.sc-sm b{color:#94a3b8;font-weight:400}.sc-mute2{color:#94a3b8;font-family:'Noto Sans JP',sans-serif;font-size:11px}.sc-close{margin-top:4px;font-size:10.5px;padding:2px 10px;border-radius:12px;border:1px solid var(--border);background:#fff;color:#334155;cursor:pointer}
+.sc-folded .sc-r td,.sc-folded .sc-hd td{padding-top:2px;padding-bottom:2px}   /* ★v1.1651★ 列幅・縦に並べる・畳む */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1140,7 +1145,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1650</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1651</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3352,7 +3357,7 @@ function _scRender(){
     +'<span class="sp-grp">'+btn(_scFilter==='all','全部 '+nAll,"_scFilter='all';_scRender()")+btn(_scFilter==='done','結びつけ済 '+nDone,"_scFilter='done';_scRender()")+btn(_scFilter==='todo','まだ '+(nAll-nDone),"_scFilter='todo';_scRender()")+'</span></div>'
     +'<div class="sp-note">バリエーションごとに、在庫金額計算くんの<b>商品コード</b>か<b>代表商品コード</b>と<b>個数</b>を入れてください。1つのバリエーションに何組でも入れられます（「＋ 足す」）。<b>原価＝（それぞれの原価×個数）の合計</b>です。バリエーションに何も入れていないときは、いちばん上の「商品全体」の結びつけを使います（薄い字）。原価は在庫金額計算くんの最新の便の原価です。</div>'
     +(noVar?'<div class="spi-warn" style="margin-bottom:8px">'+noVar+'商品は、バリエーションの一覧がまだ無いので、価格ごとに1行で出しています。「個別-価格入力」の「⬆ インポート」で、「バリエーション項目名・選択肢」入りの CSV を入れ直すと、バリエーションが全部並びます。</div>':'')
-    +'<div class="sp-box"><table class="sp-tbl sc-tbl"><thead><tr><th style="width:44px"></th><th style="text-align:left">商品番号<div class="sp-sub">商品管理番号</div></th><th style="text-align:left">バリエーション<div class="sp-sub">名前の順</div></th><th>価格</th><th>原価<div class="sp-sub">結びつけの合計</div></th><th>原価率</th><th style="text-align:left;min-width:360px">結びつけ<div class="sp-sub">在庫金額計算くんの商品コード／代表商品コード × 個数</div></th></tr></thead><tbody>';
+    +'<div class="sp-box"><table class="sp-tbl sc-tbl'+(_scFold?' sc-folded':'')+'" data-cw-off="1">'+_scColgroup()+'<thead><tr><th>'+_scRz(0)+'</th><th style="text-align:left">商品番号<div class="sp-sub">商品管理番号</div>'+_scRz(1)+'</th><th style="text-align:left">バリエーション<div class="sp-sub">名前の順</div>'+_scRz(2)+'</th><th>価格'+_scRz(3)+'</th><th>原価<div class="sp-sub">結びつけの合計</div>'+_scRz(4)+'</th><th>原価率'+_scRz(5)+'</th><th style="text-align:left"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1">結びつけ<div class="sp-sub">在庫金額計算くんの商品コード／代表商品コード × 個数</div></div><button class="sc-fold" onclick="_scFoldToggle()" title="'+(_scFold?'結びつけの欄を全部広げます':'結びつけの欄を畳んで、原価（合計）だけを見やすくします。畳んでいても、行の結びつけを押すとその行だけ直せます')+'">'+(_scFold?'▼ 広げる':'▲ 畳む')+'</button></div></th></tr></thead><tbody>';
   if(!codes.length) h+='<tr><td colspan="7" style="padding:40px;text-align:center;color:var(--text3)">'+(nAll?'該当する商品がありません':'まず「個別-価格入力」で価格を入れてください')+'</td></tr>';
   _scRows={};
   codes.forEach(function(c){ h+=_scBlock(c); });
@@ -3364,11 +3369,36 @@ function _scBlock(c){ var h=''; var pc=productCache[c]||{}, img=pc.manualImg||pc
     h+='<tr class="sc-hd" data-code="'+c+'"><td rowspan="'+(K.length+1)+'" style="vertical-align:top">'+(img?'<img loading="lazy" src="'+_spEsc(img)+'" class="sp-img">':'')+'</td>'
       +'<td style="text-align:left;vertical-align:top" rowspan="'+(K.length+1)+'"><div class="sp-num">'+_spEsc(pc.itemNumber||'')+'</div><div class="sp-code">'+_spEsc(c)+'</div><div class="sc-pn" title="'+_spEsc(nm)+'">'+_spEsc(nm)+'</div></td>'
       +'<td style="text-align:left" colspan="2"><span class="sc-all">商品全体</span><span class="sp-sub" style="margin-left:6px">'+K.length+'バリエーション</span></td>'
-      +_scCostTds(L.all,0,false,true)+'<td class="sc-c sc-mute">—</td><td style="text-align:left">'+_scEditor(c,'a',L.all||[],null)+'</td></tr>';
+      +_scCostTds(L.all,0,false,true)+'<td class="sc-c sc-mute">—</td><td style="text-align:left">'+_scCell(c,'a',L.all||[],null)+'</td></tr>';
     K.forEach(function(k,i){ var own=(L.sku||{})[k.lb], use=_scHas(own)?own:(L.all||[]);
       h+='<tr class="sc-r'+(i===K.length-1?' sc-last':'')+'"><td style="text-align:left"><div class="sc-vn" title="'+_spEsc(k.lb)+'">'+(k.lb?_spEsc(k.lb):'<span style="color:#94a3b8">（バリエーションなし）</span>')+'</div></td><td class="sc-p">'+_spYen(k.p)+'</td>'
-        +_scCostTds(use,k.p,!_scHas(own)&&_scHas(L.all),false)+'<td style="text-align:left">'+_scEditor(c,i,own||[],_scHas(L.all)?L.all:null)+'</td></tr>'; });
+        +_scCostTds(use,k.p,!_scHas(own)&&_scHas(L.all),false)+'<td style="text-align:left">'+_scCell(c,i,own||[],_scHas(L.all)?L.all:null)+'</td></tr>'; });
     return h; }
+/* ★v1.1651★ 列幅（見出しの右はしをドラッグ。ダブルクリックで元に戻す）。保存：localStorage adcheck_sc_colw（端末ごと） */
+var _SC_COLW0=[44,170,300,80,110,72];
+function _scColW(){ try{ var a=JSON.parse(localStorage.getItem('adcheck_sc_colw')||'null'); if(Array.isArray(a)&&a.length===_SC_COLW0.length) return a; }catch(e){} return _SC_COLW0.slice(); }
+function _scColgroup(){ var w=_scColW(); return '<colgroup>'+w.map(function(x,i){ return '<col data-i="'+i+'" style="width:'+x+'px">'; }).join('')+'<col></colgroup>'; }
+function _scRz(i){ return '<span class="sc-rz" onmousedown="_scRzStart(event,'+i+')" ondblclick="_scRzReset(event,'+i+')" title="ドラッグで幅を変える（ダブルクリックで元に戻す）"></span>'; }
+function _scRzStart(e,i){ e.preventDefault(); e.stopPropagation(); var col=document.querySelector('#tab-sku-cost table.sc-tbl col[data-i="'+i+'"]'); if(!col) return;
+  var z=(document.body.getBoundingClientRect().width/(document.body.offsetWidth||1))||1, x0=e.clientX, W=_scColW(), w0=W[i];
+  document.body.classList.add('sc-rzing');
+  var mv=function(ev){ var nw=Math.max(30,Math.min(900,Math.round(w0+(ev.clientX-x0)/z))); col.style.width=nw+'px'; W[i]=nw; };
+  var up=function(){ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); document.body.classList.remove('sc-rzing'); try{ localStorage.setItem('adcheck_sc_colw',JSON.stringify(W)); }catch(_){} };
+  document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); }
+function _scRzReset(e,i){ e.preventDefault(); e.stopPropagation(); var W=_scColW(); W[i]=_SC_COLW0[i]; try{ localStorage.setItem('adcheck_sc_colw',JSON.stringify(W)); }catch(_){} var col=document.querySelector('#tab-sku-cost table.sc-tbl col[data-i="'+i+'"]'); if(col) col.style.width=W[i]+'px'; }
+/* ★v1.1651★ 畳む：結びつけの欄を1行の文字にして、原価（合計）を見やすく。畳んでいても、押した行だけ広げて直せる。保存：localStorage adcheck_sc_fold */
+var _scFold=(function(){ try{ return localStorage.getItem('adcheck_sc_fold')==='1'; }catch(e){ return false; } })(), _scOpenKey='';
+function _scFoldToggle(){ _scFlush(); _scFold=!_scFold; _scOpenKey=''; try{ localStorage.setItem('adcheck_sc_fold',_scFold?'1':'0'); }catch(e){} var sy=(document.querySelector('#tab-sku-cost .sp-box')||{}).scrollTop||0; _scRender(); var b=document.querySelector('#tab-sku-cost .sp-box'); if(b) b.scrollTop=sy; }
+function _scCell(c,r,list,inh){
+  if(!_scFold||_scOpenKey===c+'|'+r) return _scEditor(c,r,list,inh)+(_scFold?'<button class="sc-close" onclick="_scOpenRow(\'\',\'\')">✓ 閉じる</button>':'');
+  var own=(list||[]).filter(function(x){ return x&&x.c; }), txt;
+  if(own.length) txt='<span class="sc-sm">'+own.map(function(x){ return _spEsc(x.c)+'<i>×'+(x.q!=null?x.q:1)+'</i>'; }).join('<b> ＋ </b>')+'</span>';
+  else if(r!=='a'&&inh) txt='<span class="sc-sm sc-mute2">（商品全体と同じ）</span>';
+  else txt='<span class="sc-sm sc-mute2">＋ 結びつける</span>';
+  return '<div class="sc-sum1" onclick="_scOpenRow(\''+c+'\',\''+r+'\')" title="押すと、この行の結びつけを直せます">'+txt+'</div>'; }
+function _scOpenRow(c,r){ _scFlush(); var old=_scOpenKey; _scOpenKey=c?(c+'|'+r):''; var oc=old?old.split('|')[0]:'';
+  if(oc&&oc!==c) _scRepaint(oc); if(c) _scRepaint(c); else if(oc) _scRepaint(oc);
+  if(c){ var el=document.querySelector('#tab-sku-cost input.sc-cd[data-c="'+c+'"][data-r="'+r+'"][data-e="0"]'); if(el) el.focus(); } }
 /* 結びつけの欄：コード × 個数 を並べる。何も無いときは空の1組を出す（入れると、そのバリエーションの結びつけになる） */
 function _scEditor(c,r,list,inh){ var L=(list&&list.length)?list:[{c:'',q:1,_v:1}];
   var ph=(r==='a')?'代表商品コード・商品コード・商品名':(inh?'商品全体と同じ（'+inh.filter(function(x){ return x.c; }).map(function(x){ return x.c+'×'+(x.q||1); }).join(' + ')+'）':'商品コード・商品名');
@@ -3386,7 +3416,7 @@ function _scRepaint(c){ var hd=document.querySelector('#tab-sku-cost tr.sc-hd[da
   hd.parentNode.insertBefore(frag,hd); olds.forEach(function(x){ x.remove(); }); return true; }
 function _scAfter(c,r,e,sel){ var sy=(document.querySelector('#tab-sku-cost .sp-box')||{}).scrollTop||0; if(!_scRepaint(c)) _scRender(); var b=document.querySelector('#tab-sku-cost .sp-box'); if(b) b.scrollTop=sy;
   if(sel){ var el=document.querySelector('#tab-sku-cost input.'+sel.cls+'[data-c="'+sel.c+'"][data-r="'+sel.r+'"][data-e="'+sel.e+'"]'); if(el){ el.focus(); try{ if(sel.pos!=null) el.setSelectionRange(sel.pos,sel.pos); else el.select(); }catch(_){} } } }
-function _scAddEnt(c,r){ _scFlush(); var L=_scLink(c), list=_scGetList(L,c,r); if(!list.length) list.push({c:'',q:1}); list.push({c:'',q:1}); var N=_scPutList(L,c,r,list); if(!N) return; _scSetLink(c,N); _scAfter(c,r,0,{cls:'sc-cd',c:c,r:r,e:list.length-1}); }
+function _scAddEnt(c,r){ _scFlush(); var L=_scLink(c), list=_scGetList(L,c,r); if(!_scHas(list)){ var f=document.querySelector('#tab-sku-cost input.sc-cd[data-c="'+c+'"][data-r="'+r+'"][data-e="0"]'); if(f){ f.focus(); return; } } list.push({c:'',q:1});   /* ★v1.1651★ まだ何も入っていない行は、1つ目の欄に入れてもらう */ var N=_scPutList(L,c,r,list); if(!N) return; _scSetLink(c,N); _scAfter(c,r,0,{cls:'sc-cd',c:c,r:r,e:list.length-1}); }
 function _scDelEnt(c,r,e){ _scFlush(); var L=_scLink(c), list=_scGetList(L,c,r); list.splice(e,1); var N=_scPutList(L,c,r,list); if(!N) return; _scSetLink(c,N); _scAfter(c,r,0,null); }
 function _scQty(inp){ _scFlush(); var c=inp.dataset.c, r=inp.dataset.r, e=+inp.dataset.e, L=_scLink(c), list=_scGetList(L,c,r), q=+inp.value; if(!(q>=0)) q=1;
   while(list.length<=e) list.push({c:'',q:1}); if(list[e].q===q) return; list[e]=Object.assign({},list[e],{q:q}); var N=_scPutList(L,c,r,list); if(!N) return; _scSetLink(c,N); _scAfter(c,r,e,_scFocusKeep()); }
@@ -3416,7 +3446,7 @@ function _scCommit(inp,next,noRender){ if(_scDirtyInp===inp) _scDirtyInp=null; v
   var goQty={cls:'sc-q',c:c,r:r,e:e};   /* コードを決めたら、となりの個数へ */
   while(list.length<=e) list.push({c:'',q:1});
   if((list[e].c||'')===v){ if(next&&!noRender){ var q=document.querySelector('#tab-sku-cost input.sc-q[data-c="'+c+'"][data-r="'+r+'"][data-e="'+e+'"]'); if(q){ q.focus(); try{ q.select(); }catch(_){} } } return; }
-  list[e]=Object.assign({},list[e],{c:v}); if(!v&&list.length===1) list=[];
+  list[e]=Object.assign({},list[e],{c:v}); if(!v){ if(list.length===1) list=[]; else list.splice(e,1); }   /* ★v1.1651★ 空にした組は消す */
   var keep=next?goQty:(function(){ var k=_scFocusKeep(); return (k&&!(k.c===c&&k.r===r&&k.e==e&&k.cls==='sc-cd'))?k:null; })();
   var N=_scPutList(L,c,r,list); if(!N) return; _scSetLink(c,N); if(!noRender) _scAfter(c,r,e,keep); }
 function _scAuto(){ var D=_zk.data; if(!D) return; var n=0;
@@ -22279,6 +22309,7 @@ function _cwTouchedTk(){
   return set;
 }
 function _cwEligible(tb){
+  if (tb.dataset.cwOff) return false;   /* ★v1.1651★ 自分で列幅を持つ表（個別-原価入力） */
   const rows = tb.querySelectorAll(':scope > thead > tr'); if (rows.length !== 1) return false;
   const ths = Array.from(rows[0].children); if (ths.length < 2) return false;
   if (ths.some(th => (th.colSpan || 1) > 1 || (th.rowSpan || 1) > 1)) return false;
