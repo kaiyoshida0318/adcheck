@@ -1151,7 +1151,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1661</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1662</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2754,17 +2754,24 @@ function renderSkuPrice(){
   var cont=document.getElementById('tab-sku-price'); if(!cont) return;
   var st=_sp30(), q=(_spQ||'').trim().toLowerCase(); _spSt=st;
   var codes=Object.keys(productCache).filter(function(c){ var pc=productCache[c]; return c!=='__global__'&&pc&&!pc.retired&&(pc.itemNumber||st.m[c]); });
-  var nAll=codes.length, nDone=codes.filter(function(c){ return _spList(c).length; }).length;
-  var nMulti=codes.filter(function(c){ return _spList(c).length>1; }).length;   /* ★v1.1644★ 複数の価格がある商品 */
-  if(_spFilter==='done') codes=codes.filter(function(c){ return _spList(c).length; });
-  if(_spFilter==='todo') codes=codes.filter(function(c){ return !_spList(c).length; });
-  if(_spFilter==='multi') codes=codes.filter(function(c){ return _spList(c).length>1; });
+  /* ★v1.1662★ 数え方を2つに：商品（全部／入力済／まだ）とセット（全部／入力済／まだ）。
+     「入力済」＝原価が出ているもの。セットは結びつけた全部のコードの原価がとれたもの（「見つからない」「原価なし」「○つ不明」はまだ）。
+     商品は、全部のセットが入力済のもの（インポートしていない商品はセットが無いので、まだ）。在庫金額計算くんを読む前は、全部まだ */
+  if(_spFilter==='multi') _spFilter='all';
+  _spDoneMap={}; var _sAll=0, _sDone=0, _pDone={};
+  codes.forEach(function(c){ var K=_spSkuRows(c), m=_spDoneMap[c]={}, ok=!!(K&&K.length);
+    (K||[]).forEach(function(k){ var d=_spSkuDone(k); m[_spSkuKey(k)]=d; _sAll++; if(d) _sDone++; else ok=false; }); _pDone[c]=ok; });
+  var nAll=codes.length, nDone=codes.filter(function(c){ return _pDone[c]; }).length;
+  if(_spFilter==='done') codes=codes.filter(function(c){ return _pDone[c]; });
+  if(_spFilter==='todo') codes=codes.filter(function(c){ return !_pDone[c]; });
+  if(_spSetFilter!=='all') codes=codes.filter(function(c){ var m=_spDoneMap[c]||{}; return Object.keys(m).some(function(k){ return m[k]===(_spSetFilter==='done'); }); });
   if(q) codes=codes.filter(function(c){ var pc=productCache[c]||{}, V=pc.skuVar||{}; return ((pc.itemNumber||'')+' '+c+' '+(pc.manualName||'')+' '+(pc.name||'')+' '+(V.y||[]).join(' ')+' '+_spList(c).map(function(o){ return o.n||''; }).join(' ')).toLowerCase().indexOf(q)>=0; });
   codes.sort(function(a,b){ if(_spSort==='num'){ return String((productCache[a]||{}).itemNumber||a).localeCompare(String((productCache[b]||{}).itemNumber||b),'ja',{numeric:true}); } return ((st.m[b]||{}).sa||0)-((st.m[a]||{}).sa||0); });
   var btn=function(on,lbl,js){ return '<button class="sp-seg'+(on?' on':'')+'" onclick="'+js+'">'+lbl+'</button>'; };
   var h='<div class="sp-wrap"><div class="sp-bar">'
     +'<span class="mi-srch"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.8"></circle><path d="M10.4 10.4L14.5 14.5"></path></svg><input type="text" id="spSearch" placeholder="商品番号・管理番号・商品名・セット商品コード" value="'+_spEsc(_spQ)+'" oninput="_spQ=this.value;_spRenderKeep()" style="padding:6px 12px 6px 30px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text);width:280px;outline:none"></span>'
-    +'<span class="sp-grp">'+btn(_spFilter==='all','全部 '+nAll,"_spFilter='all';renderSkuPrice()")+btn(_spFilter==='done','入力済 '+nDone,"_spFilter='done';renderSkuPrice()")+btn(_spFilter==='multi','複数の価格 '+nMulti,"_spFilter='multi';renderSkuPrice()")+btn(_spFilter==='todo','まだ '+(nAll-nDone),"_spFilter='todo';renderSkuPrice()")+'</span>'
+    +'<span class="sp-lbl" title="商品ごと。入力済＝全部のセットの原価が出ている商品">商品</span><span class="sp-grp">'+btn(_spFilter==='all','全部 '+nAll,"_spFilter='all';renderSkuPrice()")+btn(_spFilter==='done','入力済 '+nDone,"_spFilter='done';renderSkuPrice()")+btn(_spFilter==='todo','まだ '+(nAll-nDone),"_spFilter='todo';renderSkuPrice()")+'</span>'
+    +'<span class="sp-lbl" title="セット商品コードごと。入力済＝原価が出ているセット（見つからない・原価なし・○つ不明は、まだ）'+(_zk.data?'':'。在庫金額計算くんを読むまでは全部まだ')+'">セット</span><span class="sp-grp">'+btn(_spSetFilter==='all','全部 '+_sAll.toLocaleString(),"_spSetFilter='all';renderSkuPrice()")+btn(_spSetFilter==='done','入力済 '+_sDone.toLocaleString(),"_spSetFilter='done';renderSkuPrice()")+btn(_spSetFilter==='todo','まだ '+(_sAll-_sDone).toLocaleString(),"_spSetFilter='todo';renderSkuPrice()")+'</span>'   /* ★v1.1662★ */
     +'<span class="sp-lbl">並び</span><span class="sp-grp">'+btn(_spSort==='sales','売上順',"_spSort='sales';renderSkuPrice()")+btn(_spSort==='num','商品番号順',"_spSort='num';renderSkuPrice()")+'</span>'
     +'<span style="flex:1"></span><button class="sp-bulk" onclick="_spImpOpen()">⬆ 基礎情報インポート</button><button class="sp-bulk" onclick="_neImpOpen()">⬆ NEセット商品データインポート</button>'   /* ★v1.1659★ */
     +'</div>'+_spZkBar()
@@ -2777,7 +2784,9 @@ function renderSkuPrice(){
   var box=cont.querySelector('.sp-box'); if(box) box.addEventListener('scroll',function(){ if(box.scrollTop+box.clientHeight>box.scrollHeight-900) _spMore(); },{passive:true});
   _spFocusEd();
 }
-var _spSt=null, _spList2=[], _spShown=0;
+var _spSt=null, _spList2=[], _spShown=0, _spSetFilter='all', _spDoneMap={};
+function _spSkuKey(k){ return (k.y||'')+'|'+(k.lb||'')+'|'+k.p; }
+function _spSkuDone(k){ if(!_zk.data) return false; var L=_spNeList(k).list; if(!L.length) return false; var S=_scSum(L); return S.n>0&&!S.miss; }   /* ★v1.1662★ 原価が全部とれたセット */
 /* 少しずつ描く（全部で約6,000行あるため） */
 function _spMore(){ var tb=document.querySelector('#tab-sku-price table.sp-v tbody'); if(!tb||_spShown>=_spList2.length) return;
   var h='', rows=0; while(_spShown<_spList2.length&&rows<250){ var c=_spList2[_spShown++], r=_spBlock(c); h+=r.h; rows+=r.n; }
@@ -2789,9 +2798,11 @@ function _spSkuRows(c){ var pc=productCache[c]||{}, V=pc.skuVar; if(!(V&&Array.i
   V.s.forEach(function(r,si){ var parts=[]; for(var j=0;j<r.length-1;j++){ if(r[j]>=0&&ax[j]&&ax[j].v[r[j]]!=null) parts.push(_spKv(ax[j].k,ax[j].v[r[j]])); } out.push({y:(V.y&&V.y[si])||'',p:r[r.length-1],lb:parts.join(' / '),ne:(V.ne&&V.ne[si])||null}); });
   out.sort(function(a,b){ return String(a.y||'￿').localeCompare(String(b.y||'￿'),'ja',{numeric:true})||String(a.lb).localeCompare(String(b.lb),'ja',{numeric:true}); });
   return out; }
-function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||{sa:0,u:0,o:0}, img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', K=_spSkuRows(c), n=K?K.length:1;
+function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||{sa:0,u:0,o:0}, img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', K=_spSkuRows(c), K0=K;
+  if(K&&_spSetFilter!=='all'){ var _w=(_spSetFilter==='done'); K=K.filter(function(k){ return _spSkuDone(k)===_w; }); if(!K.length) K=K0; }   /* ★v1.1662★ セットの絞り込み */
+  var n=K?K.length:1;
   var head=function(){ return '<td rowspan="'+n+'" style="vertical-align:top">'+(img?'<img loading="lazy" src="'+_spEsc(img)+'" class="sp-img">':'')+'</td>'
-      +'<td rowspan="'+n+'" style="text-align:left;vertical-align:top"><div class="sp-num">'+_spEsc(pc.itemNumber||'')+'</div><div class="sp-code">'+_spEsc(c)+'</div><div class="sp-name2" title="'+_spEsc(nm)+'">'+_spEsc(nm)+'</div>'+(K?'<div class="sp-sub" style="margin-top:2px">'+K.length+'SKU・'+_spList(c).length+'価格</div>':'')+'</td>'; };   /* ★v1.1658★ 商品名は左の商品番号の下へ */
+      +'<td rowspan="'+n+'" style="text-align:left;vertical-align:top"><div class="sp-num">'+_spEsc(pc.itemNumber||'')+'</div><div class="sp-code">'+_spEsc(c)+'</div><div class="sp-name2" title="'+_spEsc(nm)+'">'+_spEsc(nm)+'</div>'+(K?'<div class="sp-sub" style="margin-top:2px">'+K0.length+'セット・'+_spList(c).length+'価格'+(K.length!==K0.length?'（'+K.length+'を表示）':'')+'</div>':'')+'</td>'; };   /* ★v1.1658★ 商品名は左の商品番号の下へ */
   var tail=function(){ return '<td rowspan="'+n+'" style="vertical-align:top">'+(a.u||0).toLocaleString()+'</td><td rowspan="'+n+'" style="vertical-align:top">'+(a.o||0).toLocaleString()+'</td><td rowspan="'+n+'" style="vertical-align:top">'+(a.u>0?_spYen(a.sa/a.u):'—')+'</td>'; };
   var h='';
   if(K){ K.forEach(function(k,i){ h+='<tr class="sp-r'+(i===0?' sp-hd':'')+'"'+(i===0?' data-code="'+c+'"':'')+'>'+(i===0?head():'')
