@@ -1159,7 +1159,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1664</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1665</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3574,9 +3574,13 @@ function _neImpRender(){ var m=document.getElementById('neImp'); if(!m) return; 
       +'<table class="sp-tbl" style="margin-bottom:10px"><tbody>'
       +'<tr><td style="text-align:left">ADcheck のセット商品コード（基礎情報インポートで入れたもの）</td><td><b>'+R.nY.toLocaleString()+'</b></td></tr>'
       +'<tr><td style="text-align:left">　うち NE のセットに<b>ある</b>（中身の商品コード × 数量が入る）</td><td><b style="color:#0e7490">'+R.nHit.toLocaleString()+'</b></td></tr>'
-      +'<tr><td style="text-align:left">　うち NE のセットに<b>無い</b>（そのコード自身を「単品 × 1」として原価を探す）</td><td><b>'+(R.nY-R.nHit).toLocaleString()+'</b></td></tr>'
+      +'<tr><td style="text-align:left;padding-left:28px;color:#64748b">新しく入る '+R.nNew.toLocaleString()+'・中身が変わる '+R.nChg.toLocaleString()+'・今と同じ '+R.nSame.toLocaleString()+'</td><td></td></tr>'
+      +'<tr><td style="text-align:left">　うち この CSV に<b>無い</b>けれど、<b>前に入れた中身がある</b>（'+(R.mode==='replace'?'<b style="color:#b91c1c">消える</b>':'そのまま残す')+'）</td><td><b style="color:'+(R.mode==='replace'&&R.nKeep?'#b91c1c':'#334155')+'">'+R.nKeep.toLocaleString()+'</b></td></tr>'
+      +'<tr><td style="text-align:left">　うち どちらにも無い（そのコード自身を「単品 × 1」として原価を探す）</td><td><b>'+(R.nY-R.nHit-(R.mode==='replace'?0:R.nKeep)).toLocaleString()+'</b></td></tr>'
       +'<tr><td style="text-align:left">結びつく商品</td><td><b>'+R.nProd+'</b>商品</td></tr>'
       +'</tbody></table>'
+      +(R.narrow?'<div class="spi-warn">この CSV のセット商品コードは「'+_spEsc(R.narrow.join('・'))+'-…」だけです。NE で検索して一部だけダウンロードしたようです。ほかのセットの中身は<b>そのまま残します</b>。</div>':'')
+      +'<div class="sp-mrow"><label><input type="radio" name="neImpM" '+(R.mode!=='replace'?'checked ':'')+'onchange="_neImp.mode=\'merge\';_neImpRender()"> この CSV にあるセットだけ入れる（おすすめ・ほかは前のまま）</label><label><input type="radio" name="neImpM" '+(R.mode==='replace'?'checked ':'')+'onchange="_neImp.mode=\'replace\';_neImpRender()"> 全部入れ直す（この CSV に無いセットの中身は消す）</label></div>'
       +(R.nY?'':'<div class="spi-warn">ADcheck にセット商品コードがまだありません。先に「基礎情報インポート」で RMS の CSV を入れてください。</div>')
       +(R.ex.length?'<div class="sp-mmsg" style="color:#64748b">例：'+R.ex.map(function(e){ return '<span class="sp-y">'+_spEsc(e.y)+'</span> → '+e.l.map(function(x){ return _spEsc(x[0])+'×'+x[1]; }).join(' ＋ '); }).join('<br>例：')+'</div>':'')
       +'<div id="neImpMsg" class="sp-mmsg">'+(R.done||'')+'</div>'
@@ -3601,16 +3605,22 @@ function _neImpRead(txt,fname){
     cs.forEach(function(c,i){ c=String(c).trim(); if(!c) return; var q=+String(qs[i]||'1').trim(); l.push([c,q>0?q:1]); });
     if(l.length){ map[sc.toLowerCase()]=l; nSet++; } }
   if(!nSet) return {err:'セット商品の行が見つかりませんでした。'};
-  var nY=0, nHit=0, prods={}, ex=[];
+  var nY=0, nHit=0, prods={}, ex=[], nNew=0, nChg=0, nSame=0, nKeep=0;
   Object.keys(productCache).forEach(function(c){ var pc=productCache[c]; if(c==='__global__'||!pc||!pc.skuVar||!Array.isArray(pc.skuVar.y)) return;
-    pc.skuVar.y.forEach(function(y){ if(!y) return; nY++; var l=map[String(y).toLowerCase()]; if(l){ nHit++; prods[c]=1; if(ex.length<3&&l.length>1) ex.push({y:y,l:l}); } }); });
-  return {file:fname||'',map:map,nSet:nSet,nY:nY,nHit:nHit,nProd:Object.keys(prods).length,ex:ex};
+    var one=function(l){ return JSON.stringify(l||null); }, oldNe=pc.skuVar.ne||[];
+    pc.skuVar.y.forEach(function(y,i){ if(!y) return; nY++; var l=map[String(y).toLowerCase()], o=oldNe[i]||null;
+      if(l){ nHit++; prods[c]=1; if(ex.length<3&&l.length>1) ex.push({y:y,l:l}); if(!o) nNew++; else if(one(o)!==one(l)) nChg++; else nSame++; }
+      else if(o){ nKeep++; } }); });
+  /* ★v1.1665★ CSV が一部だけ（NE で検索して絞ったなど）か見る：セット商品コードの頭（最初の「-」まで）が1種類しかない */
+  var heads={}; Object.keys(map).forEach(function(k){ heads[k.split('-')[0]]=1; }); var hk=Object.keys(heads);
+  return {file:fname||'',map:map,nSet:nSet,nY:nY,nHit:nHit,nProd:Object.keys(prods).length,ex:ex,nNew:nNew,nChg:nChg,nSame:nSame,nKeep:nKeep,narrow:hk.length<=2?hk:null,mode:'merge'};
 }
 function _neImpApply(){ var R=_neImp; if(!R||!R.map) return; var n=0;
   Object.keys(productCache).forEach(function(c){ var pc=productCache[c]; if(c==='__global__'||!pc||!pc.skuVar||!Array.isArray(pc.skuVar.y)) return;
-    var ne=pc.skuVar.y.map(function(y){ var l=y?R.map[String(y).toLowerCase()]:null; return l?l.map(function(x){ return [x[0],x[1]]; }):null; });
+    var old=pc.skuVar.ne||[], rep=(R.mode==='replace');   /* ★v1.1665★ ふだんは「足して直す」：CSV に無いセットは前の中身を残す（前は全部入れ直していたので、一部だけの CSV を入れると、ほかの中身が消えていた） */
+    var ne=pc.skuVar.y.map(function(y,i){ var l=y?R.map[String(y).toLowerCase()]:null; return l?l.map(function(x){ return [x[0],x[1]]; }):(rep?null:(old[i]||null)); });
     if(ne.some(function(x){ return x; })) pc.skuVar.ne=ne; else delete pc.skuVar.ne; n++; });
-  var G=productCache.__global__||(productCache.__global__={}); G.neSetAt={at:new Date().toISOString(),file:R.file,n:R.nSet};
+  var G=productCache.__global__||(productCache.__global__={}); G.neSetAt={at:new Date().toISOString(),file:R.file,n:R.nSet,mode:R.mode||'merge'};
   R.done='<b style="color:#0e7490">✓ 反映しました（'+R.nHit.toLocaleString()+'個のセット商品コードに中身が入りました）。</b>'; renderSkuPrice();
   _spPushFlow(document.getElementById('neImp'),'NEセット商品データインポート',R.nHit.toLocaleString()+'個のセット商品コードに、中身（商品コード × 数量）を入れました'); }   /* ★v1.1663★ */
 /* SKU の結びつけ（中身）：NE のセットにあればその中身、無ければセット商品コード自身 × 1 */
@@ -3636,13 +3646,14 @@ function _spCostTds(k){ var N=_spNeList(k), L=N.list, h='', D=_zk.data;
   var rate=(k.p>0&&!S.miss)?S.sum/k.p*100:null, rc=rate==null?'':(rate>=50?'#dc2626':(rate>=35?'#ea580c':'#15803d'));
   return h+'<td class="sc-c sp-tot" title="'+_spEsc(t)+'"><b>'+_spYen(S.sum)+'</b>'+(S.miss?'<div class="sp-slmiss">'+S.miss+'つ不明</div>':'')+(S.rv?'<div><span class="sc-rv">要確認</span></div>':'')+'</td><td class="sc-c" style="color:'+rc+';font-weight:700">'+(rate==null?'—':rate.toFixed(1)+'%')+'</td>'; }
 /* 在庫金額計算くんの状態（個別-価格入力の上に出す） */
+function _spNeCount(){ var n=0; Object.keys(productCache).forEach(function(c){ var V=productCache[c]&&productCache[c].skuVar; ((V&&V.ne)||[]).forEach(function(x){ if(x&&x.length) n++; }); }); return n; }   /* ★v1.1665★ */
 function _spZkBar(){ var D=_zk.data, G=(productCache.__global__||{}).neSetAt, s;
   if(_zk.loading) s='<span class="sc-st ld">在庫金額計算くんを読んでいます…</span>';
   else if(D) s='<span class="sc-st ok">● 在庫金額計算くん：'+(D.stale?'<b style="color:#b45309">古いかもしれない</b> ':'')+_scWhen(D.fetchedAt)+' に読んだ（'+(D.items||[]).length+'商品）</span><button class="sc-b" onclick="_zkLoad(true)">↻ 更新</button><button class="sc-b" onclick="_zkSignOut()">キーを消す</button>';
   else if(_zk.needKey) s='<span class="sc-st ng">在庫金額計算くんのキーが入っていません（原価が出ません）</span><button class="sc-b on" onclick="_zkKeyOpen()">🔑 キーを入れる</button>';
   else if(_zk.err) s='<span class="sc-st ng" title="'+_spEsc(_zk.err)+'">在庫金額計算くんにつながりません：'+_spEsc(_zk.err.slice(0,60))+'</span><button class="sc-b" onclick="_zkLoad(true)">もう一度</button><button class="sc-b" onclick="_zkKeyOpen()">🔑 キー</button>';
   else s='<span class="sc-st">在庫金額計算くん：まだ読んでいません</span><button class="sc-b" onclick="_zkLoad(false)">読む</button>';
-  return '<div class="sc-zk" id="spZk">'+s+'<span style="flex:1"></span><span class="sc-st" style="font-size:11px">'+(G?'NEセット商品データ：'+_neWhen(G.at)+' に入れた（'+G.n+'セット）':'NEセット商品データ：まだ入れていません')+'</span></div>'; }
+  return '<div class="sc-zk" id="spZk">'+s+'<span style="flex:1"></span><span class="sc-st" style="font-size:11px">'+(G?'NEセット商品データ：中身が入っているセット <b>'+_spNeCount().toLocaleString()+'</b>（最後に入れたのは '+_neWhen(G.at)+'・'+G.n+'セットの CSV）':'NEセット商品データ：まだ入れていません')+'</span></div>'; }
 function _zkAfter(){ var pp=document.getElementById('tab-sku-price'); if(pp&&pp.classList.contains('active')){ var b=pp.querySelector('.sp-box'), sy=b?b.scrollTop:0, n=_spShown; renderSkuPrice(); while(_spShown<n&&_spShown<_spList2.length) _spMore(); var b2=pp.querySelector('.sp-box'); if(b2) b2.scrollTop=sy; }
   var pc=document.getElementById('tab-sku-cost'); if(pc&&pc.classList.contains('active')) _scRender(); }
 /* ★v1.1663★ インポートの「反映する」のあと、保存の流れを見せる：
