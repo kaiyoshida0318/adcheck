@@ -868,6 +868,7 @@ nav.tab-sub-row.tab-sub-row-3 { gap: 1px; }
 .tab-btn.active { color: var(--red); border-bottom-color: var(--red); font-weight: 700; }
 /* sub-tab rows (2nd and 3rd row) — 不透明白で塗り、隙間ができないよう疑似要素でも上下を白に */
 .tab-sub-row { background: #ffffff; border-bottom: 1px solid var(--border); padding: 0 8px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; position: sticky; z-index: 198; min-height: 34px; box-sizing: border-box; }
+.tab-row-br{flex-basis:100%;width:100%;height:0;margin:0;padding:0}   /* ★v1.1694★ ナビの中で改行する */
 .tab-sub-row-2 { top: var(--z-tab2-top, calc(52px + 46px)); background: #ffffff; z-index: 198; }
 .tab-sub-row-3 { top: var(--z-tab3-top, calc(52px + 46px + 46px)); background: #ffffff; z-index: 198; }
 .tab-sub-row-3::after { border-top: none !important; }
@@ -1212,7 +1213,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1693</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1695</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1268,7 +1269,8 @@ _adcMark('script');
   <button class="tab-btn" id="tab-btn-profit" onclick="switchTab('profit')">利益-売上データ</button><!-- ★v1.1693★ 商品-売上データに予想利益を足した表 -->
   <button class="tab-btn" id="tab-btn-sku-price" onclick="switchTab('sku-price')">個別-価格入力</button>
   <button class="tab-btn" id="tab-btn-sku-gp" onclick="switchTab('sku-gp')">個別-粗利益確認</button><!-- ★v1.1684★ -->
-  <span class="tab-row-label" style="color:#16a34a;padding-left:16px">【リニューアル】</span>
+  <span class="tab-row-br" aria-hidden="true"></span><!-- ★v1.1694★ 【個別】だけで1行（右は空ける）。【リニューアル】からは次の行 -->
+  <span class="tab-row-label" style="color:#16a34a">【リニューアル】</span>
   <button class="tab-btn" id="tab-btn-renewal-todoseo" onclick="switchTab('renewal-todoseo')">実施前-SEO＆広告<span style="font-size:9px;color:var(--text3);font-weight:400;margin-left:3px" id="cnt-renewal-todoseo"></span></button>
   <button class="tab-btn" id="tab-btn-renewal-todo" onclick="switchTab('renewal-todo')">実施前-KW＆20<span style="font-size:9px;color:var(--text3);font-weight:400;margin-left:3px" id="cnt-renewal-todo"></span></button>
   <button class="tab-btn" id="tab-btn-renewal-done" onclick="switchTab('renewal-done')">実施済-全体<span style="font-size:9px;color:var(--text3);font-weight:400;margin-left:3px" id="cnt-renewal-done"></span></button>
@@ -21251,8 +21253,8 @@ function getSorted(ym) {
       const totOf = p => _aggFor(p.id, ym).totSales;
       return dir * (totOf(a) - totOf(b));
     }
-    if (_sortKey === 'profit' || _sortKey === 'profitrate') {   /* ★v1.1693★ 予想利益・予想利益率（出せない商品はいつも下） */
-      const pv = p => { const r = _pfFor(p.id, ym, _aggFor(p.id, ym)); return r ? (_sortKey === 'profit' ? r.profit : r.rate) : null; };
+    if (_sortKey === 'profit' || _sortKey === 'profitrate' || _sortKey === 'netprofit') {   /* ★v1.1693★ 予想粗利益・予想粗利益率 ★v1.1695★ 予想純利益（出せない商品はいつも下） */
+      const pv = p => { const ag = _aggFor(p.id, ym), r = _pfFor(p.id, ym, ag); if (!r) return null; if (_sortKey === 'netprofit') return (ag.totSales > 0 ? r.profit : 0) - _pfAdCost(p, ym); return _sortKey === 'profit' ? r.profit : r.rate; };
       const va = pv(a), vb = pv(b); if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1; return dir * (va - vb);
     }
     if (_sortKey === 'seosales') {
@@ -21305,16 +21307,20 @@ function _pfFor(code, ym, ag){ var key=code+'|'+ym; if(Object.prototype.hasOwnPr
     else r={none:true,reason:!R.length?'価格がまだありません（個別-価格入力）':(R.some(function(o){ return o.auto==null; })?'原価がまだです（個別-価格入力）':'送料がまだです（個別-粗利益確認）')};
   }catch(e){ r=null; }
   _pfCache[key]=(r&&!r.none)?r:null; if(r&&r.none) _pfCache[key+'|why']=r.reason; return _pfCache[key]; }
-function _pfCells(code, ym, ag){ var r=_pfFor(code,ym,ag), why=_pfCache[code+'|'+ym+'|why']||'原価・送料がまだです';
-  var bg='background:#fdf4e7;';
-  if(!r) return '<div class="cell r mono pf-col" style="'+bg+'" title="'+_spEsc('予想利益を出せません：'+why)+'"><span style="color:var(--text3)">—</span></div><div class="cell r mono pf-col" style="'+bg+'border-right:2px solid #f0d9b5"><span style="color:var(--text3)">—</span></div>';
-  var t='予想利益 ＝ 総売上 × 予想利益率\n予想利益率 '+r.rate.toFixed(1)+'%：平均単価 '+(r.avg!=null?_gpYen(r.avg):'—')+' に一番近い販売価格 '+_gpYen(r.price)+' の利益率（個別-粗利益確認）'+(r.n<r.nAll?'\n利益率が出ている価格 '+r.n+'／'+r.nAll:'');
-  var col=r.profit<0?'#dc2626':'#0f172a', rc=_gpRateCol(r.rate);
-  return '<div class="cell r mono pf-col" style="'+bg+'" title="'+_spEsc(t)+'"><span style="color:'+col+';font-weight:700">'+(ag.totSales>0?_gpYen(r.profit):'<span style="color:var(--text3)">—</span>')+'</span></div>'
-    +'<div class="cell r mono pf-col" style="'+bg+'border-right:2px solid #f0d9b5" title="'+_spEsc(t)+'"><span style="color:'+rc+';font-weight:700">'+r.rate.toFixed(1)+'%</span></div>'; }
+/* ★v1.1695★ 広告費＝全広告実績＋CA実績（売上ROAS の分母と同じ） */
+function _pfAdCost(p, ym){ var ca=(typeof _caForRow==='function')?_caForRow(p.id,ym):null; return (p.spend||0)+((ca&&ca.spend>0)?ca.spend:0); }
+function _pfCells(p, ym, ag){ var code=p.id, r=_pfFor(code,ym,ag), why=_pfCache[code+'|'+ym+'|why']||'原価・送料がまだです', bg='background:#fdf4e7;', bgN='background:#fbeee0;';
+  var dash='<span style="color:var(--text3)">—</span>';
+  if(!r) return '<div class="cell r mono pf-col" style="'+bg+'" title="'+_spEsc('予想粗利益を出せません：'+why)+'">'+dash+'</div><div class="cell r mono pf-col" style="'+bg+'">'+dash+'</div><div class="cell r mono pf-col" style="'+bgN+'border-right:2px solid #f0d9b5" title="'+_spEsc('予想純利益を出せません：'+why)+'">'+dash+'</div>';
+  var t='予想粗利益 ＝ 総売上 × 予想粗利益率\n予想粗利益率 '+r.rate.toFixed(1)+'%：平均単価 '+(r.avg!=null?_gpYen(r.avg):'—')+' に一番近い販売価格 '+_gpYen(r.price)+' の利益率（個別-粗利益確認）'+(r.n<r.nAll?'\n利益率が出ている価格 '+r.n+'／'+r.nAll:'');
+  var tot=ag.totSales||0, gpv=tot>0?r.profit:0, ad=_pfAdCost(p,ym), net=gpv-ad, nr=tot>0?net/tot*100:null;
+  var tn='予想純利益 ＝ 予想粗利益 '+_gpYen(gpv)+' − 広告費 '+_gpYen(ad)+'（全広告実績＋CA実績）'+(nr!=null?'\n総売上に対して '+nr.toFixed(1)+'%':'');
+  return '<div class="cell r mono pf-col" style="'+bg+'" title="'+_spEsc(t)+'"><span style="color:'+(r.profit<0?'#dc2626':'#0f172a')+';font-weight:700">'+(tot>0?_gpYen(r.profit):dash)+'</span></div>'
+    +'<div class="cell r mono pf-col" style="'+bg+'" title="'+_spEsc(t)+'"><span style="color:'+_gpRateCol(r.rate)+';font-weight:700">'+r.rate.toFixed(1)+'%</span></div>'
+    +'<div class="cell r mono pf-col" style="'+bgN+'border-right:2px solid #f0d9b5" title="'+_spEsc(tn)+'">'+((tot>0||ad>0)?'<span style="color:'+(net<0?'#dc2626':'#15803d')+';font-weight:800">'+_gpYen(net)+'</span>'+(nr!=null?'<span style="position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:9px;color:'+(nr<0?'#dc2626':'#15803d')+';font-weight:700;line-height:1">'+nr.toFixed(1)+'%</span>':''):dash)+'</div>'; }
 function _pfHeaderSync(){ var h=document.querySelector('#tab-products .col-header'); if(!h) return; var on=_pfOn();
   h.querySelectorAll('.pf-col').forEach(function(x){ x.remove(); }); h.classList.toggle('profit',on);
-  if(on){ var t=document.getElementById('ch-totsales'); if(t){ t.insertAdjacentHTML('afterend','<div class="ch r pf-col'+(_sortKey==='profit'?' sort-'+_sortDir:'')+'" id="ch-profit" onclick="sortBy(\'profit\')" style="cursor:pointer;background:#fdf4e7" title="総売上 × 予想利益率（個別-粗利益確認の利益率）">予想利益</div><div class="ch r pf-col'+(_sortKey==='profitrate'?' sort-'+_sortDir:'')+'" id="ch-profitrate" onclick="sortBy(\'profitrate\')" style="cursor:pointer;background:#fdf4e7;border-right:2px solid #f0d9b5" title="平均単価に一番近い販売価格の利益率（個別-粗利益確認）">予想利益率</div>'); } }
+  if(on){ var t=document.getElementById('ch-totsales'); if(t){ t.insertAdjacentHTML('afterend','<div class="ch r pf-col'+(_sortKey==='profit'?' sort-'+_sortDir:'')+'" id="ch-profit" onclick="sortBy(\'profit\')" style="cursor:pointer;background:#fdf4e7" title="総売上 × 予想粗利益率（個別-粗利益確認の利益率）">予想粗利益</div><div class="ch r pf-col'+(_sortKey==='profitrate'?' sort-'+_sortDir:'')+'" id="ch-profitrate" onclick="sortBy(\'profitrate\')" style="cursor:pointer;background:#fdf4e7" title="平均単価に一番近い販売価格の利益率（個別-粗利益確認）">予想粗利益率</div><div class="ch r pf-col'+(_sortKey==='netprofit'?' sort-'+_sortDir:'')+'" id="ch-netprofit" onclick="sortBy(\'netprofit\')" style="cursor:pointer;background:#fbeee0;border-right:2px solid #f0d9b5" title="予想粗利益 − 広告費（全広告実績＋CA実績）。下の％は総売上に対して">予想純利益</div>');   /* ★v1.1695★ 粗利益・純利益 */ } }
   if(on&&!_zk.data&&!_zk.loading&&!_zk.needKey&&!_zk.err&&typeof createZaikoCost==='function'){ try{ _zkLoad(false); }catch(e){} } }
 
 let _markeSortKey='sroas', _markeSortDir='desc';
@@ -21634,7 +21640,7 @@ function renderRow(p, maxSpend, ym, totalSpend, avgRoas) {
           const totS = _ag.totSales;
           return totS > 0 ? fmtY(totS) : '<span style="color:var(--text3)">—</span>';
         })()}
-      </div>${_pfOn()?_pfCells(p.id, ym, _ag):''}
+      </div>${_pfOn()?_pfCells(p, ym, _ag):''}
       <div class="cell r mono" style="background:#eef4fb">
         ${(() => {
           const _caSp = (_caData && _caData.spend>0) ? _caData.spend : 0;
@@ -22052,13 +22058,16 @@ function _applyColWidths(){
     const ns=w('num')+'px '+w('dates')+'px '+w('img')+'px '+name+' '+dataCols+' 0px';
     const ws=w('num')+'px '+w('dates')+'px '+w('img')+'px '+name+' '+dataCols+' '+w('status')+'px '+w('ss')+'px 0px';
     css+='.col-header{grid-template-columns:'+ns+' !important}.item-basic{grid-template-columns:'+ns+' !important}.col-header.with-status{grid-template-columns:'+ws+' !important}.item-basic.with-status{grid-template-columns:'+ws+' !important}';
-    /* ★v1.1693★ 利益-売上データ：総売上の右に 予想利益・予想利益率 の2列。後ろの列のそろえ方も2つずらす */
-    const pfs=w('num')+'px '+w('dates')+'px '+w('img')+'px '+name+' '+w('tot')+'px 96px 76px '+['sroas','seo','adsales','spend','roas','kwspend','kwroas','sp20','roas20','gross','caroas'].map(k=>w(k)+'px').join(' ')+' '+w('status')+'px '+w('ss')+'px 0px';
-    css+='.col-header.with-status.profit{grid-template-columns:'+pfs+' !important}.item-basic.with-status.profit{grid-template-columns:'+pfs+' !important}';
-    COLW_DEFS.forEach(function(d,i){ const n=(i>=5)?i+3:i+1; const a=_colwAlignFor(COLW_KEY,COLW_DEFS,d.k); const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
-      css+='.col-header.with-status.profit>div:nth-child('+n+'){text-align:'+a+' !important}';
-      if(d.row){ css+='.item-basic.with-status.profit>div:nth-child('+n+'){justify-content:'+fp+' !important}'; } else { css+='.item-basic.with-status.profit>div:nth-child('+n+'){align-items:'+fp+' !important;text-align:'+a+' !important}'; } });
-    css+='.col-header.with-status.profit>div:nth-child(6),.col-header.with-status.profit>div:nth-child(7){text-align:right !important}.item-basic.with-status.profit>div:nth-child(6),.item-basic.with-status.profit>div:nth-child(7){align-items:flex-end !important;text-align:right !important}';
+    /* ★v1.1693★ 利益-売上データ：総売上の右に 予想粗利益・予想粗利益率・予想純利益（★v1.1695★）の3列。
+       ★v1.1695★ 全広告ROAS・KW ROAS・20円 ROAS は出さない（実績だけ残す）。並び（DOM の順）に合わせて、幅とそろえ方を決める */
+    { const L=[]; COLW_DEFS.forEach(function(d){ L.push({k:d.k,d:d}); if(d.k==='tot'){ L.push({k:'pf1',w:96,a:'right'}); L.push({k:'pf2',w:84,a:'right'}); L.push({k:'pf3',w:104,a:'right'}); } }); L.push({k:'end',w:0});
+      const HIDE={roas:1,kwroas:1,roas20:1};
+      const tpl=L.filter(x=>!HIDE[x.k]).map(x=>x.k==='name'?name:((x.w!=null?x.w:w(x.k))+'px')).join(' ');
+      css+='.col-header.with-status.profit{grid-template-columns:'+tpl+' !important}.item-basic.with-status.profit{grid-template-columns:'+tpl+' !important}';
+      L.forEach(function(x,i){ const n=i+1; if(HIDE[x.k]){ css+='.col-header.with-status.profit>div:nth-child('+n+'),.item-basic.with-status.profit>div:nth-child('+n+'){display:none !important}'; return; }
+        if(x.k==='end') return; const a=x.d?_colwAlignFor(COLW_KEY,COLW_DEFS,x.k):x.a; const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
+        css+='.col-header.with-status.profit>div:nth-child('+n+'){text-align:'+a+' !important}';
+        if(x.d&&x.d.row){ css+='.item-basic.with-status.profit>div:nth-child('+n+'){justify-content:'+fp+' !important}'; } else { css+='.item-basic.with-status.profit>div:nth-child('+n+'){align-items:'+fp+' !important;text-align:'+a+' !important}'; } }); }
     COLW_DEFS.forEach(function(d,i){
       const n=i+1; const a=_colwAlignFor(COLW_KEY,COLW_DEFS,d.k);
       const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
