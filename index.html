@@ -1075,6 +1075,7 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .gp-tbl{table-layout:fixed;width:1350px!important}.gp-tbl td{padding:4px 6px}.gp-tbl .gp-hd td{border-top:2px solid #a5f3fc}.gp-pc{text-align:left!important;vertical-align:top!important}.gp-pship{display:flex;align-items:center;gap:3px;margin-top:5px;font-size:10.5px;color:#64748b}.gp-pship input{width:64px}
 .gp-in{width:100%;box-sizing:border-box;font-size:12px;padding:2px 5px;border:1px solid #cbd5e1;border-radius:4px;text-align:right;font-family:'DM Mono',monospace;background:#fff;color:#0f172a}.gp-in:focus{outline:2px solid #0891b2;outline-offset:0;border-color:#0891b2}.gp-in::placeholder{color:#94a3b8;font-family:'DM Mono',monospace}
 .gp-in.gp-need{background:#fff7ed;border-color:#fdba74}.gp-in.gp-need::placeholder{color:#c2410c;font-family:'Noto Sans JP',sans-serif;font-size:10.5px}.gp-in.gp-man{color:#7c3aed;border-color:#c4b5fd;background:#faf5ff}.gp-in.gp-bad{border-color:#dc2626;background:#fef2f2}.gp-in.gp-q{width:56px}
+.gp-cost{text-align:right!important;white-space:nowrap}.gp-cv{font-family:'DM Mono',monospace;font-weight:700;color:#0f172a}.gp-avg{font-size:9.5px;font-weight:700;color:#475569;background:#e2e8f0;border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:1px}.gp-cmiss{font-size:11px;font-weight:700;color:#c2410c}   /* ★v1.1689★ */
 .gp-n{font-size:13px;font-weight:800;color:#0e7490;margin-bottom:2px}.gp-set{text-align:left!important;vertical-align:top!important;padding-top:6px!important;padding-bottom:6px!important}.gp-it{display:flex;align-items:baseline;gap:10px;font-size:13px;line-height:1.55;color:#0f172a;white-space:nowrap;overflow:hidden}.gp-itl{font-weight:600;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;max-width:100%}.gp-ity{font-family:'DM Mono',monospace;font-size:11.5px;color:#64748b;overflow:hidden;text-overflow:ellipsis;flex:0 20 auto;min-width:0}.gp-more{font-size:11.5px;color:#64748b;margin-top:1px}.gp-lb{font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gp-sub2{font-size:9.5px;color:#94a3b8}
 .gp-v{font-family:'DM Mono',monospace;text-align:right!important;white-space:nowrap}.gp-pr{font-weight:700}.gp-miss{font-family:'Noto Sans JP',sans-serif;font-size:10.5px;color:#c2410c;font-weight:600}
 .sp-ya{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#f1f5f9;color:#64748b;font-size:9.5px;line-height:15px;vertical-align:1px}   /* ★v1.1669★ */
@@ -1209,7 +1210,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1688</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1689</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3880,7 +3881,7 @@ function _gpRows(c){ var K=_spSkuRows(c), by={}, out=[];
     o.auto=cs.length?cs.reduce(function(a,b){ return a+b; },0)/cs.length:null; o.cmin=cs.length?Math.min.apply(null,cs):null; o.cmax=cs.length?Math.max.apply(null,cs):null; o.nDone=cs.length; out.push(o); });
   return out; }
 /* 1行の計算。足りないもの（原価・送料）があれば profit は null */
-function _gpCalc(c,o,C){ var g=_gpGet(c), r=(g.r||{})[o.p]||{}, cost=(r.cost!=null&&r.cost!=='')?+r.cost:o.auto, ship=(r.ship!=null&&r.ship!=='')?+r.ship:((g.ship!=null&&g.ship!=='')?+g.ship:null), qty=(r.qty!=null&&r.qty!=='')?+r.qty:null;
+function _gpCalc(c,o,C){ var g=_gpGet(c), r=(g.r||{})[o.p]||{}, cost=o.auto,   /* ★v1.1689★ 原価はここでは変えない（個別-価格入力の原価だけを使う） */ ship=(r.ship!=null&&r.ship!=='')?+r.ship:((g.ship!=null&&g.ship!=='')?+g.ship:null), qty=(r.qty!=null&&r.qty!=='')?+r.qty:null;
   var fees=o.p*(C.fee+C.pay+C.pt)/100, pr=(cost!=null&&ship!=null)?o.p-cost-ship-fees-C.boss:null;
   return { cost:cost, costMan:(r.cost!=null&&r.cost!==''), ship:ship, shipOwn:(r.ship!=null&&r.ship!==''), qty:qty, fees:fees, pr:pr, rate:pr!=null&&o.p>0?pr/o.p*100:null, tot:(pr!=null&&qty!=null)?pr*qty:null }; }
 function _gpYen(v){ return (v<0?'−':'')+'¥'+Math.abs(Math.round(v)).toLocaleString(); }
@@ -3904,14 +3905,14 @@ function renderSkuGp(){
   var pIn=function(k,v,w,tip,unit){ return '<label class="gp-cf" title="'+tip+'"><span>'+_spEsc(k[1])+'</span><input class="gp-cfi" style="width:'+w+'px" inputmode="decimal" value="'+_spEsc(v)+'" onchange="_gpSetConf(\''+k[0]+'\',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()">'+unit+'</label>'; };
   var h='<div class="sp-wrap gp-wrap"><div class="sp-bar gp-bar">'
     +'<span class="mi-srch"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.8"></circle><path d="M10.4 10.4L14.5 14.5"></path></svg><input type="text" id="gpSearch" placeholder="番号・商品名" value="'+_spEsc(_gpQ)+'" oninput="_gpQ=this.value;_gpRenderKeep()" style="padding:5px 8px 5px 28px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;background:var(--surface);color:var(--text);width:180px;outline:none"></span>'
-    +'<span class="sp-lbl">絞り込み</span><span class="sp-grp">'+btn(_gpF==='all','全部 '+nAll,"_gpF='all';renderSkuGp()")+btn(_gpF==='ship','送料まだ '+nShip,"_gpF='ship';renderSkuGp()",'送料が入っていない価格がある商品')+btn(_gpF==='cost','原価まだ '+nNoCost,"_gpF='cost';renderSkuGp()",'原価が出ていない価格がある商品（個別-価格入力で入れるか、ここで手で入れる）')+btn(_gpF==='loss','赤字 '+nLoss,"_gpF='loss';renderSkuGp()",'利益がマイナスの価格がある商品')+'</span>'
+    +'<span class="sp-lbl">絞り込み</span><span class="sp-grp">'+btn(_gpF==='all','全部 '+nAll,"_gpF='all';renderSkuGp()")+btn(_gpF==='ship','送料まだ '+nShip,"_gpF='ship';renderSkuGp()",'送料が入っていない価格がある商品')+btn(_gpF==='cost','原価まだ '+nNoCost,"_gpF='cost';renderSkuGp()",'原価が出ていない価格がある商品（原価は個別-価格入力で入れる）')+btn(_gpF==='loss','赤字 '+nLoss,"_gpF='loss';renderSkuGp()",'利益がマイナスの価格がある商品')+'</span>'
     +'<span class="sp-lbl">並び</span><span class="sp-grp">'+btn(_gpSort==='sales','売上順',"_gpSort='sales';renderSkuGp()")+btn(_gpSort==='num','商品番号順',"_gpSort='num';renderSkuGp()")+btn(_gpSort==='rate','利益率の低い順',"_gpSort='rate';renderSkuGp()",'その商品のいちばん低い利益率で並べる')+'</span>'
     +'</div><div class="sp-bar gp-bar gp-conf"><b class="gp-cfh">計算の条件（全商品に共通）</b>'
     +'<label class="gp-cf" title="プランを変えると、楽天手数料を自動で入れます（そのあと手で直すこともできます）"><span>プラン</span><select onchange="_gpSetConf(\'plan\',this.value)">'+Object.keys(_GP_PLANS).map(function(k){ return '<option value="'+k+'"'+(C.plan===k?' selected':'')+'>'+_GP_PLANS[k].lb+'（'+_GP_PLANS[k].fee+'%）</option>'; }).join('')+'</select></label>'
     +pIn(['fee','楽天手数料'],C.fee,42,'販売価格に対する%','%')+pIn(['pay','楽天ペイ利用料'],C.pay,42,'販売価格に対する%','%')+pIn(['pt','ポイント原資'],C.pt,42,'販売価格に対する%','%')+pIn(['boss','NE'],C.boss,48,'NE（ネクストエンジン）の費用：1つ売るごとに引く金額（円）','円')
     +'<span class="gp-fx">利益 ＝ 販売価格 − 原価 − 送料 − 販売価格×（手数料＋楽天ペイ＋ポイント）% − NE</span></div>'
-    +'<div class="sp-note">価格は、個別-価格入力のセットを同じ価格ごとに1行にまとめています。原価＝その価格のセットのうち、原価が出ているセットの平均（ちがう原価のセットがあるときは「平均」と幅を出します）。原価の欄に数字を入れると、そちらを使います。送料は行ごとに入れます。空の行は、左の「この商品の送料」を使います。Enter で下の行へ。</div>'
-    +'<div class="sp-box gp-box" id="gpBox"><table class="sp-tbl gp-tbl"><thead><tr><th style="width:36px"></th><th style="text-align:left;width:190px">商品番号・商品名<div class="sp-sub">この商品の送料</div></th><th style="width:70px">販売価格</th><th style="text-align:left;width:420px">セット<div class="sp-sub">バリエーション名・セット商品コード</div></th><th style="width:96px">原価<div class="sp-sub">空＝自動</div></th><th style="width:80px">送料</th><th style="width:74px" title="販売価格×（楽天手数料＋楽天ペイ利用料＋ポイント原資）%">手数料など<div class="sp-sub">'+(Math.round((C.fee+C.pay+C.pt)*100)/100)+'%</div></th><th style="width:48px" title="NE（ネクストエンジン）の費用">NE</th><th style="width:80px">利益</th><th style="width:62px">利益率</th><th style="width:68px">販売個数</th><th style="width:86px">利益合計</th></tr></thead><tbody>';
+    +'<div class="sp-note">価格は、個別-価格入力のセットを同じ価格ごとに1行にまとめています。原価＝その価格のセットのうち、原価が出ているセットの平均（ちがう原価のセットがあるときは「平均」と幅を出します）。原価は個別-価格入力で入れます（ここでは変えません）。送料は行ごとに入れます。空の行は、左の「この商品の送料」を使います。Enter で下の行へ。</div>'
+    +'<div class="sp-box gp-box" id="gpBox"><table class="sp-tbl gp-tbl"><thead><tr><th style="width:36px"></th><th style="text-align:left;width:190px">商品番号・商品名<div class="sp-sub">この商品の送料</div></th><th style="width:70px">販売価格</th><th style="text-align:left;width:420px">セット<div class="sp-sub">バリエーション名・セット商品コード</div></th><th style="width:96px">原価<div class="sp-sub">個別-価格入力から</div></th><th style="width:80px">送料</th><th style="width:74px" title="販売価格×（楽天手数料＋楽天ペイ利用料＋ポイント原資）%">手数料など<div class="sp-sub">'+(Math.round((C.fee+C.pay+C.pt)*100)/100)+'%</div></th><th style="width:48px" title="NE（ネクストエンジン）の費用">NE</th><th style="width:80px">利益</th><th style="width:62px">利益率</th><th style="width:68px">販売個数</th><th style="width:86px">利益合計</th></tr></thead><tbody>';
   if(!codes.length) h+='<tr><td colspan="12" style="padding:40px;text-align:center;color:var(--text3)">該当する商品がありません</td></tr>';
   codes.forEach(function(c){ var pc=productCache[c]||{}, R=data[c].R, g=_gpGet(c), img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', a=st.m[c]||{}, n=Math.max(1,R.length);
     var head='<td rowspan="'+n+'" style="vertical-align:top">'+(img?'<img loading="lazy" src="'+_spEsc(img)+'" class="sp-img">':'')+'</td>'
@@ -3927,12 +3928,12 @@ function renderSkuGp(){
 }
 /* 1行ぶんのセル（販売価格〜利益合計）。入力のたびにこの行だけ描き直す */
 function _gpRowTds(c,o,C){ var k=o.k||_gpCalc(c,o,C), g=_gpGet(c), r=(g.r||{})[o.p]||{}, ce=_spEsc(c);
-  var autoTxt=o.auto!=null?(_gpYen(o.auto)+(o.cmin!==o.cmax?' 平均':'')):'', costTip=o.auto!=null?('自動：原価が出ているセット '+o.nDone+'／'+o.n+' の平均 '+_gpYen(o.auto)+(o.cmin!==o.cmax?'（'+_gpYen(o.cmin)+'〜'+_gpYen(o.cmax)+'）':'')):'原価が出ているセットがありません（個別-価格入力で入れるか、ここに手で入れる）';
+  var autoTxt=o.auto!=null?(_gpYen(o.auto)+(o.cmin!==o.cmax?' 平均':'')):'', costTip=o.auto!=null?('自動：原価が出ているセット '+o.nDone+'／'+o.n+' の平均 '+_gpYen(o.auto)+(o.cmin!==o.cmax?'（'+_gpYen(o.cmin)+'〜'+_gpYen(o.cmax)+'）':'')):'原価が出ているセットがありません（個別-価格入力で入れる）';
   var inp=function(f,val,ph,cls){ return '<input class="gp-in '+(cls||'')+'" data-c="'+ce+'" data-p="'+o.p+'" data-f="'+f+'" inputmode="decimal" value="'+_spEsc(val==null?'':val)+'" placeholder="'+_spEsc(ph)+'" oninput="_gpIn(this)" onchange="_gpCh(this)" onkeydown="_gpKey(event,this)">'; };
   return '<td class="sp-pr">'+_spYen(o.p)+'</td>'
     +'<td class="gp-set" title="'+_spEsc(o.lbs.join('\n')+(o.n>o.lbs.length?'\nほか '+(o.n-o.lbs.length):''))+'"><div class="gp-n">'+o.n+'セット</div>'   /* ★v1.1688★ セットを大きく、4つまで1行ずつ */
       +(o.its||[]).slice(0,4).map(function(t){ return '<div class="gp-it">'+(t.lb?'<span class="gp-itl">'+_spEsc(t.lb)+'</span>':'')+(t.y?'<span class="gp-ity">'+_spEsc(t.y)+'</span>':'')+'</div>'; }).join('')+(o.n>4?'<div class="gp-more">ほか '+(o.n-4)+'セット（乗せると全部）</div>':'')+'</td>'
-    +'<td title="'+_spEsc(costTip)+'">'+inp('cost',r.cost,autoTxt||'原価',k.costMan?'gp-man':(o.auto==null?'gp-need':''))+(o.auto!=null&&o.nDone<o.n?'<div class="gp-sub2">'+o.nDone+'/'+o.n+'セット</div>':'')+'</td>'
+    +'<td class="gp-cost" title="'+_spEsc(costTip)+'">'+(o.auto!=null?'<span class="gp-cv">'+_gpYen(o.auto)+'</span>'+(o.cmin!==o.cmax?'<span class="gp-avg">平均</span>':''):'<span class="gp-cmiss">原価まだ</span>')+(o.auto!=null&&o.nDone<o.n?'<div class="gp-sub2">'+o.nDone+'/'+o.n+'セットで計算</div>':'')+'</td>'   /* ★v1.1689★ 原価は入力欄にしない（確定の見た目） */
     +'<td>'+inp('ship',r.ship,g.ship!=null&&g.ship!==''?'¥'+g.ship:'送料',k.ship==null?'gp-need':'')+'</td>'
     +'<td class="gp-v" title="'+_spEsc('楽天手数料 '+_gpYen(o.p*C.fee/100)+'\n楽天ペイ利用料 '+_gpYen(o.p*C.pay/100)+'\nポイント原資 '+_gpYen(o.p*C.pt/100))+'">'+_gpYen(k.fees)+'</td>'
     +'<td class="gp-v">'+_gpYen(C.boss)+'</td>'
