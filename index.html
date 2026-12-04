@@ -1032,6 +1032,8 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .spp{display:flex;flex-direction:column;gap:12px;margin:6px 0 14px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:#f8fafc}.spp-r{display:flex;gap:12px;align-items:flex-start;font-size:13px}.spp-s{font-size:11px;color:#64748b;margin-top:2px}.spp-t{margin-left:10px;font-family:'DM Mono',monospace;font-size:12px;color:#0e7490;font-weight:700}
 .spp-i{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;box-sizing:border-box}.spp-i.ok{background:#16a34a;color:#fff}.spp-i.ng{background:#dc2626;color:#fff}.spp-i.wait{border:2px solid #cbd5e1;color:#cbd5e1}.spp-i.run{border:3px solid #a5f3fc;border-top-color:#0891b2;animation:sppSpin .8s linear infinite}@keyframes sppSpin{to{transform:rotate(360deg)}}
 .spp-wait{font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:9px 12px}.spp-wait b{font-family:'DM Mono',monospace;margin-left:4px}.spp-done{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:11px 14px;margin-bottom:10px}.spp-done span{margin-left:auto;font-size:12px;font-weight:600;color:#065f46;font-family:'DM Mono',monospace}.spp-ng{font-size:13px;font-weight:800;color:#b91c1c;margin-bottom:10px}   /* ★v1.1663★ 保存の流れ */
+.spl{margin:0 0 12px}.spl-h{font-size:12px;font-weight:800;color:#334155;margin-bottom:4px}.spl-h b{color:#0e7490}.spl-h span{font-size:11px;font-weight:600;color:#64748b;margin-left:10px}.spl-box{max-height:26vh;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+.spl-r{display:flex;align-items:center;gap:8px;padding:3px 10px;font-size:11.5px;border-bottom:1px solid #f1f5f9}.spl-r:last-child{border-bottom:none}.spl-i{flex:none;width:14px;color:#16a34a;font-weight:800;text-align:center}.spl-r.eq .spl-i{color:#94a3b8}.spl-r.ng .spl-i{color:#dc2626}.spl-n{flex:none;width:170px;font-family:'DM Mono',monospace;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spl-m{flex:1;min-width:0;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spl-t{flex:none;color:#64748b;font-size:11px}.spl-r.up .spl-t{color:#0e7490;font-weight:700}   /* ★v1.1667★ 反映のログ */
 .sp-v .sp-r td{padding:2px 5px}.sp-v th{padding:5px 5px}.sp-v .sp-y{font-size:10.5px}.sp-v .sp-vn{font-size:11px}.sp-v .sp-pr{font-size:12px}.sp-v .sp-name2{font-size:11px}.sp-v .sp-num{font-size:11.5px}.sp-v .sp-img{width:30px;height:30px}
 .sp-v .sp-sl{border-left:1px solid #94a3b8!important;background:#fcfdff;font-size:10.5px;line-height:1.3;overflow:hidden}.sp-v .sp-sl0,.sp-v th.sp-sl0{border-left:2px solid #475569!important}.sp-v th.sp-slh{border-left:1px solid #94a3b8;font-size:10.5px;background:#f1f5f9}.sp-v th.sp-slh.sp-sl0{border-left:2px solid #475569}
 .sp-slk{font-family:'DM Mono',monospace;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-sl2{display:flex;align-items:baseline;gap:4px;justify-content:flex-end;white-space:nowrap}.sp-slm{color:#64748b;font-family:'DM Mono',monospace}.sp-slc{color:#0f172a;font-family:'DM Mono',monospace}.sp-sln{color:#dc2626;font-size:10px;font-weight:700}.sp-sla{font-size:9px;font-weight:700;color:#475569;background:#e2e8f0;border-radius:3px;padding:0 3px}
@@ -1163,7 +1165,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1666</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1667</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2991,8 +2993,9 @@ function _spImpApply(){ var R=_spImp; if(!R||!R.list) return; if(R.lost&&R.lost.
     _spSet(x.c,L); nI++; });
   } finally { _spHold=false; }
   R.done='<b style="color:#0e7490">✓ '+nI+'商品・'+nP+'価格を反映しました。</b>';
-  R.list.forEach(function(x){ if(x.kind==='none') return; var a=_spList(x.c).map(function(o){ return o.p; }).join(','), b=x.ps.map(function(o){ return o.p; }).join(','); x.st=(a===b)?'eq':'ch'; });
-  renderSkuPrice(); _spPushFlow(document.getElementById('spImp'),'基礎情報インポート',nI+'商品・'+nP+'価格を入れました');   /* ★v1.1663★ */ }
+  R.list.forEach(function(x){ if(x.kind==='none') return; if(x.st0==null) x.st0=x.st; var a=_spList(x.c).map(function(o){ return o.p; }).join(','), b=x.ps.map(function(o){ return o.p; }).join(','); x.st=(a===b)?'eq':'ch'; });
+  var log=R.list.filter(function(x){ return x.kind!=='none'; }).map(function(x){ var sv=x.sv&&x.sv.s?x.sv.s.length:0; return {c:x.c,note:x.ps.length+'価格'+(sv?'・'+sv+'セット':'')+(x.st0==='nw'?'・新しく入った':(x.st0==='ch'?'・価格が変わった':(x.st0==='nm'?'・種類が入った':'・同じ'))),st:(x.st0==='nw'||x.st0==='ch'||x.st0==='nm')?'up':'eq'}; });   /* ★v1.1667★ ログ */
+  renderSkuPrice(); _spPushFlow(document.getElementById('spImp'),'基礎情報インポート',nI+'商品・'+nP+'価格を入れました',log);   /* ★v1.1663★ */ }
 
 /* ★v1.1649★ 在庫金額計算くんの部品（zaiko-cost.js v1 そのまま。在庫金額計算くん renkei/ より） */
 /*!
@@ -3620,14 +3623,18 @@ function _neImpRead(txt,fname){
   var heads={}; Object.keys(map).forEach(function(k){ heads[k.split('-')[0]]=1; }); var hk=Object.keys(heads);
   return {file:fname||'',map:map,nSet:nSet,nY:nY,nHit:nHit,nProd:Object.keys(prods).length,ex:ex,nNew:nNew,nChg:nChg,nSame:nSame,nKeep:nKeep,narrow:hk.length<=2?hk:null,mode:'merge'};
 }
-function _neImpApply(){ var R=_neImp; if(!R||!R.map) return; var n=0;
+function _neImpApply(){ var R=_neImp; if(!R||!R.map) return; var n=0, log=[];
   Object.keys(productCache).forEach(function(c){ var pc=productCache[c]; if(c==='__global__'||!pc||!pc.skuVar||!Array.isArray(pc.skuVar.y)) return;
     var old=pc.skuVar.ne||[], rep=(R.mode==='replace');   /* ★v1.1665★ ふだんは「足して直す」：CSV に無いセットは前の中身を残す（前は全部入れ直していたので、一部だけの CSV を入れると、ほかの中身が消えていた） */
-    var ne=pc.skuVar.y.map(function(y,i){ var l=y?R.map[String(y).toLowerCase()]:null; return l?l.map(function(x){ return [x[0],x[1]]; }):(rep?null:(old[i]||null)); });
-    if(ne.some(function(x){ return x; })) pc.skuVar.ne=ne; else delete pc.skuVar.ne; n++; });
+    var hit=0, nw=0, ch=0, gone=0;
+    var ne=pc.skuVar.y.map(function(y,i){ var l=y?R.map[String(y).toLowerCase()]:null, o=old[i]||null;
+      if(l){ hit++; if(!o) nw++; else if(JSON.stringify(o)!==JSON.stringify(l)) ch++; } else if(rep&&o) gone++;
+      return l?l.map(function(x){ return [x[0],x[1]]; }):(rep?null:o); });
+    if(ne.some(function(x){ return x; })) pc.skuVar.ne=ne; else delete pc.skuVar.ne; n++;
+    if(hit||gone) log.push({c:c,note:(hit?hit+'セット':'')+(nw?'・新しく '+nw:'')+(ch?'・変わった '+ch:'')+(hit&&!nw&&!ch?'・同じ':'')+(gone?(hit?'・':'')+'中身を消した '+gone:''),st:(nw||ch)?'up':(gone?'ng':'eq')}); });   /* ★v1.1667★ ログ */
   var G=productCache.__global__||(productCache.__global__={}); G.neSetAt={at:new Date().toISOString(),file:R.file,n:R.nSet,mode:R.mode||'merge'};
   R.done='<b style="color:#0e7490">✓ 反映しました（'+R.nHit.toLocaleString()+'個のセット商品コードに中身が入りました）。</b>'; renderSkuPrice();
-  _spPushFlow(document.getElementById('neImp'),'NEセット商品データインポート',R.nHit.toLocaleString()+'個のセット商品コードに、中身（商品コード × 数量）を入れました'); }   /* ★v1.1663★ */
+  _spPushFlow(document.getElementById('neImp'),'NEセット商品データインポート',R.nHit.toLocaleString()+'個のセット商品コードに、中身（商品コード × 数量）を入れました',log); }   /* ★v1.1663★ */
 /* SKU の結びつけ（中身）：NE のセットにあればその中身、無ければセット商品コード自身 × 1 */
 function _spNeList(k){ if(k.ne&&k.ne.length) return {list:k.ne.map(function(x){ return {c:x[0],q:x[1]}; }),self:false}; if(k.y) return {list:[{c:k.y,q:1}],self:true}; return {list:[],self:false}; }
 /* ★v1.1664★ 結びつけ（NE）を4つの枠に分ける：枠ごとに「商品コード」と「× 数量 ＝ 原価」。5つ目からは「…」（乗せると全部）。そのあとに合計原価・原価率 */
@@ -3664,7 +3671,7 @@ function _zkAfter(){ var pp=document.getElementById('tab-sku-price'); if(pp&&pp.
 /* ★v1.1663★ インポートの「反映する」のあと、保存の流れを見せる：
    ① データを入れる → ② このパソコンに保存 → ③ GitHub に送る（経過の秒数）→ 完了（止まった画面＋かかった秒数）。
    送っている間は閉じられない（✕・外側のクリック・ボタンを止める）。失敗したら「もう一度送る」。 */
-function _spPushFlow(m, title, doneMsg){
+function _spPushFlow(m, title, doneMsg, log){
   if(!m) return; clearTimeout(_spSaveT);   /* 1.5秒後の自動送信は止めて、ここで1回だけ送る */
   var box=m.querySelector('.sp-mbox'); if(!box) return; m._lock=true;
   var t0=performance.now(), tick=null, st={s1:'ok',s2:'run',s3:'wait',err:'',t3:0};
@@ -3677,10 +3684,12 @@ function _spPushFlow(m, title, doneMsg){
       +'<div class="spp-r">'+ico(st.s2)+'<div><b>このパソコンに保存</b>'+(st.s2==='ng'?'<div class="spp-s" style="color:#b91c1c">'+_spEsc(st.err)+'</div>':'')+'</div></div>'
       +'<div class="spp-r">'+ico(st.s3)+'<div><b>GitHub に送る</b><span class="spp-t">'+(st.s3==='run'?'送っています… '+sec(performance.now()-st.t3):(st.s3==='ok'?sec(st.d3):''))+'</span><div class="spp-s">ほかのパソコンでも同じものが見られるように、保存先（GitHub）へ送ります</div>'+(st.s3==='ng'?'<div class="spp-s" style="color:#b91c1c">送れませんでした：'+_spEsc(st.err)+'<br>このパソコンには保存できています。</div>':'')+'</div></div>'
       +'</div>'
+      +_spLogHtml(log)
       +(fin?(st.s3==='ok'
           ?'<div class="spp-done">✓ 完了しました（GitHub まで保存）<span>全部で '+sec(st.total)+'</span></div><div class="sp-mbtns"><button class="sp-ok" onclick="this.closest(\'.sp-modal\').style.display=\'none\'">閉じる</button></div>'
           :'<div class="spp-ng">保存が終わっていません</div><div class="sp-mbtns"><button class="sp-cancel" onclick="this.closest(\'.sp-modal\').style.display=\'none\'">閉じる（あとで送る）</button>'+(st.s2==='ng'?'':'<button class="sp-ok" id="sppRetry">もう一度送る</button>')+'</div>')
         :'<div class="spp-wait">終わるまで、この画面を閉じないでください　<b>経過 '+sec(el)+'</b></div>');
+    var lg=box.querySelector('.spl-box'); if(lg&&box._lgTop!=null) lg.scrollTop=box._lgTop; if(lg) lg.onscroll=function(){ box._lgTop=lg.scrollTop; };   /* 0.1秒ごとに描き直してもログのスクロール位置を保つ */
     var rb=box.querySelector('#sppRetry'); if(rb) rb.onclick=function(){ st.s3='run'; st.err=''; m._lock=true; push(); };
   };
   var finish=function(){ clearInterval(tick); tick=null; st.total=performance.now()-t0; m._lock=false; draw(); };
@@ -3734,7 +3743,14 @@ function _bhDel(k){ if(!_bhEdit[k]) return; delete _bhEdit[k]; _bhEdit.__dirty=t
 function _bhSave(){ if(!_bhEdit) return; var E=_bhEdit, n=0, out={}; Object.keys(E).forEach(function(k){ if(k==='__dirty') return; out[k]=E[k]; n++; });
   var G=productCache.__global__||(productCache.__global__={}); if(n) G.bihin=out; else delete G.bihin; _bhEdit=null;
   try{ renderSkuPrice(); }catch(e){}
-  _spPushFlow(document.getElementById('bhModal'),'備品登録','備品 '+n+'件（商品コードと原価）を入れました'); }
+  _spPushFlow(document.getElementById('bhModal'),'備品登録','備品 '+n+'件（商品コードと原価）を入れました',Object.keys(out).sort().map(function(k){ return {code:out[k].c,name:out[k].n||'',note:'¥'+(+out[k].cost).toLocaleString()}; })); }
+/* ★v1.1667★ 反映した商品のログ（商品番号・商品名・中身の数）。保存の流れの画面の下に出す */
+function _spLogHtml(log){ if(!log||!log.length) return '';
+  var up=log.filter(function(x){ return x.st==='up'; }).length;
+  return '<div class="spl"><div class="spl-h">反映したもの <b>'+log.length.toLocaleString()+'</b>'+(up?'<span>うち変わった '+up.toLocaleString()+'</span>':'')+'</div><div class="spl-box">'
+    +log.map(function(x){ var pc=x.c?(productCache[x.c]||{}):{}, num=x.code||pc.itemNumber||x.c||'', nm=x.name!=null?x.name:(pc.manualName||pc.name||'');
+      return '<div class="spl-r '+(x.st||'eq')+'"><span class="spl-i">'+(x.st==='ng'?'−':'✓')+'</span><span class="spl-n">'+_spEsc(num)+'</span><span class="spl-m" title="'+_spEsc(nm)+'">'+_spEsc(nm)+'</span><span class="spl-t">'+_spEsc(x.note||'')+'</span></div>'; }).join('')
+    +'</div></div>'; }
 function saveProductCache() {
   try{ _purgeAdNoneWatch(); }catch(e){}
   try {
