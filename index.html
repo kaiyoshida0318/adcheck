@@ -1059,9 +1059,10 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sp-slu{font-size:10px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px dashed #cbd5e1;border-radius:3px;padding:0 6px}.sp-v td.sp-sl-un .sp-slk{color:#94a3b8}.sp-v td.sp-sl-un .sp-self{opacity:.6}.sp-v td.sp-totu{color:#64748b!important;font-size:11px;font-weight:700}   /* ★v1.1678★ 未対応 */
 /* ★v1.1679★ 個別-価格入力の上の段を1行に（文字・すき間を少し小さく。入りきらないときは検索欄が縮む） */
 #tab-sku-price .sp-bar{flex-wrap:wrap;row-gap:6px;gap:6px;white-space:nowrap}   /* ★v1.1682★ ふつうの画面幅では1行。せまい画面だけ折り返す（はみ出して切れないように） */
-#tab-sku-price .sp-bar .mi-srch{flex:0 1 170px;min-width:120px}#tab-sku-price .sp-bar #spSearch{width:100%!important;padding:5px 8px 5px 28px!important;font-size:11.5px!important}
+#tab-sku-price .sp-bar .mi-srch{flex:0 1 220px;min-width:140px}#tab-sku-price .sp-bar #spSearch{width:100%!important;padding:5px 8px 5px 28px!important;font-size:11.5px!important}
 #tab-sku-price .sp-bar .sp-seg{padding:4px 7px;font-size:11px}
 #tab-sku-price .sp-bar .sp-lbl{margin-left:4px}
+#tab-sku-price .sp-bar1{margin-bottom:6px}#tab-sku-price .sp-bar1 .bh-btn{margin-left:2px}#tab-sku-price .sp-bar2 .sp-lbl:first-child{margin-left:0}#tab-sku-price .sp-bar2 .sp-lbl{margin-left:10px}   /* ★v1.1683★ */
 #tab-sku-price .sp-bar .sp-bulk{padding:4px 9px;font-size:11px;white-space:nowrap;flex:none}#tab-sku-price .sp-bar .sp-bulk+.sp-bulk{margin-left:0}#tab-sku-price .sp-bar .bh-btn{margin-left:4px}
 #tab-sku-price .sp-bar .sp-grp{flex:none}
 #tab-sku-price .sp-kgrp .sp-k-un.on{background:#64748b;border-color:#64748b}#tab-sku-price .sp-kgrp .sp-k-nf.on{background:#dc2626;border-color:#dc2626}#tab-sku-price .sp-kgrp .sp-k-un:not(.on){color:#475569}#tab-sku-price .sp-kgrp .sp-k-nf:not(.on){color:#b91c1c}   /* ★v1.1682★ */
@@ -1198,7 +1199,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1682</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1683</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2826,14 +2827,16 @@ function renderSkuPrice(){
     return d||(_sa(b)-_sa(a)); });
   if(_spSetFilter==='near'){ var _hasTodo=function(c){ var m=_spDoneMap[c]||{}; return Object.keys(m).some(function(k){ return m[k]===false; }); }, _o={}; codes.forEach(function(c,i){ _o[c]=i; }); codes.sort(function(a,b){ return (_hasTodo(b)?1:0)-(_hasTodo(a)?1:0)||_o[a]-_o[b]; }); }   /* ★v1.1675★ まだ＋周辺：全部を出して、まだのセットがある商品を上へ（その中は今の並びのまま） */
   var btn=function(on,lbl,js){ return '<button class="sp-seg'+(on?' on':'')+'" onclick="'+js+'">'+lbl+'</button>'; };
-  var h='<div class="sp-wrap"><div class="sp-bar">'
+  var h='<div class="sp-wrap"><div class="sp-bar sp-bar1">'   /* ★v1.1683★ 上の段を2行に：1行目＝検索・備品登録・一括入力・インポート／2行目＝絞り込み・並び */
     +'<span class="mi-srch"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.8"></circle><path d="M10.4 10.4L14.5 14.5"></path></svg><input type="text" id="spSearch" title="商品番号・管理番号・商品名・セット商品コードで探す" placeholder="番号・商品名・セット商品コード" value="'+_spEsc(_spQ)+'" oninput="_spQ=this.value;_spRenderKeep()" style="padding:6px 12px 6px 30px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--text);width:280px;outline:none"></span>'
+    +'<button class="sp-bulk bh-btn" onclick="_bhOpen()" title="在庫金額計算くんに無い中身（袋・ケースなど）の原価を、ここで入れる">📦 備品登録'+(Object.keys(_bhMap()).length?' <b>'+Object.keys(_bhMap()).length+'</b>':'')+'</button>'
+    +'<button class="sp-bulk mc-btn'+(_spBulk?' on':'')+'" onclick="_mcBulkToggle()" title="原価が無いところ（原価なし・見つからない・手で入れた原価）を全部入力欄にして、続けて入れる">✏️ 原価の一括入力'+(Object.keys(_mcMap()).length?' <b>'+Object.keys(_mcMap()).length+'</b>':'')+'</button>'   /* ★v1.1674★ */
+    +'<button class="sp-bulk" onclick="_spImpOpen()">⬆ 基礎情報インポート</button><button class="sp-bulk" onclick="_neImpOpen()" title="NEセット商品データインポート（セット商品の中身＝商品コード × 数量を入れる）">⬆ NEセットインポート</button>'   /* ★v1.1659★ */
+    +'</div><div class="sp-bar sp-bar2">'
     +'<span class="sp-lbl" title="商品ごと。入力済＝全部のセットの原価が出ている商品">商品</span><span class="sp-grp'+(_spView==='prod'?' sp-grp-on':' sp-grp-off')+'">'+btn(_spView==='prod'&&_spFilter==='all','全部 '+nAll,"_spPickView('prod','all')")+btn(_spView==='prod'&&_spFilter==='done','入力済 '+nDone,"_spPickView('prod','done')")+btn(_spView==='prod'&&_spFilter==='todo','まだ '+(nAll-nDone),"_spPickView('prod','todo')")+'</span>'
     +'<span class="sp-lbl" title="セット商品コードごと。入力済＝原価が出ているセット（見つからない・原価なし・○つ不明は、まだ）'+(_zk.data?'':'。在庫金額計算くんを読むまでは全部まだ')+'">セット</span><span class="sp-grp'+(_spView==='set'?' sp-grp-on':' sp-grp-off')+'">'+btn(_spView==='set'&&_spSetFilter==='all','全部 '+_sAll.toLocaleString(),"_spPickView('set','all')")+btn(_spView==='set'&&_spSetFilter==='todo','まだ '+(_sAll-_sDone).toLocaleString(),"_spPickView('set','todo')")+'<button class="sp-seg'+(_spView==='set'&&_spSetFilter==='near'?' on':'')+'" onclick="_spPickView(\'set\',\'near\')" title="全部を出したまま、まだのセットを上に。まだの商品を上に並べ、商品の中でも、まだのセットを上・入力済のセット（周辺）を下にうすく出す">まだ＋周辺</button>'+'</span>'
     +'<span class="sp-grp sp-kgrp'+(_spView==='set'?' sp-grp-on':' sp-grp-off')+'" title="セットの中身の状態で絞る。左の「全部・まだ・まだ＋周辺」と一緒に使う">'+btn(_spView==='set'&&_spKindF==='all','すべて',"_spPickKind('all')")+'<button class="sp-seg sp-k-un'+(_spView==='set'&&_spKindF==='un'?' on':'')+'" onclick="_spPickKind(\'un\')" title="未対応：NE に中身が無く、そのコード自身も在庫金額計算くんに無い（まだ何とも結びついていない）セット">未対応 '+_kN.un.toLocaleString()+'</button><button class="sp-seg sp-k-nf'+(_spView==='set'&&_spKindF==='nf'?' on':'')+'" onclick="_spPickKind(\'nf\')" title="見つからない：NE の中身は入っているが、その中の部品コードが在庫金額計算くんに無いセット">見つからない '+_kN.nf.toLocaleString()+'</button></span>'   /* ★v1.1682★ */   /* ★v1.1662★ ★v1.1675★ 入力済→まだ＋周辺 */
-    +'<span class="sp-lbl">並び</span><span class="sp-grp">'+_spSortBtn('sales','売上','売上（直近30日）')+_spSortBtn('num','商品番号','商品番号')+_spSortBtn('un','未対応','その商品の未対応のセットの数')+_spSortBtn('nf','見つからない','その商品の「見つからない」セットの数')+'</span>'+'<button class="sp-bulk bh-btn" onclick="_bhOpen()" title="在庫金額計算くんに無い中身（袋・ケースなど）の原価を、ここで入れる">📦 備品登録'+(Object.keys(_bhMap()).length?' <b>'+Object.keys(_bhMap()).length+'</b>':'')+'</button>'
-    +'<button class="sp-bulk mc-btn'+(_spBulk?' on':'')+'" onclick="_mcBulkToggle()" title="原価が無いところ（原価なし・見つからない・手で入れた原価）を全部入力欄にして、続けて入れる">✏️ 原価の一括入力'+(Object.keys(_mcMap()).length?' <b>'+Object.keys(_mcMap()).length+'</b>':'')+'</button>'   /* ★v1.1674★ */
-    +'<span style="flex:1"></span><button class="sp-bulk" onclick="_spImpOpen()">⬆ 基礎情報インポート</button><button class="sp-bulk" onclick="_neImpOpen()" title="NEセット商品データインポート（セット商品の中身＝商品コード × 数量を入れる）">⬆ NEセットインポート</button>'   /* ★v1.1659★ */
+    +'<span class="sp-lbl">並び</span><span class="sp-grp">'+_spSortBtn('sales','売上','売上（直近30日）')+_spSortBtn('num','商品番号','商品番号')+_spSortBtn('un','未対応','その商品の未対応のセットの数')+_spSortBtn('nf','見つからない','その商品の「見つからない」セットの数')+'</span>'
     +'</div>'+_spZkBar()+_mcBulkBar()
     +'<div class="sp-note">商品番号ごとに、SKU（セット商品コード）・バリエーション名・価格と、NE のセット商品の中身（商品コード × 数量）・原価を並べています。原価＝（在庫金額計算くんの最新の便の原価 × 数量）の合計です。最新の便の原価が空の商品は、平均原価を使います（「平均」の印）。価格は「⬆ インポート」で RMS の CSV から入れます（RMS で価格を変えたら、インポートし直してください）。インポートしていない商品は、「＋ 価格を追加」で手で入れられます。右はしは直近30日（'+_spMd(st.S)+'〜'+_spMd(st.L)+'）の売上個数・売上件数・平均単価です。</div>'
     +'<div class="sp-box" id="spBox"><table class="sp-tbl sp-v"><thead><tr><th style="width:36px"></th><th style="text-align:left;width:150px">商品番号・商品名<div class="sp-sub">商品管理番号</div></th>'
