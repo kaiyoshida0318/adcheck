@@ -1038,6 +1038,7 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sp-fold td{padding-top:6px!important;padding-bottom:6px!important}.sp-fsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}.sp-fk{font-size:10.5px;color:#94a3b8;margin-left:8px}.sp-fs{font-size:10.5px;color:#94a3b8}.sp-fsum b{font-family:'DM Mono',monospace}
 .sp-fopen{font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer;white-space:nowrap}.sp-fopen:hover,.sp-fopen.on{background:#0891b2;color:#fff}.sp-fopen.on{margin-top:4px;font-size:10px;padding:1px 8px}
 .sp-fbar{display:inline-block;width:120px;height:7px;background:#fee2e2;border-radius:4px;overflow:hidden;margin-left:10px}.sp-fbar i{display:block;height:100%;background:#22c55e}   /* ★v1.1668★ 商品で見るときは1行にまとめる */
+.sp-ya{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#f1f5f9;color:#64748b;font-size:9.5px;line-height:15px;vertical-align:1px}   /* ★v1.1669★ */
 .sp-v .sp-r td{padding:2px 5px}.sp-v th{padding:5px 5px}.sp-v .sp-y{font-size:10.5px}.sp-v .sp-vn{font-size:11px}.sp-v .sp-pr{font-size:12px}.sp-v .sp-name2{font-size:11px}.sp-v .sp-num{font-size:11.5px}.sp-v .sp-img{width:30px;height:30px}
 .sp-v .sp-sl{border-left:1px solid #94a3b8!important;background:#fcfdff;font-size:10.5px;line-height:1.3;overflow:hidden}.sp-v .sp-sl0,.sp-v th.sp-sl0{border-left:2px solid #475569!important}.sp-v th.sp-slh{border-left:1px solid #94a3b8;font-size:10.5px;background:#f1f5f9}.sp-v th.sp-slh.sp-sl0{border-left:2px solid #475569}
 .sp-slk{font-family:'DM Mono',monospace;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-sl2{display:flex;align-items:baseline;gap:4px;justify-content:flex-end;white-space:nowrap}.sp-slm{color:#64748b;font-family:'DM Mono',monospace}.sp-slc{color:#0f172a;font-family:'DM Mono',monospace}.sp-sln{color:#dc2626;font-size:10px;font-weight:700}.sp-sla{font-size:9px;font-weight:700;color:#475569;background:#e2e8f0;border-radius:3px;padding:0 3px}
@@ -1169,7 +1170,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1668</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1669</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2816,8 +2817,12 @@ function _spMore(){ var tb=document.querySelector('#tab-sku-price table.sp-v tbo
   if(_spShown<_spList2.length) h+='<tr class="sp-more"><td colspan="15"><button class="sp-add" onclick="_spMore()">続きを出す（あと '+(_spList2.length-_spShown)+'商品）</button><span style="margin-left:8px">下までスクロールしても出ます</span></td></tr>';
   tb.insertAdjacentHTML('beforeend',h); }
 /* SKU の並び（セット商品コードの順。無ければバリエーション名の順） */
-function _spSkuRows(c){ var pc=productCache[c]||{}, V=pc.skuVar; if(!(V&&Array.isArray(V.s)&&V.s.length)) return null; var ax=V.ax||[], out=[];
-  V.s.forEach(function(r,si){ var parts=[]; for(var j=0;j<r.length-1;j++){ if(r[j]>=0&&ax[j]&&ax[j].v[r[j]]!=null) parts.push(_spKv(ax[j].k,ax[j].v[r[j]])); } out.push({y:(V.y&&V.y[si])||'',p:r[r.length-1],lb:parts.join(' / '),ne:(V.ne&&V.ne[si])||null}); });
+/* ★v1.1669★ セット商品コードが無い単品（SKU が1つだけ）は、商品番号（例 si-22-06-brush）をそのままセット商品コードとして使う。在庫金額計算くん・NE とそのまま結びつく */
+function _spYsV(V,num){ var y=[]; if(!V||!Array.isArray(V.s)) return y; for(var i=0;i<V.s.length;i++) y[i]=(V.y&&V.y[i])||''; y.auto=-1;
+  if(V.s.length===1&&!y[0]){ var n=String(V.n||num||'').trim(); if(n){ y[0]=n; y.auto=0; } } return y; }
+function _spYs(c){ var pc=productCache[c]||{}; return _spYsV(pc.skuVar,pc.itemNumber); }
+function _spSkuRows(c){ var pc=productCache[c]||{}, V=pc.skuVar; if(!(V&&Array.isArray(V.s)&&V.s.length)) return null; var ax=V.ax||[], out=[], Ys=_spYs(c);
+  V.s.forEach(function(r,si){ var parts=[]; for(var j=0;j<r.length-1;j++){ if(r[j]>=0&&ax[j]&&ax[j].v[r[j]]!=null) parts.push(_spKv(ax[j].k,ax[j].v[r[j]])); } out.push({y:Ys[si]||'',ya:Ys.auto===si,p:r[r.length-1],lb:parts.join(' / '),ne:(V.ne&&V.ne[si])||null}); });
   out.sort(function(a,b){ return String(a.y||'￿').localeCompare(String(b.y||'￿'),'ja',{numeric:true})||String(a.lb).localeCompare(String(b.lb),'ja',{numeric:true}); });
   return out; }
 function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||{sa:0,u:0,o:0}, img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', K=_spSkuRows(c), K0=K;
@@ -2838,7 +2843,7 @@ function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||
         +'<span class="sp-fbar"><i style="width:'+Math.round(dn/K.length*100)+'%"></i></span></div></td>'+tail()+'</tr>';
       return {h:h,n:1}; }
   if(K){ K.forEach(function(k,i){ h+='<tr class="sp-r'+(i===0?' sp-hd':'')+'"'+(i===0?' data-code="'+c+'"':'')+'>'+(i===0?head():'')
-      +'<td style="text-align:left"><span class="sp-y">'+(k.y?_spEsc(k.y):'<span style="color:#cbd5e1">—</span>')+'</span></td>'
+      +'<td style="text-align:left"><span class="sp-y">'+(k.y?_spEsc(k.y):'<span style="color:#cbd5e1">—</span>')+'</span>'+(k.ya?'<span class="sp-ya" title="セット商品コードが無いので、商品番号をそのまま使っています">商品番号</span>':'')+'</td>'
       +'<td style="text-align:left"><div class="sp-vn" title="'+_spEsc(k.lb)+'">'+(k.lb?_spEsc(k.lb):'<span style="color:#94a3b8">（バリエーションなし）</span>')+'</div></td><td class="sp-pr">'+_spYen(k.p)+'</td>'+_spCostTds(k)+(i===0?tail():'')+'</tr>'; }); }
   else { var L=_spList(c);   /* インポートしていない商品：価格の札（手で入れる） */
     var chips=L.map(function(x,i){ return '<span class="sp-chip" onclick="_spEditOpen(\''+c+'\','+i+')" title="'+_spEsc((x.n?x.n+'\n':'')+(_spSkuTitle(x)?_spSkuTitle(x)+'\n':'')+'（押すと直せます）')+'"><b>'+_spYen(x.p)+'</b>'+(x.n?'<span class="sp-cn">'+_spEsc(x.n)+'</span>':'')+(x.k>1?'<span class="sp-k">×'+x.k+'</span>':'')+'<span class="sp-x" onclick="event.stopPropagation();_spDel(\''+c+'\','+i+')" title="この価格を消す">✕</span></span>'; }).join('');
@@ -2970,11 +2975,12 @@ function _spImpRead(txt,fname){
   if(iC<0) return {err:'「商品管理番号」の列が見つかりません。RMS の「商品情報（normal-item.csv）」のファイルか確かめてください。'};
   if(iP<0) return {err:'「通常購入販売価格」の列が見つかりません。④で「通常購入販売価格」にチェックを入れて、もう一度ダウンロードしてください。'};
   var iY=hd.indexOf('システム連携用SKU番号');   /* ★v1.1654★ */
+  var iN=hd.indexOf('商品番号'), numBy={};   /* ★v1.1669★ 商品番号（親の行にある） */
   var iV=[], iK=[]; for(var j=1;j<=6;j++){ iV.push(hd.indexOf('バリエーション項目選択肢'+j)); iK.push(hd.indexOf('バリエーション項目キー'+j)); }
   var hasVar=iV.some(function(x){ return x>=0; });
   var by={}, order=[], keysBy={};
   for(var r=1;r<rows.length;r++){ var f=rows[r]; if(!f||f.length<=Math.max(iC,iP)) continue; var c=String(f[iC]).trim(); if(!c) continue;
-    if(!by[c]){ by[c]=[]; order.push(c); } var p=Math.round(+String(f[iP]).replace(/[¥円,，\s]/g,'')); if(!(p>0)) continue;   /* 親の行（価格が空）は飛ばす */
+    if(!by[c]){ by[c]=[]; order.push(c); } if(iN>=0&&!numBy[c]){ var _nn=String(f[iN]||'').trim(); if(_nn) numBy[c]=_nn; } var p=Math.round(+String(f[iP]).replace(/[¥円,，\s]/g,'')); if(!(p>0)) continue;   /* 親の行（価格が空）は飛ばす */
     var ch=iV.map(function(i){ return i>=0?String(f[i]||'').trim():''; }), ky=iK.map(function(i){ return i>=0?String(f[i]||'').trim():''; });
     if(!keysBy[c]) keysBy[c]=ky; else ky.forEach(function(k,j){ if(k&&!keysBy[c][j]) keysBy[c][j]=k; });
     by[c].push({p:p,ch:ch,y:iY>=0?String(f[iY]||'').trim():''}); }
@@ -2990,7 +2996,9 @@ function _spImpRead(txt,fname){
     var ax=keys.map(function(k){ return {k:k||'',v:[]}; }), sv=R.map(function(x){ var row=x.ch.map(function(v,j){ if(!v) return -1; var i=ax[j].v.indexOf(v); if(i<0){ ax[j].v.push(v); i=ax[j].v.length-1; } return i; }); row.push(x.p); return row; });
     var used=ax.map(function(a){ return a.v.length>0; }); while(used.length&&!used[used.length-1]){ used.pop(); ax.pop(); sv.forEach(function(r){ r.splice(ax.length,1); }); }
     var skuVar={ax:ax,s:sv}; if(R.some(function(x){ return x.y; })) skuVar.y=R.map(function(x){ return x.y||''; });   /* ★v1.1654★ SKUごとのシステム連携用SKU番号（s と同じ並び） */
-    if(has&&st==='eq'&&JSON.stringify((productCache[c]||{}).skuVar||null)!==JSON.stringify(skuVar)) st='nm';
+    var _ov=has&&productCache[c].skuVar?Object.assign({},productCache[c].skuVar):null; if(_ov){ delete _ov.ne; delete _ov.n; }
+    if(has&&st==='eq'&&JSON.stringify(_ov)!==JSON.stringify(skuVar)) st='nm';
+    if(numBy[c]&&skuVar.s.length===1&&!(skuVar.y&&skuVar.y[0])) skuVar.n=numBy[c];   /* ★v1.1669★ 単品は商品番号を持っておく */
     list.push({c:c,ps:ps,kind:!has?'none':(ps.length>1?'multi':'single'),st:st,sv:skuVar}); });
   if(!list.length) return {err:'価格の入った行がありませんでした。④で「通常購入販売価格」にチェックを入れたか確かめてください。'};
   var st=_sp30(), inCsv={}; order.forEach(function(c){ inCsv[c]=1; });
@@ -3006,7 +3014,7 @@ function _spImpApply(){ var R=_spImp; if(!R||!R.list) return; if(R.lost&&R.lost.
       var e={n:hand?hand.n:(o.n||''),p:o.p,k:o.k}; if(o.s&&o.s.length) e.s=o.s; if(!hand&&o.n) e.a=1;
       var i=L.findIndex(function(y){ return y.p===o.p; }); if(i>=0){ if(rep) L[i]=e; else return; } else L.push(e); nP++; });
     if(x.sv&&x.sv.s.length){ var _pc=(productCache[x.c]||(productCache[x.c]={})), _old=_pc.skuVar;
-      if(_old&&Array.isArray(_old.ne)&&Array.isArray(_old.y)&&Array.isArray(x.sv.y)){ var _m={}; _old.y.forEach(function(y,i){ if(y&&_old.ne[i]) _m[String(y).toLowerCase()]=_old.ne[i]; }); var _ne=x.sv.y.map(function(y){ return (y&&_m[String(y).toLowerCase()])||null; }); if(_ne.some(function(v){ return v; })) x.sv.ne=_ne; }   /* ★v1.1659★ NEの結びつけは、セット商品コードで引き継ぐ */
+      if(_old&&Array.isArray(_old.ne)){ var _m={}, _oy=_spYsV(_old,_pc.itemNumber), _ny=_spYsV(x.sv,_pc.itemNumber); _oy.forEach(function(y,i){ if(y&&_old.ne[i]) _m[String(y).toLowerCase()]=_old.ne[i]; }); var _ne=_ny.map(function(y){ return (y&&_m[String(y).toLowerCase()])||null; }); if(_ne.some(function(v){ return v; })) x.sv.ne=_ne; }   /* ★v1.1659★ NEの結びつけは、セット商品コードで引き継ぐ */
       _pc.skuVar=x.sv; }   /* ★v1.1650★ */
     _spSet(x.c,L); nI++; });
   } finally { _spHold=false; }
@@ -3632,9 +3640,9 @@ function _neImpRead(txt,fname){
     if(l.length){ map[sc.toLowerCase()]=l; nSet++; } }
   if(!nSet) return {err:'セット商品の行が見つかりませんでした。'};
   var nY=0, nHit=0, prods={}, ex=[], nNew=0, nChg=0, nSame=0, nKeep=0;
-  Object.keys(productCache).forEach(function(c){ var pc=productCache[c]; if(c==='__global__'||!pc||!pc.skuVar||!Array.isArray(pc.skuVar.y)) return;
+  Object.keys(productCache).forEach(function(c){ var pc=productCache[c]; if(c==='__global__'||!pc||!pc.skuVar||!Array.isArray(pc.skuVar.s)) return;
     var one=function(l){ return JSON.stringify(l||null); }, oldNe=pc.skuVar.ne||[];
-    pc.skuVar.y.forEach(function(y,i){ if(!y) return; nY++; var l=map[String(y).toLowerCase()], o=oldNe[i]||null;
+    _spYs(c).forEach(function(y,i){ if(!y) return; nY++; var l=map[String(y).toLowerCase()], o=oldNe[i]||null;
       if(l){ nHit++; prods[c]=1; if(ex.length<3&&l.length>1) ex.push({y:y,l:l}); if(!o) nNew++; else if(one(o)!==one(l)) nChg++; else nSame++; }
       else if(o){ nKeep++; } }); });
   /* ★v1.1665★ CSV が一部だけ（NE で検索して絞ったなど）か見る：セット商品コードの頭（最初の「-」まで）が1種類しかない */
@@ -3642,10 +3650,10 @@ function _neImpRead(txt,fname){
   return {file:fname||'',map:map,nSet:nSet,nY:nY,nHit:nHit,nProd:Object.keys(prods).length,ex:ex,nNew:nNew,nChg:nChg,nSame:nSame,nKeep:nKeep,narrow:hk.length<=2?hk:null,mode:'merge'};
 }
 function _neImpApply(){ var R=_neImp; if(!R||!R.map) return; var n=0, log=[];
-  Object.keys(productCache).forEach(function(c){ var pc=productCache[c]; if(c==='__global__'||!pc||!pc.skuVar||!Array.isArray(pc.skuVar.y)) return;
+  Object.keys(productCache).forEach(function(c){ var pc=productCache[c]; if(c==='__global__'||!pc||!pc.skuVar||!Array.isArray(pc.skuVar.s)) return;
     var old=pc.skuVar.ne||[], rep=(R.mode==='replace');   /* ★v1.1665★ ふだんは「足して直す」：CSV に無いセットは前の中身を残す（前は全部入れ直していたので、一部だけの CSV を入れると、ほかの中身が消えていた） */
     var hit=0, nw=0, ch=0, gone=0;
-    var ne=pc.skuVar.y.map(function(y,i){ var l=y?R.map[String(y).toLowerCase()]:null, o=old[i]||null;
+    var ne=_spYs(c).map(function(y,i){ var l=y?R.map[String(y).toLowerCase()]:null, o=old[i]||null;
       if(l){ hit++; if(!o) nw++; else if(JSON.stringify(o)!==JSON.stringify(l)) ch++; } else if(rep&&o) gone++;
       return l?l.map(function(x){ return [x[0],x[1]]; }):(rep?null:o); });
     if(ne.some(function(x){ return x; })) pc.skuVar.ne=ne; else delete pc.skuVar.ne; n++;
@@ -3664,7 +3672,7 @@ function _spCostTds(k){ var N=_spNeList(k), L=N.list, h='', D=_zk.data;
     else if(!z||z.kind==='none') ln2='<span class="sp-slm">×'+q+'</span><span class="sp-sln">見つからない</span>';
     else if(z.cost==null) ln2='<span class="sp-slm">×'+q+'</span><span class="sp-sln">原価なし</span>';
     else ln2='<span class="sp-slm">×'+q+'</span><b class="sp-slc">'+_spYen(z.cost*q)+'</b>'+(z.fromAvg?'<span class="sp-sla" title="最新の便の原価が空なので、平均原価">平</span>':'')+(z.kind==='bihin'?'<span class="sp-sla sp-slb" title="備品登録の原価">備</span>':'');
-    var t=x.c+' × '+q+(z&&z.cost!=null?'\n1個 ¥'+(Math.round(z.cost*100)/100).toLocaleString()+(z.kind==='bihin'?'（備品登録）':(z.fromAvg?'（平均原価）':'（最新の便の原価）'))+'\n小計 ¥'+Math.round(z.cost*q).toLocaleString():'')+(z&&z.kind==='group'?'\n代表商品コード（'+z.cnt+'商品の平均）':'')+(N.self?'\nNE のセットに無いので、セット商品コード自身（単品×1）':'');
+    var t=x.c+' × '+q+(z&&z.cost!=null?'\n1個 ¥'+(Math.round(z.cost*100)/100).toLocaleString()+(z.kind==='bihin'?'（備品登録）':(z.fromAvg?'（平均原価）':'（最新の便の原価）'))+'\n小計 ¥'+Math.round(z.cost*q).toLocaleString():'')+(z&&z.kind==='group'?'\n代表商品コード（'+z.cnt+'商品の平均）':'')+(N.self?(k.ya?'\nセット商品コードが無い単品なので、商品番号そのもの（×1）':'\nNE のセットに無いので、セット商品コード自身（単品×1）'):'');
     return '<td class="sp-sl'+(i===0?' sp-sl0':'')+'" title="'+_spEsc(t)+'"><div class="sp-slk">'+(N.self?'<span class="sp-self">単品</span>':'')+_spEsc(x.c)+'</div><div class="sp-sl2">'+ln2+'</div></td>'; };
   for(var i=0;i<_SP_SLOTS;i++) h+=cell(L[i],i);
   var rest=L.slice(_SP_SLOTS);
