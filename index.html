@@ -1208,7 +1208,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1684</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1686</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2849,7 +2849,7 @@ function renderSkuPrice(){
     +'<span class="sp-grp sp-kgrp'+(_spView==='set'?' sp-grp-on':' sp-grp-off')+'" title="セットの中身の状態で絞る。左の「全部・まだ・まだ＋周辺」と一緒に使う">'+btn(_spView==='set'&&_spKindF==='all','すべて',"_spPickKind('all')")+'<button class="sp-seg sp-k-un'+(_spView==='set'&&_spKindF==='un'?' on':'')+'" onclick="_spPickKind(\'un\')" title="未対応：NE に中身が無く、そのコード自身も在庫金額計算くんに無い（まだ何とも結びついていない）セット">未対応 '+_kN.un.toLocaleString()+'</button><button class="sp-seg sp-k-nf'+(_spView==='set'&&_spKindF==='nf'?' on':'')+'" onclick="_spPickKind(\'nf\')" title="見つからない：NE の中身は入っているが、その中の部品コードが在庫金額計算くんに無いセット">見つからない '+_kN.nf.toLocaleString()+'</button></span>'   /* ★v1.1682★ */   /* ★v1.1662★ ★v1.1675★ 入力済→まだ＋周辺 */
     +'<span class="sp-lbl">並び</span><span class="sp-grp">'+_spSortBtn('sales','売上','売上（直近30日）')+_spSortBtn('num','商品番号','商品番号')+_spSortBtn('un','未対応','その商品の未対応のセットの数')+_spSortBtn('nf','見つからない','その商品の「見つからない」セットの数')+'</span>'
     +'</div>'+_spZkBar()+_mcBulkBar()
-    +'<div class="sp-note">商品番号ごとに、SKU（セット商品コード）・バリエーション名・価格と、NE のセット商品の中身（商品コード × 数量）・原価を並べています。原価＝（在庫金額計算くんの最新の便の原価 × 数量）の合計です。最新の便の原価が空の商品は、平均原価を使います（「平均」の印）。価格は「⬆ インポート」で RMS の CSV から入れます（RMS で価格を変えたら、インポートし直してください）。インポートしていない商品は、「＋ 価格を追加」で手で入れられます。右はしは直近30日（'+_spMd(st.S)+'〜'+_spMd(st.L)+'）の売上個数・売上件数・平均単価です。</div>'
+    /* ★v1.1685★ 説明の文（商品番号ごとに、SKU…）は消した */
     +'<div class="sp-box" id="spBox"><table class="sp-tbl sp-v"><thead><tr><th style="width:36px"></th><th style="text-align:left;width:150px">商品番号・商品名<div class="sp-sub">商品管理番号</div></th>'
       +(_spView==='prod'   /* ★v1.1677★ 商品で見ているときは、商品の1行に合った見出し（列の幅はセットのときと同じ） */
         ?'<th style="text-align:left;width:170px">セット<div class="sp-sub">押すと、その商品のセットを開く</div></th><th style="text-align:left;width:150px">価格<div class="sp-sub">安い〜高い（価格の数）</div></th><th style="width:62px" title="原価が全部とれたセットの数">入力済</th>'
@@ -3838,7 +3838,7 @@ function _spRerenderNear(){ var box=document.querySelector('#tab-sku-price .sp-b
   var b2=document.querySelector('#tab-sku-price .sp-box'), row=b2&&b2.querySelector('tr.sp-hd[data-code="'+c0+'"]'); if(row){ b2.scrollTop+=row.getBoundingClientRect().top-b2.getBoundingClientRect().top-off; } }
 /* ★v1.1684★ 【個別】個別-粗利益確認：商品番号ごとに、価格（同じ価格のセットは1行にまとめる）を並べ、原価・送料から利益と利益率を出す。
    計算式（楽天利益計算用-スタンダード3% と同じ）：
-     利益 ＝ 販売価格 − 原価 − 送料 −（販売価格×楽天手数料%）−（販売価格×楽天ペイ利用料%）−（販売価格×ポイント原資%）− BOSS
+     利益 ＝ 販売価格 − 原価 − 送料 −（販売価格×楽天手数料%）−（販売価格×楽天ペイ利用料%）−（販売価格×ポイント原資%）− NE（★v1.1686★ 旧名 BOSS）
      利益率 ＝ 利益 ÷ 販売価格 × 100　／　利益合計 ＝ 利益 × 販売個数
    原価：個別-価格入力の原価（その価格のセットのうち、原価が出ているセットの平均）。手で入れると、そちらを使う。
    送料：行ごとに入れる。空の行は「この商品の送料」を使う。
@@ -3889,10 +3889,10 @@ function renderSkuGp(){
     +'<span class="sp-lbl">並び</span><span class="sp-grp">'+btn(_gpSort==='sales','売上順',"_gpSort='sales';renderSkuGp()")+btn(_gpSort==='num','商品番号順',"_gpSort='num';renderSkuGp()")+btn(_gpSort==='rate','利益率の低い順',"_gpSort='rate';renderSkuGp()",'その商品のいちばん低い利益率で並べる')+'</span>'
     +'</div><div class="sp-bar gp-bar gp-conf"><b class="gp-cfh">計算の条件（全商品に共通）</b>'
     +'<label class="gp-cf" title="プランを変えると、楽天手数料を自動で入れます（そのあと手で直すこともできます）"><span>プラン</span><select onchange="_gpSetConf(\'plan\',this.value)">'+Object.keys(_GP_PLANS).map(function(k){ return '<option value="'+k+'"'+(C.plan===k?' selected':'')+'>'+_GP_PLANS[k].lb+'（'+_GP_PLANS[k].fee+'%）</option>'; }).join('')+'</select></label>'
-    +pIn(['fee','楽天手数料'],C.fee,42,'販売価格に対する%','%')+pIn(['pay','楽天ペイ利用料'],C.pay,42,'販売価格に対する%','%')+pIn(['pt','ポイント原資'],C.pt,42,'販売価格に対する%','%')+pIn(['boss','BOSS'],C.boss,48,'1つ売るごとに引く金額（円）','円')
-    +'<span class="gp-fx">利益 ＝ 販売価格 − 原価 − 送料 − 販売価格×（手数料＋楽天ペイ＋ポイント）% − BOSS</span></div>'
+    +pIn(['fee','楽天手数料'],C.fee,42,'販売価格に対する%','%')+pIn(['pay','楽天ペイ利用料'],C.pay,42,'販売価格に対する%','%')+pIn(['pt','ポイント原資'],C.pt,42,'販売価格に対する%','%')+pIn(['boss','NE'],C.boss,48,'NE（ネクストエンジン）の費用：1つ売るごとに引く金額（円）','円')
+    +'<span class="gp-fx">利益 ＝ 販売価格 − 原価 − 送料 − 販売価格×（手数料＋楽天ペイ＋ポイント）% − NE</span></div>'
     +'<div class="sp-note">価格は、個別-価格入力のセットを同じ価格ごとに1行にまとめています。原価＝その価格のセットのうち、原価が出ているセットの平均（ちがう原価のセットがあるときは「平均」と幅を出します）。原価の欄に数字を入れると、そちらを使います。送料は行ごとに入れます。空の行は、左の「この商品の送料」を使います。Enter で下の行へ。</div>'
-    +'<div class="sp-box gp-box" id="gpBox"><table class="sp-tbl gp-tbl"><thead><tr><th style="width:36px"></th><th style="text-align:left;width:190px">商品番号・商品名<div class="sp-sub">この商品の送料</div></th><th style="width:70px">販売価格</th><th style="text-align:left;width:150px">セット</th><th style="width:96px">原価<div class="sp-sub">空＝自動</div></th><th style="width:80px">送料</th><th style="width:74px" title="販売価格×（楽天手数料＋楽天ペイ利用料＋ポイント原資）%">手数料など<div class="sp-sub">'+(Math.round((C.fee+C.pay+C.pt)*100)/100)+'%</div></th><th style="width:48px">BOSS</th><th style="width:80px">利益</th><th style="width:62px">利益率</th><th style="width:68px">販売個数</th><th style="width:86px">利益合計</th></tr></thead><tbody>';
+    +'<div class="sp-box gp-box" id="gpBox"><table class="sp-tbl gp-tbl"><thead><tr><th style="width:36px"></th><th style="text-align:left;width:190px">商品番号・商品名<div class="sp-sub">この商品の送料</div></th><th style="width:70px">販売価格</th><th style="text-align:left;width:150px">セット</th><th style="width:96px">原価<div class="sp-sub">空＝自動</div></th><th style="width:80px">送料</th><th style="width:74px" title="販売価格×（楽天手数料＋楽天ペイ利用料＋ポイント原資）%">手数料など<div class="sp-sub">'+(Math.round((C.fee+C.pay+C.pt)*100)/100)+'%</div></th><th style="width:48px" title="NE（ネクストエンジン）の費用">NE</th><th style="width:80px">利益</th><th style="width:62px">利益率</th><th style="width:68px">販売個数</th><th style="width:86px">利益合計</th></tr></thead><tbody>';
   if(!codes.length) h+='<tr><td colspan="12" style="padding:40px;text-align:center;color:var(--text3)">該当する商品がありません</td></tr>';
   codes.forEach(function(c){ var pc=productCache[c]||{}, R=data[c].R, g=_gpGet(c), img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', a=st.m[c]||{}, n=Math.max(1,R.length);
     var head='<td rowspan="'+n+'" style="vertical-align:top">'+(img?'<img loading="lazy" src="'+_spEsc(img)+'" class="sp-img">':'')+'</td>'
