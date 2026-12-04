@@ -1038,6 +1038,7 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sp-fold td{padding-top:6px!important;padding-bottom:6px!important}.sp-fsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}.sp-fk{font-size:10.5px;color:#94a3b8;margin-left:8px}.sp-fs{font-size:10.5px;color:#94a3b8}.sp-fsum b{font-family:'DM Mono',monospace}
 .sp-fopen{font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer;white-space:nowrap}.sp-fopen:hover,.sp-fopen.on{background:#0891b2;color:#fff}.sp-fopen.on{margin-top:4px;font-size:10px;padding:1px 8px}
 .sp-fbar{display:inline-block;width:120px;height:7px;background:#fee2e2;border-radius:4px;overflow:hidden;margin-left:10px}.sp-fbar i{display:block;height:100%;background:#22c55e}   /* ★v1.1668★ 商品で見るときは1行にまとめる */
+#gsBadge{position:fixed;left:14px;bottom:14px;z-index:100000;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18)}#gsBadge.gs-run{background:#0e7490;color:#fff}#gsBadge.gs-ok{background:#ecfdf5;color:#15803d;border:1px solid #86efac}#gsBadge.gs-ng{background:#dc2626;color:#fff;cursor:pointer}.gs-note{position:fixed;left:14px;bottom:54px;z-index:100000;max-width:460px;padding:9px 13px;border-radius:9px;background:#1e293b;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}   /* ★v1.1670★ 保存のようす */
 .sp-ya{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#f1f5f9;color:#64748b;font-size:9.5px;line-height:15px;vertical-align:1px}   /* ★v1.1669★ */
 .sp-v .sp-r td{padding:2px 5px}.sp-v th{padding:5px 5px}.sp-v .sp-y{font-size:10.5px}.sp-v .sp-vn{font-size:11px}.sp-v .sp-pr{font-size:12px}.sp-v .sp-name2{font-size:11px}.sp-v .sp-num{font-size:11.5px}.sp-v .sp-img{width:30px;height:30px}
 .sp-v .sp-sl{border-left:1px solid #94a3b8!important;background:#fcfdff;font-size:10.5px;line-height:1.3;overflow:hidden}.sp-v .sp-sl0,.sp-v th.sp-sl0{border-left:2px solid #475569!important}.sp-v th.sp-slh{border-left:1px solid #94a3b8;font-size:10.5px;background:#f1f5f9}.sp-v th.sp-slh.sp-sl0{border-left:2px solid #475569}
@@ -1170,7 +1171,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1669</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1670</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3708,11 +3709,11 @@ function _spPushFlow(m, title, doneMsg, log){
       +'<div class="spp">'
       +'<div class="spp-r">'+ico(st.s1)+'<div><b>データを入れる</b><div class="spp-s">'+doneMsg+'</div></div></div>'
       +'<div class="spp-r">'+ico(st.s2)+'<div><b>このパソコンに保存</b>'+(st.s2==='ng'?'<div class="spp-s" style="color:#b91c1c">'+_spEsc(st.err)+'</div>':'')+'</div></div>'
-      +'<div class="spp-r">'+ico(st.s3)+'<div><b>GitHub に送る</b><span class="spp-t">'+(st.s3==='run'?'送っています… '+sec(performance.now()-st.t3):(st.s3==='ok'?sec(st.d3):''))+'</span><div class="spp-s">ほかのパソコンでも同じものが見られるように、保存先（GitHub）へ送ります</div>'+(st.s3==='ng'?'<div class="spp-s" style="color:#b91c1c">送れませんでした：'+_spEsc(st.err)+'<br>このパソコンには保存できています。</div>':'')+'</div></div>'
+      +'<div class="spp-r">'+ico(st.s3)+'<div><b>GitHub に送る</b><span class="spp-t">'+(st.s3==='run'?((_gq.cur&&_gq.cur!=='data')?'前の保存の順番待ち… ':'送っています… ')+sec(performance.now()-st.t3):(st.s3==='ok'?sec(st.d3):''))+'</span><div class="spp-s">ほかのパソコンでも同じものが見られるように、保存先（GitHub）へ送ります</div>'+(st.s3==='ng'?'<div class="spp-s" style="color:#b91c1c">送れませんでした：'+_spEsc(st.err)+'<br>このパソコンには保存できています。</div>':'')+'</div></div>'
       +'</div>'
       +_spLogHtml(log)
       +(fin?(st.s3==='ok'
-          ?'<div class="spp-done">✓ 完了しました（GitHub まで保存）<span>全部で '+sec(st.total)+'</span></div><div class="sp-mbtns"><button class="sp-ok" onclick="this.closest(\'.sp-modal\').style.display=\'none\'">閉じる</button></div>'
+          ?'<div class="spp-done">✓ 完了しました（GitHub まで保存）<span>全部で '+sec(st.total)+'</span></div>'+(st.nIn?'<div class="spp-s" style="margin:-4px 0 8px">🔀 ほかのタブ・パソコンで入った変更（'+st.nIn+'か所）も消さずに、まぜて保存しました</div>':'')+'<div class="sp-mbtns"><button class="sp-ok" onclick="this.closest(\'.sp-modal\').style.display=\'none\'">閉じる</button></div>'
           :'<div class="spp-ng">保存が終わっていません</div><div class="sp-mbtns"><button class="sp-cancel" onclick="this.closest(\'.sp-modal\').style.display=\'none\'">閉じる（あとで送る）</button>'+(st.s2==='ng'?'':'<button class="sp-ok" id="sppRetry">もう一度送る</button>')+'</div>')
         :'<div class="spp-wait">終わるまで、この画面を閉じないでください　<b>経過 '+sec(el)+'</b></div>');
     var lg=box.querySelector('.spl-box'); if(lg&&box._lgTop!=null) lg.scrollTop=box._lgTop; if(lg) lg.onscroll=function(){ box._lgTop=lg.scrollTop; };   /* 0.1秒ごとに描き直してもログのスクロール位置を保つ */
@@ -3721,7 +3722,7 @@ function _spPushFlow(m, title, doneMsg, log){
   var finish=function(){ clearInterval(tick); tick=null; st.total=performance.now()-t0; m._lock=false; draw(); };
   var push=function(){ st.t3=performance.now(); if(!tick) tick=setInterval(draw,100); draw();
     Promise.resolve().then(function(){ return saveProductCacheToGitHub(); })
-      .then(function(){ st.s3='ok'; st.d3=performance.now()-st.t3; finish(); })
+      .then(function(r){ st.s3='ok'; st.nIn=(r&&r.nIn)||0; st.d3=performance.now()-st.t3; finish(); })
       .catch(function(e){ st.s3='ng'; st.err=(e&&e.message)||String(e); finish(); }); };
   draw();
   setTimeout(function(){   /* 画面を出してから保存（保存は重いので、先に「保存中」を見せる） */
@@ -3777,6 +3778,184 @@ function _spLogHtml(log){ if(!log||!log.length) return '';
     +log.map(function(x){ var pc=x.c?(productCache[x.c]||{}):{}, num=x.code||pc.itemNumber||x.c||'', nm=x.name!=null?x.name:(pc.manualName||pc.name||'');
       return '<div class="spl-r '+(x.st||'eq')+'"><span class="spl-i">'+(x.st==='ng'?'−':'✓')+'</span><span class="spl-n">'+_spEsc(num)+'</span><span class="spl-m" title="'+_spEsc(nm)+'">'+_spEsc(nm)+'</span><span class="spl-t">'+_spEsc(x.note||'')+'</span></div>'; }).join('')
     +'</div></div>'; }
+/* ★v1.1670★ GitHub 保存の「順番待ち」と「まぜて保存」（上書きで、前に入れたものが消えないように）
+   ① 保存はぜんぶ1列の順番待ち。同じファイルを同時に送らない。待っている間に頼まれた分は1回にまとめる（中身は送る直前のもの）。
+   ② 送る前に GitHub の今のファイルを確かめる。前に読んだ／送ったときから誰か（別のタブ・別のパソコン）が書いていたら、
+      向こうの変更とこちらの変更をまぜてから送る（こちらで変えていないところは向こうのまま残す。商品は項目ごとにまぜる）。
+   ③ GitHub から読み直すとき（ファイル取り込みの前など）も、まだ送っていないこちらの変更は消さずに戻す。
+   ④ まだ送っていない商品の変更は、このパソコン（IndexedDB）にも控える。送る前に閉じても、次に開いたときに戻して送る。 */
+var _GS_FILES={
+  data:{path:function(){ return _ghFile(); }, f:[['productCache','pc'],['calEvents','whole'],['nichinichiRows','whole'],['dailyRows','whole'],['salesRows','whole']], label:'商品・売上'},
+  item:{path:function(){ return _ghItemFile(); }, f:[['DB','keys'],['itemDailyData','keys']], label:'商品別データ'},
+  kw:{path:function(){ return _ghKwFile(); }, f:[['kwRows','whole']], label:'KWデータ'}
+};
+var _GS_ORDER=['data','item','kw'];
+var _gs={base:{}, boot:null, bootPath:'', tab:Math.random().toString(36).slice(2,10), jDone:false, jT:null};
+var _gq={pend:{}, waiters:[], running:false, cur:null, failed:{}, okAt:0, t0:0, tick:null};
+function _gsGet(n){ try{ switch(n){ case 'productCache': return productCache; case 'calEvents': return calEvents; case 'nichinichiRows': return nichinichiRows; case 'dailyRows': return dailyRows; case 'salesRows': return salesRows; case 'DB': return DB; case 'itemDailyData': return itemDailyData; case 'kwRows': return kwRows; } }catch(e){} return undefined; }
+function _gsSetWhole(n,v){ switch(n){ case 'calEvents': calEvents=v; try{ localStorage.setItem(CAL_EVENTS_KEY, JSON.stringify(calEvents)); }catch(e){} break; case 'nichinichiRows': nichinichiRows=v; break; case 'dailyRows': dailyRows=v; break; case 'salesRows': salesRows=v; break; case 'kwRows': kwRows=v; break; } }
+function _gsH(s){ if(s===undefined||s===null) return '-'; var h1=-2128831035, h2=0; for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i); h1=Math.imul(h1^c,16777619); h2=(Math.imul(h2,31)+c)|0; } return (h1>>>0).toString(36)+'.'+(h2>>>0).toString(36)+'.'+s.length; }
+function _gsJ(v){ return v===undefined?undefined:JSON.stringify(v); }
+function _gsIsObj(v){ return !!v&&typeof v==='object'&&!Array.isArray(v); }
+function _gsU(o){ var ks={}; for(var i=0;i<arguments.length;i++){ var x=arguments[i]; if(x) for(var k in x) if(Object.prototype.hasOwnProperty.call(x,k)) ks[k]=1; } return Object.keys(ks); }
+/* 中身を、くらべられる形（JSON の文字）にする。pc＝商品ごと（__global__ はその中の項目ごと）、keys＝キーごと、whole＝まるごと */
+function _gsSnapField(mode,v){
+  if(mode==='pc'){ var m={}, g=null; if(_gsIsObj(v)) Object.keys(v).forEach(function(k){ var x=v[k]; if(x===undefined) return; if(k==='__global__'&&_gsIsObj(x)){ g={}; Object.keys(x).forEach(function(s){ if(x[s]!==undefined) g[s]=JSON.stringify(x[s]); }); } else m[k]=JSON.stringify(x); }); return {m:m,g:g}; }
+  if(mode==='keys'){ var m2={}; if(_gsIsObj(v)) Object.keys(v).forEach(function(k){ if(v[k]!==undefined) m2[k]=JSON.stringify(v[k]); }); return {m:m2}; }
+  return {s:_gsJ(v)}; }
+/* 「前に読んだ／送ったときの中身」として覚える形（商品は文字のまま、ほかは指紋だけ） */
+function _gsBaseOf(mode,snap){ if(mode==='pc') return snap; if(mode==='keys'){ var h={}; Object.keys(snap.m).forEach(function(k){ h[k]=_gsH(snap.m[k]); }); return {h:h}; } return {h:_gsH(snap.s)}; }
+function _gsSetBase(fk,data,sha){ try{ var F=_GS_FILES[fk], b={path:F.path(),sha:sha||null,f:{}}; F.f.forEach(function(p){ b.f[p[0]]=_gsBaseOf(p[1],_gsSnapField(p[1],data?data[p[0]]:undefined)); }); _gs.base[fk]=b; }catch(e){ console.warn('[ADcheck] 保存の基準を作れませんでした',fk,e); _gs.base[fk]=null; } }
+function _gsB(fk){ var b=_gs.base[fk]; try{ return (b&&b.path===_GS_FILES[fk].path())?b:null; }catch(e){ return null; } }
+async function _gsReadJson(res,fk){ var buf=await res.arrayBuffer(); var data=JSON.parse(new TextDecoder().decode(buf));
+  if(fk){ var sha=null; try{ sha=(res.headers&&res.headers.get('x-blob-sha'))||await _gitBlobSha(buf); }catch(e){} _gsSetBase(fk,data,sha); }
+  return data; }
+/* 3方向でまぜる：b＝前の中身、l＝こちら、r＝向こう（どれも JSON の文字。無いときは undefined）。こちらで変えていなければ向こう、向こうが変えていなければこちら。
+   両方が変えていたら、depth の深さまで項目ごとにまぜる。同じ項目を両方が変えていたら、こちらを使う */
+function _gsM3(b,l,r,depth){ if(l===b) return r; if(r===b||r===l) return l;
+  if(depth>0&&l!==undefined&&r!==undefined){ var L=JSON.parse(l), R=JSON.parse(r), B=b!==undefined?JSON.parse(b):undefined;
+    if(_gsIsObj(L)&&_gsIsObj(R)&&(B===undefined||_gsIsObj(B))){ B=B||{}; var out={};
+      _gsU(B,L,R).forEach(function(k){ var v=_gsM3(_gsJ(B[k]),_gsJ(L[k]),_gsJ(R[k]),depth-1); if(v!==undefined) out[k]=JSON.parse(v); });
+      return JSON.stringify(out); } }
+  return l; }
+/* 指紋だけ覚えているもの用：こちらが前と同じなら向こう、ちがえばこちら */
+function _gsM2h(bh,l,r){ if(_gsH(l)===(bh===undefined?'-':bh)) return r; return l; }
+function _gsMergeFile(fk,B,loc,rem){ var F=_GS_FILES[fk], out={}, nIn=0;
+  F.f.forEach(function(p){ var n=p[0], mode=p[1], L=loc[n], R=rem[n], Bf=B?B[n]:null;
+    if(mode==='pc'){ var o={m:{},g:null}, Bm=Bf?Bf.m:{};
+      _gsU(Bm,L.m,R.m).forEach(function(k){ var v=_gsM3(Bm[k],L.m[k],R.m[k],1); if(v!==undefined) o.m[k]=v; if(v!==L.m[k]) nIn++; });
+      if(L.g||R.g||(Bf&&Bf.g)){ o.g={}; var Bg=(Bf&&Bf.g)||{}, Lg=L.g||{}, Rg=R.g||{};
+        _gsU(Bg,Lg,Rg).forEach(function(s){ var v=_gsM3(Bg[s],Lg[s],Rg[s],1); if(v!==undefined) o.g[s]=v; if(v!==Lg[s]) nIn++; }); }
+      out[n]=o; }
+    else if(mode==='keys'){ var o2={m:{}}, Bh=Bf?Bf.h:{};
+      _gsU(Bh,L.m,R.m).forEach(function(k){ var v=_gsM2h(Bh[k],L.m[k],R.m[k]); if(v!==undefined) o2.m[k]=v; if(v!==L.m[k]) nIn++; });
+      out[n]=o2; }
+    else { var v=_gsM2h(Bf?Bf.h:undefined,L.s,R.s); out[n]={s:v}; if(v!==L.s) nIn++; } });
+  return {snap:out,nIn:nIn}; }
+/* まぜた結果のうち、こちらとちがうところだけ、画面の中身（メモリ）に入れる */
+function _gsApply(fk,loc,snap){ var F=_GS_FILES[fk];
+  F.f.forEach(function(p){ var n=p[0], mode=p[1], L=loc[n], S=snap[n];
+    if(mode==='pc'){ var pc=productCache;
+      _gsU(L.m,S.m).forEach(function(k){ if(S.m[k]===L.m[k]) return; if(S.m[k]===undefined) delete pc[k]; else pc[k]=JSON.parse(S.m[k]); });
+      if(S.g){ var G=pc.__global__||(pc.__global__={}), Lg=L.g||{}; _gsU(Lg,S.g).forEach(function(s){ if(S.g[s]===Lg[s]) return; if(S.g[s]===undefined) delete G[s]; else G[s]=JSON.parse(S.g[s]); });
+        try{ if(G.changeLogs) globalChangeLogs=G.changeLogs; }catch(e){} } }
+    else if(mode==='keys'){ var o=_gsGet(n); if(!_gsIsObj(o)) return; _gsU(L.m,S.m).forEach(function(k){ if(S.m[k]===L.m[k]) return; if(S.m[k]===undefined) delete o[k]; else o[k]=JSON.parse(S.m[k]); }); }
+    else if(S.s!==L.s){ _gsSetWhole(n,S.s===undefined?undefined:JSON.parse(S.s)); } });
+  if(fk==='data'){ try{ saveProductCache(); }catch(e){} } }
+function _gsJsonOf(fk,snap){ var F=_GS_FILES[fk], parts=[];
+  F.f.forEach(function(p){ var n=p[0], mode=p[1], S=snap[n], s;
+    if(mode==='pc'){ var a=Object.keys(S.m).map(function(k){ return JSON.stringify(k)+':'+S.m[k]; }); if(S.g) a.push('"__global__":{'+Object.keys(S.g).map(function(x){ return JSON.stringify(x)+':'+S.g[x]; }).join(',')+'}'); s='{'+a.join(',')+'}'; }
+    else if(mode==='keys') s='{'+Object.keys(S.m).map(function(k){ return JSON.stringify(k)+':'+S.m[k]; }).join(',')+'}';
+    else s=S.s;
+    if(s!==undefined) parts.push(JSON.stringify(n)+':'+s); });
+  return '{'+parts.join(',')+'}'; }
+/* 1つのファイルを送る：今の GitHub を確かめる → だれかが書いていたら読んでまぜる → 送る（ぶつかったら最初からやり直す） */
+async function _gsPushFile(fk){
+  var pat=localStorage.getItem('github_pat'); if(!pat) throw new Error('GitHub PAT が未設定です。設定 → GitHub PAT を登録してください');
+  var F=_GS_FILES[fk], path=F.path(), url='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO+'/contents/'+path;
+  var H={'Authorization':'token '+pat,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'}, lastErr=null;
+  for(var t=0;t<8;t++){
+    if(t) await new Promise(function(r){ setTimeout(r,500+t*500); });
+    var sha=null, rem=null;
+    try{ var g=await fetch(url+'?t='+Date.now(),{headers:H,cache:'no-store'}); if(g.ok) sha=(await g.json()).sha||null; else if(g.status!==404){ lastErr=new Error('GitHub の確認 '+g.status); continue; } }catch(e){ lastErr=e; continue; }
+    var B=_gsB(fk);
+    if(sha&&!(B&&B.sha===sha)){   /* 前に読んだ／送ったときとちがう（だれかが書いた）→ 中身を読む */
+      try{ var rr=await fetch(url+'?t='+Date.now(),{headers:{'Authorization':'token '+pat,'Accept':'application/vnd.github.v3.raw'},cache:'no-store'});
+        if(!rr.ok){ lastErr=new Error('GitHub の読み込み '+rr.status); continue; }
+        var buf=await rr.arrayBuffer(), s2=await _gitBlobSha(buf); if(s2!==sha){ lastErr=new Error('読んでいる間に変わりました'); continue; }
+        rem=JSON.parse(new TextDecoder().decode(buf)); }catch(e){ lastErr=e; continue; } }
+    /* ここから送るまでは、とちゅうで止まらずに（ほかの操作が入らないうちに）まぜて中身を作る */
+    var loc={}, snap, nIn=0; F.f.forEach(function(p){ loc[p[0]]=_gsSnapField(p[1],_gsGet(p[0])); }); snap=loc;
+    if(rem){ var remS={}; F.f.forEach(function(p){ remS[p[0]]=_gsSnapField(p[1],rem[p[0]]); }); var M=_gsMergeFile(fk,B?B.f:null,loc,remS); snap=M.snap; nIn=M.nIn; if(nIn) _gsApply(fk,loc,snap); }
+    var body={message:'Update '+path,content:btoa(unescape(encodeURIComponent(_gsJsonOf(fk,snap))))}; if(sha) body.sha=sha;
+    var nb={path:path,sha:null,f:{}}; F.f.forEach(function(p){ nb.f[p[0]]=_gsBaseOf(p[1],snap[p[0]]); });
+    var pr; try{ pr=await fetch(url,{method:'PUT',headers:H,body:JSON.stringify(body)}); }catch(e){ lastErr=e; continue; }
+    body=null;
+    if(pr.ok){ var js=null; try{ js=await pr.json(); }catch(e){} nb.sha=(js&&js.content&&js.content.sha)||null; _gs.base[fk]=nb;
+      console.log('[ADcheck] 保存成功:',path,(t?'('+t+'回やり直し後)':''),(nIn?'・ほかの変更 '+nIn+'件をまぜた':''));
+      if(nIn) _gsMergedNote(nIn);
+      if(fk==='data') _gsJournalNow();
+      return {nIn:nIn}; }
+    var err={}; try{ err=await pr.json(); }catch(e){}
+    var isSha=pr.status===409||(pr.status===422&&/sha/i.test(err.message||'')), tr=pr.status>=500||pr.status===403||pr.status===429;
+    lastErr=new Error('保存失敗: '+path+' ('+(err.message||pr.status)+')');
+    if(isSha||tr){ console.warn('[ADcheck] '+pr.status+' もう一度（まぜ直して）送ります',path); continue; }
+    throw lastErr; }
+  throw lastErr||new Error('保存失敗: '+path); }
+/* 順番待ち。頼まれたファイルを1つずつ送る。待っている間に同じファイルが頼まれたら、1回にまとめる */
+function _gsPush(files){ files=(files||['data']).filter(function(f){ return _GS_FILES[f]; });
+  return new Promise(function(res,rej){ var w={left:{},res:res,rej:rej,r:{nIn:0}}; files.forEach(function(f){ _gq.pend[f]=1; w.left[f]=1; }); _gq.waiters.push(w); _gsKick(); }); }
+function _gsKick(){ if(_gq.running) return; _gq.running=true;
+  (async function(){ try{ for(;;){ var f=_GS_ORDER.filter(function(x){ return _gq.pend[x]; })[0]; if(!f) break; delete _gq.pend[f];
+        var ws=_gq.waiters.filter(function(w){ return w.left[f]; }); _gq.cur=f; _gq.t0=Date.now(); _gsBadge();
+        try{ var r=await _gsPushFile(f); delete _gq.failed[f]; _gq.okAt=Date.now(); ws.forEach(function(w){ delete w.left[f]; w.r.nIn+=(r&&r.nIn)||0; if(!Object.keys(w.left).length){ w.done=1; w.res(w.r); } }); }
+        catch(e){ _gq.failed[f]=1; console.error('[ADcheck] GitHub 保存に失敗:',f,e); ws.forEach(function(w){ w.done=1; w.rej(e); }); }
+        _gq.waiters=_gq.waiters.filter(function(w){ return !w.done; }); } }
+    finally{ _gq.running=false; _gq.cur=null; _gsBadge(); } })(); }
+function _gsBusy(){ return _gq.running||_GS_ORDER.some(function(f){ return _gq.pend[f]; }); }
+function _gsIdle(){ return new Promise(function(res){ var c=function(){ if(!_gsBusy()) res(); else setTimeout(c,150); }; c(); }); }
+/* 画面の左下に、保存のようすを出す */
+function _gsBadge(){ try{ if(!document.body) return; var el=document.getElementById('gsBadge');
+    if(!el){ el=document.createElement('div'); el.id='gsBadge'; el.onclick=function(){ var f=Object.keys(_gq.failed); if(f.length&&!_gq.running){ _gsPush(f).catch(function(){}); } }; document.body.appendChild(el); }
+    var q=_GS_ORDER.filter(function(f){ return _gq.pend[f]; }).length, s, cls;
+    if(_gq.running){ s='☁ GitHub に保存中…（'+_GS_FILES[_gq.cur].label+'・'+Math.round((Date.now()-_gq.t0)/1000)+'秒）'+(q?'　あと '+q+' つ順番待ち':''); cls='run'; if(!_gq.tick) _gq.tick=setInterval(_gsBadge,1000); }
+    else { if(_gq.tick){ clearInterval(_gq.tick); _gq.tick=null; }
+      if(Object.keys(_gq.failed).length){ s='⚠ GitHub に保存できていません（押すと、もう一度送る）'; cls='ng'; }
+      else if(_gq.okAt){ var d=new Date(_gq.okAt); s='✓ GitHub に保存しました '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); cls='ok'; }
+      else { el.style.display='none'; return; } }
+    el.className='gs-'+cls; el.textContent=s; el.style.display=''; clearTimeout(el._t);
+    if(cls==='ok') el._t=setTimeout(function(){ el.style.display='none'; },6000); }catch(e){} }
+function _gsMergedNote(n){ try{ var t=document.createElement('div'); t.className='gs-note'; t.textContent='🔀 ほかのタブ・パソコンで入った変更（'+n+'か所）も消さずに、まぜて保存しました'; document.body.appendChild(t); setTimeout(function(){ t.remove(); },7000);
+    var sp=document.getElementById('tab-sku-price'); if(sp&&sp.offsetParent&&typeof renderSkuPrice==='function') renderSkuPrice(); }catch(e){} }
+/* GitHub から読み直す前に、まだ送っていないこちらの変更を取っておく（読み直したあと _gsRestore で戻す） */
+function _gsCapture(){ var keep={};
+  _GS_ORDER.forEach(function(fk){ var B=_gsB(fk), F=_GS_FILES[fk], e={}, any=false;
+    F.f.forEach(function(p){ var n=p[0], mode=p[1], Bf=B?B.f[n]:null;
+      if(mode==='pc'){ var base=Bf||((!B&&_gs.boot&&_gs.bootPath===F.path())?_gs.boot:null); if(!base) return;
+        var L=_gsSnapField('pc',productCache), d={}, g={}, k=0;
+        _gsU(base.m,L.m).forEach(function(c){ if(L.m[c]!==base.m[c]){ d[c]={b:base.m[c],l:L.m[c]}; k++; } });
+        var Bg=base.g||{}, Lg=L.g||{}; _gsU(Bg,Lg).forEach(function(s){ if(Lg[s]!==Bg[s]){ g[s]={b:Bg[s],l:Lg[s]}; k++; } });
+        if(k){ e[n]={mode:mode,d:d,g:g}; any=true; } return; }
+      if(!Bf) return;
+      if(mode==='keys'){ var L2=_gsSnapField('keys',_gsGet(n)), d2={}, k2=0; _gsU(Bf.h,L2.m).forEach(function(c){ if(_gsH(L2.m[c])!==(Bf.h[c]===undefined?'-':Bf.h[c])){ d2[c]=L2.m[c]; k2++; } }); if(k2){ e[n]={mode:mode,d:d2}; any=true; } return; }
+      var v=_gsGet(n), s=_gsJ(v); if(_gsH(s)!==Bf.h){ e[n]={mode:mode,v:v}; any=true; } });
+    if(any) keep[fk]=e; });
+  return keep; }
+function _gsRestore(keep){ var nAll=0, files=[];
+  Object.keys(keep||{}).forEach(function(fk){ var e=keep[fk], n0=nAll;
+    Object.keys(e).forEach(function(n){ var x=e[n];
+      if(x.mode==='pc'){ var pc=productCache; Object.keys(x.d).forEach(function(c){ var cur=_gsJ(pc[c]), v=_gsM3(x.d[c].b,x.d[c].l,cur,1); if(v!==cur){ if(v===undefined) delete pc[c]; else pc[c]=JSON.parse(v); nAll++; } });
+        var gk=Object.keys(x.g||{}); if(gk.length){ var G=pc.__global__||(pc.__global__={}); gk.forEach(function(s){ var cur=_gsJ(G[s]), v=_gsM3(x.g[s].b,x.g[s].l,cur,1); if(v!==cur){ if(v===undefined) delete G[s]; else G[s]=JSON.parse(v); nAll++; } }); try{ if(G.changeLogs) globalChangeLogs=G.changeLogs; }catch(_){} } }
+      else if(x.mode==='keys'){ var o=_gsGet(n); if(_gsIsObj(o)) Object.keys(x.d).forEach(function(c){ if(x.d[c]===undefined) delete o[c]; else o[c]=JSON.parse(x.d[c]); nAll++; }); }
+      else { _gsSetWhole(n,x.v); nAll++; } });
+    if(nAll>n0) files.push(fk); });
+  if(files.indexOf('data')>=0){ try{ saveProductCache(); }catch(e){} }
+  return {n:nAll,files:files}; }
+/* ④ 送っていない商品の変更の控え（IndexedDB） */
+var _gsDbP=null;
+function _gsDb(){ if(_gsDbP) return _gsDbP; _gsDbP=new Promise(function(res,rej){ try{ var r=indexedDB.open('adcheck_sync',1); r.onupgradeneeded=function(){ r.result.createObjectStore('pending'); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); _gsDbP.catch(function(){ _gsDbP=null; }); return _gsDbP; }
+function _gsIdb(mode,fn){ return _gsDb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('pending',mode), st=tx.objectStore('pending'), out=fn(st); tx.oncomplete=function(){ res(out&&('result' in out)?out.result:undefined); }; tx.onerror=function(){ rej(tx.error); }; }); }); }
+function _gsNz(v){ return v===null?undefined:v; }
+function _gsJournalNow(){ try{ var B=_gsB('data'); if(!B||!B.f.productCache) return; var base=B.f.productCache, L=_gsSnapField('pc',productCache), d={}, g={}, n=0;
+    _gsU(base.m,L.m).forEach(function(c){ if(L.m[c]!==base.m[c]){ d[c]={b:base.m[c]===undefined?null:base.m[c], l:L.m[c]===undefined?null:L.m[c]}; n++; } });
+    var Bg=base.g||{}, Lg=L.g||{}; _gsU(Bg,Lg).forEach(function(s){ if(Lg[s]!==Bg[s]){ g[s]={b:Bg[s]===undefined?null:Bg[s], l:Lg[s]===undefined?null:Lg[s]}; n++; } });
+    var key=B.path+'|'+_gs.tab;
+    _gsIdb('readwrite',function(st){ if(n) st.put({at:Date.now(),path:B.path,d:d,g:g,n:n},key); else st.delete(key); }).catch(function(){}); }catch(e){} }
+function _gsJournalSoon(){ clearTimeout(_gs.jT); _gs.jT=setTimeout(_gsJournalNow,600); }
+async function _gsJournalLoad(){ var path=_ghFile(), mine=path+'|'+_gs.tab, ents=[];
+  await _gsIdb('readonly',function(st){ var rq=st.openCursor(); rq.onsuccess=function(){ var c=rq.result; if(!c) return; if(String(c.key).indexOf(path+'|')===0&&c.key!==mine) ents.push({k:c.key,v:c.value}); c.continue(); }; return null; });
+  if(!ents.length) return 0;
+  var n=0, old=Date.now()-2*86400000, pc=productCache;
+  ents.sort(function(a,b){ return (a.v.at||0)-(b.v.at||0); }).forEach(function(e){ var v=e.v; if(!v||!(v.at>old)) return;
+    Object.keys(v.d||{}).forEach(function(c){ var cur=_gsJ(pc[c]), x=_gsM3(_gsNz(v.d[c].b),_gsNz(v.d[c].l),cur,1); if(x!==cur){ if(x===undefined) delete pc[c]; else pc[c]=JSON.parse(x); n++; } });
+    var gk=Object.keys(v.g||{}); if(gk.length){ var G=pc.__global__||(pc.__global__={}); gk.forEach(function(s){ var cur=_gsJ(G[s]), x=_gsM3(_gsNz(v.g[s].b),_gsNz(v.g[s].l),cur,1); if(x!==cur){ if(x===undefined) delete G[s]; else G[s]=JSON.parse(x); n++; } }); } });
+  await _gsIdb('readwrite',function(st){ ents.forEach(function(e){ st.delete(e.k); }); return null; }).catch(function(){});
+  if(n){ try{ saveProductCache(); }catch(e){}
+    try{ var t=document.createElement('div'); t.className='gs-note'; t.textContent='↩ 前に GitHub へ送りきれていなかった変更（'+n+'か所）を戻しました。これから送ります'; document.body.appendChild(t); setTimeout(function(){ t.remove(); },8000); }catch(e){}
+    setTimeout(function(){ saveProductCacheToGitHub().catch(function(){}); },2500); }
+  return n; }
+window.addEventListener('pagehide',function(){ try{ clearTimeout(_gs.jT); _gsJournalNow(); }catch(e){} });
+window.addEventListener('beforeunload',function(e){ if(_gsBusy()){ e.preventDefault(); e.returnValue='GitHub に保存している途中です。閉じると保存が終わりません。'; return e.returnValue; } });
 function saveProductCache() {
   try{ _purgeAdNoneWatch(); }catch(e){}
   try {
@@ -3802,8 +3981,10 @@ function saveProductCache() {
     }
   }
   if (typeof _updateStatusCounts === 'function') _updateStatusCounts();
+  try{ _gsJournalSoon(); }catch(e){}   /* ★v1.1670★ まだ送っていない変更を控える */
 }
 loadProductCache(); // 起動時即座に読み込み
+try{ _gs.boot=_gsSnapField('pc',productCache); _gs.bootPath=_ghFile(); }catch(e){}   /* ★v1.1670★ 起動したときの中身（GitHub を読む前に変えたものを、読んだあとに戻すため） */
 
 // ── 商品編集モーダル ──
 let _editItemId = null;
@@ -4444,45 +4625,15 @@ const GH_FILE_LEGACY      = 'data/rpp_data.json';
 const GH_KW_FILE_LEGACY   = 'data/rpp_kw.json';
 const GH_ITEM_FILE_LEGACY = 'data/rpp_item.json';
 
-async function saveProductCacheToGitHub(retryCount = 0) {
+async function saveProductCacheToGitHub() {   /* ★v1.1670★ 順番待ち＋まぜて保存（_gsPush）。前は同時に何本も送れて、あとの送信が前の分を上書きすることがあった */
   try{ _purgeAdNoneWatch(); }catch(e){}
-  const MAX_RETRY = 5;
-  const pat = localStorage.getItem('github_pat');
-  if (!pat) {
+  if (!localStorage.getItem('github_pat')) {
     console.error('[ADcheck] ❌ saveProductCacheToGitHub: GitHub PAT が設定されていません! 設定画面で登録してください');
     throw new Error('GitHub PAT が未設定です。設定 → GitHub PAT を登録してください');
   }
-  // saveToGitHub と並列実行されると SHA 衝突するので、その完了を待つ
-  if (_saveToGitHubInFlight) {
-    console.log('[ADcheck] saveProductCacheToGitHub: 他の保存処理を待機中...');
-    try { await _saveToGitHubInFlight; } catch(e) {}
-  }
-  const headers = {
-    'Authorization': `token ${pat}`,
-    'Accept': 'application/vnd.github.v3+json',
-    'Content-Type': 'application/json'
-  };
-  const file = _ghFile();
-  const getRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${file}`, { headers, cache: 'no-store' });
-  const sha = getRes.ok ? (await getRes.json()).sha : null;
-  const base64 = btoa(unescape(encodeURIComponent(JSON.stringify({ productCache, calEvents, nichinichiRows, dailyRows, salesRows }))));
-  const body = { message: 'Update productCache', content: base64 };
-  if (sha) body.sha = sha;
-  const putRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${file}`, {
-    method: 'PUT', headers, body: JSON.stringify(body)
-  });
-  if (!putRes.ok) {
-    const e = await putRes.json();
-    // 409ならリトライ
-    if (putRes.status === 409 && retryCount < MAX_RETRY) {
-      console.warn(`[ADcheck] saveProductCacheToGitHub 409, retry ${retryCount+1}/${MAX_RETRY}`);
-      await new Promise(r => setTimeout(r, 500 + retryCount * 300));
-      return saveProductCacheToGitHub(retryCount + 1);
-    }
-    console.error('[ADcheck] saveProductCacheToGitHub 失敗:', putRes.status, e);
-    throw new Error(e.message || putRes.status);
-  }
+  const r = await _gsPush(['data']);
   console.log('[ADcheck] saveProductCacheToGitHub 成功');
+  return r;
 }
 
 // readFiles処理中のsaveToGitHub重複呼び出しを抑制するフラグ
@@ -4602,11 +4753,11 @@ async function saveToGitHub(options = {}) {
     }
     const _onProg = options.onProgress || (() => {});
     _onProg(0, 3);
-    await _ghPut(_ghFile(),     { productCache, calEvents, nichinichiRows, dailyRows, salesRows });
+    await _gsPush(['data']);   /* ★v1.1670★ 順番待ち＋まぜて保存 */
     _onProg(1, 3);
-    await _ghPut(_ghItemFile(), { DB, itemDailyData });
+    await _gsPush(['item']);
     _onProg(2, 3);
-    await _ghPut(_ghKwFile(),   { kwRows });
+    await _gsPush(['kw']);
     _onProg(3, 3);
 
   } catch(e) {
@@ -4675,7 +4826,23 @@ function _ghTake(path){   // 先読み済みならそれを使う（1回だけ�
   return _ghGet(path).catch(() => null);
 }
 
+/* ★v1.1670★ 読み直す前に保存の順番待ちが終わるのを待ち、まだ送っていないこちらの変更は、読み直したあとに戻す */
 async function loadFromGitHub() {
+  try{ await _gsIdle(); }catch(e){}
+  let keep = null; try{ keep = _gsCapture(); }catch(e){ console.warn('[ADcheck] 変更の控えに失敗', e); }
+  const r = await _loadFromGitHub0();
+  try{
+    const R = _gsRestore(keep);
+    if (R.n) {
+      console.log('[ADcheck] GitHub を読み直しても、まだ送っていない変更 '+R.n+'か所 を残しました', R.files);
+      if (!_readFilesInProgress) setTimeout(function(){ _gsPush(R.files).catch(function(){}); }, 1500);
+    }
+  }catch(e){ console.warn('[ADcheck] 変更を戻せませんでした', e); }
+  if (_gsB('data')) _gs.boot = null;
+  if (!_gs.jDone && _gsB('data')) { _gs.jDone = true; try{ await _gsJournalLoad(); }catch(e){ console.warn('[ADcheck] 控えの読み込みに失敗', e); } }
+  return r;
+}
+async function _loadFromGitHub0() {
   try {
     // ★v1.1420★ 大きいファイルを先に同時に取りに行く（下の処理はここで取ったものを使う）
     try { _ghPre = {}; if (localStorage.getItem('github_pat')) _ghPrefetch([_ghFile(), _ghItemFile(), _ghKwFile(), 'data/analyze_memo_shared.json']); } catch(e) {}
@@ -4711,7 +4878,7 @@ async function loadFromGitHub() {
       usedLegacy = true;
     }
     if (!res.ok) return false;
-    const data = await res.json();
+    const data = await _gsReadJson(res, usedLegacy ? null : 'data');   /* ★v1.1670★ 読んだ中身を「前の中身」として覚える */
     try {
       const _rowsEmpty = (!data.nichinichiRows || data.nichinichiRows.length === 0)
                       && (!data.dailyRows || data.dailyRows.length === 0)
@@ -4783,7 +4950,7 @@ async function loadFromGitHub() {
         const itemPath = usedLegacy ? GH_ITEM_FILE_LEGACY : _ghItemFile();
         const itemRes = await _apiFetch(itemPath);
         if (itemRes.ok) {
-          const itemData = await itemRes.json();
+          const itemData = await _gsReadJson(itemRes, usedLegacy ? null : 'item');
           if (itemData.DB) Object.assign(DB, itemData.DB);
           if (itemData.itemDailyData) Object.assign(itemDailyData, itemData.itemDailyData);
         }
@@ -4793,7 +4960,7 @@ async function loadFromGitHub() {
         const kwPath = usedLegacy ? GH_KW_FILE_LEGACY : _ghKwFile();
         const kwRes = await _apiFetch(kwPath);
         if (kwRes.ok) {
-          const kwData = await kwRes.json();
+          const kwData = await _gsReadJson(kwRes, usedLegacy ? null : 'kw');
           if (kwData.kwRows) { kwRows = kwData.kwRows; }
         }
       } catch(e) { console.warn('[ADcheck] KW読込エラー:', e); }
