@@ -624,6 +624,12 @@ tfoot.cw-wrow-foot td.cw-wrow-td.is-locked { background: #e0ecff !important; }
 .cw-wrow-lock { max-width: 100%; overflow: hidden; white-space: nowrap; cursor: pointer; font: inherit; font-size: 10.5px; font-weight: 700; line-height: 1.3;
   padding: 1px 5px; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; color: #64748b; }
 .cw-wrow-lock:hover { border-color: #2563eb; color: #2563eb; }
+.cw-wrow-al { display: inline-flex; }   /* ★v1.1697★ 寄せ（左・中・右） */
+.cw-wrow-al button { font: inherit; font-size: 10px; font-weight: 700; line-height: 1.2; padding: 0 4px; border: 1px solid #cbd5e1; background: #fff; color: #64748b; cursor: pointer; }
+.cw-wrow-al button + button { margin-left: -1px; }
+.cw-wrow-al button:first-child { border-radius: 4px 0 0 4px; } .cw-wrow-al button:last-child { border-radius: 0 4px 4px 0; }
+.cw-wrow-al button:hover { border-color: #f59e0b; color: #b45309; }
+.cw-wrow-al button.on { background: #f59e0b; border-color: #d97706; color: #fff; position: relative; }
 .cw-wrow-lock.is-locked { background: #2563eb; border-color: #1d4ed8; color: #fff; }
 
 /* ---------- 表の下の帯（使える幅・表の幅・残り・ロック中｜キャンセル・終える） ---------- */
@@ -1213,7 +1219,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1696</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1697</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3893,6 +3899,7 @@ function _gpCalc(c,o,C){ var g=_gpGet(c), r=(g.r||{})[o.p]||{}, cost=o.auto,   /
 function _gpYen(v){ return (v<0?'−':'')+'¥'+Math.abs(Math.round(v)).toLocaleString(); }
 function _gpRateCol(r){ return r==null?'#94a3b8':(r<0?'#dc2626':(r<10?'#ea580c':(r<20?'#ca8a04':'#15803d'))); }
 function renderSkuGp(){
+  try{ _pfRatesCache={}; }catch(e){}
   var cont=document.getElementById('tab-sku-gp'); if(!cont) return;
   var st=_sp30(), C=_gpConf(), q=(_gpQ||'').trim().toLowerCase();
   var codes=Object.keys(productCache).filter(function(c){ var pc=productCache[c]; return c!=='__global__'&&pc&&!pc.retired&&(pc.itemNumber||st.m[c]); });
@@ -4029,6 +4036,7 @@ function _spZkBar(){ var D=_zk.data, G=(productCache.__global__||{}).neSetAt, s;
   return '<div class="sc-zk" id="spZk">'+s+'<span style="flex:1"></span><span class="sc-st" style="font-size:11px">'+(G?'NEセット商品データ：中身が入っているセット <b>'+_spNeCount().toLocaleString()+'</b>（最後に入れたのは '+_neWhen(G.at)+'・'+G.n+'セットの CSV）':'NEセット商品データ：まだ入れていません')+'</span></div>'; }
 function _zkAfter(){ var pp=document.getElementById('tab-sku-price'); if(pp&&pp.classList.contains('active')){ var b=pp.querySelector('.sp-box'), sy=b?b.scrollTop:0, n=_spShown; renderSkuPrice(); while(_spShown<n&&_spShown<_spList2.length) _spMore(); var b2=pp.querySelector('.sp-box'); if(b2) b2.scrollTop=sy; }
   var pc=document.getElementById('tab-sku-cost'); if(pc&&pc.classList.contains('active')) _scRender();
+  try{ _pfRatesCache={}; }catch(e){}
   if(_profitView&&_currentTab==='products'){ try{ renderTable(); }catch(e){} }   /* ★v1.1693★ 原価が読めたら予想利益を出し直す */
   if(typeof _monthlyPf!=='undefined'&&_monthlyPf&&_currentTab==='monthly'){ try{ _renderMonthlyTable(nichinichiRows); }catch(e){} }   /* ★v1.1696★ */
   var pg=document.getElementById('tab-sku-gp'); if(pg&&pg.classList.contains('active')){ var gb=document.getElementById('gpBox'), gy=gb?gb.scrollTop:0; renderSkuGp(); var gb2=document.getElementById('gpBox'); if(gb2) gb2.scrollTop=gy; } }   /* ★v1.1684★ */
@@ -19488,6 +19496,7 @@ document.addEventListener('mouseover', function(e){ const td = e.target && e.tar
 document.addEventListener('scroll', function(){ const t = document.getElementById('clTip'); if (t) { t.style.display = 'none'; t._for = null; } }, true);
 var _profitView=false, _monthlyPf=false;   /* ★v1.1693★ 利益-売上データ＝商品-売上データの表に「予想利益・予想利益率」を足したもの（同じパネルを使う） */
 function switchTab(tab) {
+  try{ _pfRatesCache = {}; }catch(e){}   /* ★v1.1697★ 価格ごとの利益率は、タブを開き直したときに作り直す（同じタブの中では使い回す） */
   if (tab === 'profit') { _profitView = true; tab = 'products'; } else if (tab === 'products') { _profitView = false; }
   if (tab === 'monthly-pf') { _monthlyPf = true; tab = 'monthly'; } else if (tab === 'monthly') { _monthlyPf = false; }   /* ★v1.1696★ 全-月別データ（粗利・純利益）＝全-月別データ詳細と同じパネル */
   try{ const _pv = _currentTab; if (_pv !== tab) { [['graph','graph'],['item-graph','item']].forEach(function(x){ const S = _XT[x[1]]; if (_pv === x[0] && S && S.sel.length) { S.sel = []; S.keep = false; setTimeout(function(){ _xtRender(x[1]); }, 0); } }); } }catch(e){}   // ★v1.1597★ 「＋項目を追加」で足した列は、そのタブを離れたら消す（全体情報と同じく、一度閉じたら消える）
@@ -21333,13 +21342,19 @@ function renderTable() { renderPage(); }
    原価は個別-価格入力、送料・手数料などは個別-粗利益確認で入れたもの。どちらかが無いと出せない（「—」で、乗せると理由） */
 var _pfCache={};
 function _pfOn(){ return !!(_profitView && _currentTab==='products' && !_subTabFilter && !(typeof _marathonView!=='undefined'&&_marathonView)); }
+/* ★v1.1697★ 軽くした：商品ごとの「価格ごとの利益率」は月によって変わらないので、1回だけ作って使い回す（前は 月 × 商品 の数だけ、全部のセットの原価を計算し直していた） */
+var _pfRatesCache={}, _pfRatesSig='';
+function _pfRates(code){ var sig=(_zk.data?'z':'-')+'|'+JSON.stringify(_gpConf()); if(sig!==_pfRatesSig){ _pfRatesCache={}; _pfRatesSig=sig; }
+  var c=_pfRatesCache[code]; if(c) return c;
+  var C=_gpConf(), R=_gpRows(code), ok=[]; R.forEach(function(o){ var k=_gpCalc(code,o,C); if(k.rate!=null) ok.push({p:o.p,rate:k.rate,pr:k.pr}); });
+  c={ok:ok,nAll:R.length,reason:!R.length?'価格がまだありません（個別-価格入力）':(R.some(function(o){ return o.auto==null; })?'原価がまだです（個別-価格入力）':'送料がまだです（個別-粗利益確認）')};
+  _pfRatesCache[code]=c; return c; }
 function _pfFor(code, ym, ag){ var key=code+'|'+ym; if(Object.prototype.hasOwnProperty.call(_pfCache,key)) return _pfCache[key];
-  var r=null; try{ var tot=(ag&&ag.totSales)||0, units=(ag&&(ag.totUnits||ag.totOrders))||0, C=_gpConf(), R=_gpRows(code), ok=[];
-    R.forEach(function(o){ var k=_gpCalc(code,o,C); if(k.rate!=null) ok.push({p:o.p,rate:k.rate,pr:k.pr}); });
+  var r=null; try{ var tot=(ag&&ag.totSales)||0, units=(ag&&(ag.totUnits||ag.totOrders))||0, RT=_pfRates(code), ok=RT.ok;
     var avg=units>0?tot/units:null;
     if(ok.length){ var best=ok[0]; if(avg!=null) ok.forEach(function(x){ if(Math.abs(x.p-avg)<Math.abs(best.p-avg)) best=x; });
-      r={rate:best.rate,price:best.p,avg:avg,profit:tot*best.rate/100,n:ok.length,nAll:R.length}; }
-    else r={none:true,reason:!R.length?'価格がまだありません（個別-価格入力）':(R.some(function(o){ return o.auto==null; })?'原価がまだです（個別-価格入力）':'送料がまだです（個別-粗利益確認）')};
+      r={rate:best.rate,price:best.p,avg:avg,profit:tot*best.rate/100,n:ok.length,nAll:RT.nAll}; }
+    else r={none:true,reason:RT.reason};
   }catch(e){ r=null; }
   _pfCache[key]=(r&&!r.none)?r:null; if(r&&r.none) _pfCache[key+'|why']=r.reason; return _pfCache[key]; }
 /* ★v1.1695★ 広告費＝全広告実績＋CA実績（売上ROAS の分母と同じ） */
@@ -22680,6 +22695,7 @@ function _colwToast(msg){ let t = document.getElementById('colwToast'); if (!t){
       if (!p.colWidths || typeof p.colWidths !== 'object') p.colWidths = {};
       if (!p.colLocks || typeof p.colLocks !== 'object') p.colLocks = {};
       if (!p.colLayouts || typeof p.colLayouts !== 'object') p.colLayouts = {};
+      if (!p.colAligns || typeof p.colAligns !== 'object') p.colAligns = {};   /* ★v1.1697★ 列の寄せ（left / center / right） */
       if (typeof p.updatedAt !== 'string') p.updatedAt = '';
       return p;
     }
@@ -22768,6 +22784,36 @@ function _colwToast(msg){ let t = document.getElementById('colwToast'); if (!t){
       if (px == null) delete prefs.colWidths[s.sig + '|' + key];
       else prefs.colWidths[s.sig + '|' + key] = Math.round(px);
       touch('列幅'); dirty = true;
+    }
+    /* ★v1.1697★ 列の寄せ：幅と同じく、表の型（sig）ごとに持つ。無いときは元のまま */
+    function alignOf(th, sg) {
+      const key = th && th.dataset && th.dataset.resizeKey; if (!key) return null;
+      const s = sg || sigOf(th.closest('table')); const A = prefs.colAligns || {};
+      if (s && forked(s.sig)) return A[s.sig + '|' + key] || null;
+      return A[key] || null;
+    }
+    function setAlign(th, al) {
+      const table = th.closest('table'); const s = fork(table); const key = th.dataset.resizeKey;
+      if (!s || !key) return;
+      const sk = s.sig + '|' + key; if (!prefs.colAligns) prefs.colAligns = {};
+      if (!al || prefs.colAligns[sk] === al) delete prefs.colAligns[sk]; else prefs.colAligns[sk] = al;   // 同じボタンをもう一度押すと元に戻す
+      touch('列の寄せ'); dirty = true;
+    }
+    function applyAligns() {   // 見出しと本文のセルを、列の番号で寄せる（style をまとめて1つ）
+      let st = document.getElementById('cw-align-style');
+      const css = [];
+      managed().forEach(table => {
+        const sg = sigOf(table); if (!sg) return;
+        if (table.dataset.cwSig !== sg.sig) table.dataset.cwSig = sg.sig;
+        Array.from(headRow(table).children).forEach((th, i) => {
+          const al = alignOf(th, sg); if (!al) return;
+          const sel = 'table[data-cw-sig="' + sg.sig + '"]';
+          css.push(sel + '>thead>tr>th:nth-child(' + (i + 1) + '),' + sel + '>tbody>tr>td:nth-child(' + (i + 1) + '){text-align:' + al + ' !important}');
+        });
+      });
+      const txt = Array.from(new Set(css)).join('\n');
+      if (!st) { if (!txt) return; st = document.createElement('style'); st.id = 'cw-align-style'; document.head.appendChild(st); }
+      if (st.textContent !== txt) st.textContent = txt;
     }
     function toggleLock(th) {
       const table = th.closest('table'); const s = fork(table); const key = th.dataset.resizeKey;
@@ -22912,6 +22958,7 @@ function _colwToast(msg){ let t = document.getElementById('colwToast'); if (!t){
         });
       });
       fitFixed();
+      try { applyAligns(); } catch (e) {}
     }
     function applyW(th, w) { th.style.width = w + 'px'; th.style.minWidth = w + 'px'; th.style.maxWidth = w + 'px'; }
     function visibleSum(table) {
@@ -23039,6 +23086,7 @@ function _colwToast(msg){ let t = document.getElementById('colwToast'); if (!t){
         const lk = isLocked(th, sg);
         return '<td class="' + cls(th) + ' cw-wrow-td' + (lk ? ' is-locked' : '') + '"><span class="cw-wrow">'
           + '<input type="number" class="cw-wrow-in" min="' + opt.minPx + '" max="' + opt.maxPx + '" step="1" data-ci="' + ci + '"' + (lk ? ' disabled' : '') + ' title="この列の幅（px）。入力して Enter か欄の外をクリック">'
+          + '<span class="cw-wrow-al">' + [['left','左'],['center','中'],['right','右']].map(a => '<button type="button" data-ci="' + ci + '" data-al="' + a[0] + '" class="' + (alignOf(th, sg) === a[0] ? 'on' : '') + '" title="この列を' + a[1] + '寄せにする（もう一度押すと元に戻す）">' + a[1] + '</button>').join('') + '</span>'   /* ★v1.1697★ 寄せ */
           + '<button type="button" class="cw-wrow-lock' + (lk ? ' is-locked' : '') + '" data-ci="' + ci + '" title="' + (lk ? 'ロック中（押すと解除）' : '押すとこの幅でロック') + '">' + (lk ? 'ロック中' : 'ロック') + '</button>'
           + '</span></td>';
       }).join('') + '</tr>';
@@ -23104,6 +23152,8 @@ function _colwToast(msg){ let t = document.getElementById('colwToast'); if (!t){
       const t = e.target; if (!t || !t.closest) return;
       const lockBtn = t.closest('.cw-wrow-lock');
       if (lockBtn) { e.preventDefault(); e.stopPropagation(); const th = thOfInput(lockBtn); if (th) { toggleLock(th); apply(); wrowSyncAll(); } return; }
+      const alBtn = t.closest('.cw-wrow-al button');   /* ★v1.1697★ 寄せ */
+      if (alBtn) { e.preventDefault(); e.stopPropagation(); const th = thOfInput(alBtn); if (th) { setAlign(th, alBtn.dataset.al); apply(); wrowSyncAll(); } return; }
       if (t.closest('.cw-cancel')) { e.preventDefault(); e.stopPropagation(); closeMenu(); cancel(); return; }
       if (t.closest('.cw-end')) { e.preventDefault(); e.stopPropagation(); closeMenu(); setMode(false); return; }
       // 幅調整中は見出しを押しても並び替えしない（捕獲フェーズで全部止める。知らせは出さない）
@@ -23111,7 +23161,7 @@ function _colwToast(msg){ let t = document.getElementById('colwToast'); if (!t){
     }, true);
 
     // ---------------------------------------------------------------- モード・キャンセル（§6-5・§6-6）
-    function snapTake() { return JSON.parse(JSON.stringify({ w: prefs.colWidths, l: prefs.colLocks })); }
+    function snapTake() { return JSON.parse(JSON.stringify({ w: prefs.colWidths, l: prefs.colLocks, a: prefs.colAligns || {} })); }
     function setMode(next) {
       const was = on; on = !!next;
       if (!was && on) { snap = snapTake(); dirty = false; }
@@ -23126,7 +23176,7 @@ function _colwToast(msg){ let t = document.getElementById('colwToast'); if (!t){
       let changed = false;
       if (snap) {
         changed = JSON.stringify(snapTake()) !== JSON.stringify(snap);
-        if (changed) { prefs.colWidths = JSON.parse(JSON.stringify(snap.w)); prefs.colLocks = JSON.parse(JSON.stringify(snap.l)); touch('列幅のキャンセル'); }
+        if (changed) { prefs.colWidths = JSON.parse(JSON.stringify(snap.w)); prefs.colLocks = JSON.parse(JSON.stringify(snap.l)); prefs.colAligns = JSON.parse(JSON.stringify(snap.a || {})); touch('列幅のキャンセル'); }
       }
       dirty = false;      // ★終えるときの onFinish（まとめて反映）は呼ばない
       if (typeof opt.onCancel === 'function') { try { opt.onCancel(changed); } catch (e) {} }   /* ★ADcheck★ */
