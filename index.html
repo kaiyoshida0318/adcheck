@@ -1220,7 +1220,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1701</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1703</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1649,6 +1649,7 @@ _adcMark('script');
           <div id="graphDayPresets" style="display:none;gap:4px"><button id="graphDP60" onclick="setGraphDayPreset('60')" style="font-size:11px;padding:4px 10px;border-radius:4px;border:1px solid #f97316;background:#f97316;color:#fff;cursor:pointer;white-space:nowrap">30日</button><button id="graphDP2M" onclick="setGraphDayPreset('2month')" style="font-size:11px;padding:4px 10px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);color:var(--text3);cursor:pointer;white-space:nowrap">先月-今月</button><button id="graphDPTM" onclick="setGraphDayPreset('thismonth')" style="font-size:11px;padding:4px 10px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);color:var(--text3);cursor:pointer;white-space:nowrap">今月</button></div>
           <select id="graphMetricSel" class="toolbar-month" onchange="renderGraph()" style="font-size:13px;padding:6px 12px">
             <option value="sales">売上（総売上/SEO/広告）</option>
+            <option value="profit">粗利・純利益</option><!-- ★v1.1703★ 売上と実績額の間 -->
             <option value="spend">実績額</option>
             <option value="spend_ratio">実績額-割合 (KW/20円)</option>
             <option value="roas">ROAS-メイン</option>
@@ -4040,6 +4041,7 @@ function _zkAfter(){ var pp=document.getElementById('tab-sku-price'); if(pp&&pp.
   try{ _pfRatesCache={}; }catch(e){}
   if(_profitView&&_currentTab==='products'){ try{ renderTable(); }catch(e){} }   /* ★v1.1693★ 原価が読めたら予想利益を出し直す */
   if(typeof _monthlyPf!=='undefined'&&_monthlyPf&&_currentTab==='monthly'){ try{ _renderMonthlyTable(nichinichiRows); }catch(e){} }   /* ★v1.1696★ */
+  if(_currentTab==='graph'&&(document.getElementById('graphMetricSel')||{}).value==='profit'){ try{ renderGraph(); }catch(e){} }   /* ★v1.1703★ 全-日月別グラフの粗利・純利益 */
   var pg=document.getElementById('tab-sku-gp'); if(pg&&pg.classList.contains('active')){ var gb=document.getElementById('gpBox'), gy=gb?gb.scrollTop:0; renderSkuGp(); var gb2=document.getElementById('gpBox'); if(gb2) gb2.scrollTop=gy; } }   /* ★v1.1684★ */
 /* ★v1.1663★ インポートの「反映する」のあと、保存の流れを見せる：
    ① データを入れる → ② このパソコンに保存 → ③ GitHub に送る（経過の秒数）→ 完了（止まった画面＋かかった秒数）。
@@ -10966,7 +10968,8 @@ function _renderGraphTable(labels, datasets) {
   const fmtVal = (v, ds) => {
     if (v === null || v === undefined || v === 0) return '<span style="color:var(--text3)">—</span>';
     const lbl = ds.label || '';
-    if (lbl.includes('ROAS') || lbl.includes('CVR') || lbl.includes('割合') || lbl.includes('%')) return Math.round(v * 10) / 10 + '%';
+    if (ds._pct || lbl.includes('ROAS') || lbl.includes('CVR') || lbl.includes('割合') || lbl.includes('%')) return Math.round(v * 10) / 10 + '%';   /* ★v1.1703★ _pct＝率の列（粗利率・純利益率） */
+    if (v < 0) return '−¥' + Math.abs(Math.round(v)).toLocaleString();
     return '¥' + Math.round(v).toLocaleString();
   };
 
@@ -11530,6 +11533,50 @@ function renderGraph(_capMetric) {
     });
     _applyGlobalClLines(_chartInstance, labels);
     _renderGraphTable(labels, _chartInstance.data.datasets);
+    _renderGraphToggles();
+    _yearifyGraph(_chartInstance, labels);
+    return;
+  }
+
+  /* ★v1.1703★ 粗利・純利益：線は 粗利・純利益の2本。下の表には 粗利率・純利益率も足す。
+     月別：全-月別データと同じ計算（_pfMonCalc：その月の粗利率＝原価が出ている商品の、売上で重みづけした粗利率。粗利＝総売上×粗利率。純利益＝粗利−（実績額＋CA実績））
+     日別：その日の総売上 × その月の粗利率。純利益＝粗利 −（その日の実績額＋その日の CA 実績） */
+  if (metric === 'profit') {
+    try{ _pfCache = {}; _pfMonCache = {}; }catch(e){}
+    if (!window._graphCapturing && !_zk.data && !_zk.loading && !_zk.needKey && !_zk.err && typeof createZaikoCost === 'function') { try{ _zkLoad(false); }catch(e){} }   /* 原価を読むと、_zkAfter で描き直す */
+    const salesByYm = {}, salesByDate = {};
+    salesRows.forEach(s => { if (s.ym) salesByYm[s.ym] = (salesByYm[s.ym] || 0) + s.sales; if (s.date) salesByDate[s.date] = (salesByDate[s.date] || 0) + s.sales; });
+    const caByDate = {}; try{ if (typeof couponAdvanceRows !== 'undefined' && (!couponAdvanceRows || !couponAdvanceRows.length)) _cpaLoad(); (couponAdvanceRows || []).forEach(x => { if (x && x.date) caByDate[x.date] = (caByDate[x.date] || 0) + (x.spend || 0); }); }catch(e){}
+    const P = rows.map(r => { const c = r.code || '';
+      if (_graphPeriod === 'daily' && c.length === 8) { const dk = c.slice(0,4)+'-'+c.slice(4,6)+'-'+c.slice(6,8), tot = salesByDate[dk] || 0, M = _pfMonCalc({ code: c.slice(0,6), spend: 0 }, 1, 0);
+        if (M.rate == null || !(tot > 0)) return { gp: null, rate: null, net: null, nr: null, cov: M.cov };
+        const gp = tot * M.rate / 100, net = gp - ((r.spend || 0) + (caByDate[dk] || 0)); return { gp: gp, rate: M.rate, net: net, nr: net / tot * 100, cov: M.cov }; }
+      const tot = salesByYm[c.slice(0,6)] || 0; return _pfMonCalc(r, tot, 0); });
+    const dGp = P.map(x => x.gp), dNet = P.map(x => x.net);
+    const _yen = v => (v < 0 ? '−¥' : '¥') + Math.abs(Math.round(v)).toLocaleString();
+    _chartInstance = new Chart(canvas, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label: '粗利',   data: dGp,  borderColor: '#d9771a', backgroundColor: '#d9771a22', borderWidth: 2.5, pointRadius: 3, tension: 0.3, fill: false, spanGaps: true },
+        { label: '純利益', data: dNet, borderColor: '#db2777', backgroundColor: '#db277722', borderWidth: 2.5, pointRadius: 3, tension: 0.3, fill: false, spanGaps: true },
+      ]},
+      options: {
+        animation: false, responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: true },
+        plugins: { legend: { onClick: _graphLegendNoop, labels: { color: textColor, font: { size: 12 } } }, tooltip: {
+          callbacks: { label: ctx => { const x = P[ctx.dataIndex] || {}, r = ctx.datasetIndex === 0 ? x.rate : x.nr; return ' ' + ctx.dataset.label + ': ' + (ctx.raw == null ? '—' : _yen(ctx.raw)) + (r != null ? '（' + r.toFixed(1) + '%）' : ''); },
+            footer: items => { const x = P[(items[0] || {}).dataIndex] || {}; return x.cov != null && x.cov < 0.995 ? '実数 ' + Math.round(x.cov * 100) + '%（粗利率が出せる商品の売上の割合）' : ''; } }
+        }},
+        scales: {
+          x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+          y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 }, callback: v => _yen(v) } }
+        }
+      }
+    });
+    _applyGlobalClLines(_chartInstance, labels);
+    _renderGraphTable(labels, _chartInstance.data.datasets.concat([   /* 表だけに足す列（線にはしない） */
+      { label: '粗利率',   data: P.map(x => x.rate), borderColor: '#d9771a', _pct: true },
+      { label: '純利益率', data: P.map(x => x.nr),   borderColor: '#db2777', _pct: true } ]));
     _renderGraphToggles();
     _yearifyGraph(_chartInstance, labels);
     return;
@@ -16676,7 +16723,7 @@ function _graphCapture(metric){
   finally{ window.Chart = RealChart; _chartInstance = real; window._graphCapturing = false; }
   return ds || [];
 }
-const _GRAPH_XMETRICS = [['sales','売上'],['spend','実績額'],['spend_ratio','実績額-割合'],['roas','ROAS-メイン'],['roas5','ROAS-5項目'],['cvr','CVR-メイン'],['cvr5','CVR-5項目']];
+const _GRAPH_XMETRICS = [['sales','売上'],['profit','粗利・純利益'],['spend','実績額'],['spend_ratio','実績額-割合'],['roas','ROAS-メイン'],['roas5','ROAS-5項目'],['cvr','CVR-メイン'],['cvr5','CVR-5項目']];
 let _graphXPoolCache = null;
 function _graphXPool(){ if (_graphXPoolCache) return _graphXPoolCache; const out = [], seen = new Set();
   _GRAPH_XMETRICS.forEach(function(a){ (_graphCapture(a[0]) || []).forEach(function(ds){ const lb = ds && ds.label; if (!lb || seen.has(lb)) return; seen.add(lb); out.push({ k: a[0] + '|' + lb, g: a[1], label: (lb === '合計' ? a[1] + ' 合計' : lb) }); });   /* 「合計」だけだと何の合計か分からないので、ページ名を付けて出す */ });
@@ -22129,9 +22176,9 @@ function _applyColWidths(){
     css+='.col-header{grid-template-columns:'+ns+' !important}.item-basic{grid-template-columns:'+ns+' !important}.col-header.with-status{grid-template-columns:'+ws+' !important}.item-basic.with-status{grid-template-columns:'+ws+' !important}';
     /* ★v1.1693★ 利益-売上データ：総売上の右に 予想粗利益・予想粗利益率・予想純利益（★v1.1695★）の3列。
        ★v1.1695★ 全広告ROAS・KW ROAS・20円 ROAS は出さない（実績だけ残す）。並び（DOM の順）に合わせて、幅とそろえ方を決める */
-    { const L=[]; COLW_DEFS.forEach(function(d){ L.push({k:d.k,d:d}); if(d.k==='tot'){ L.push({k:'pf1',w:100,a:'right'}); L.push({k:'pf2',w:64,a:'right'}); L.push({k:'pf3',w:100,a:'right'}); L.push({k:'pf4',w:72,a:'right'}); }   /* ★v1.1701★ 4列 */ }); L.push({k:'end',w:0});
+    { const L=[]; COLW_DEFS.forEach(function(d){ L.push({k:d.k,d:d}); if(d.k==='tot'){ L.push({k:'pf1',w:94,a:'right'}); L.push({k:'pf2',w:60,a:'right'}); L.push({k:'pf3',w:94,a:'right'}); L.push({k:'pf4',w:66,a:'right'}); }   /* ★v1.1701★ 4列 ★v1.1702★ 少しせまく（前と同じ横幅に収める） */ }); L.push({k:'end',w:0});
       const HIDE={roas:1,kwroas:1,roas20:1};
-      const tpl=L.filter(x=>!HIDE[x.k]).map(x=>x.k==='name'?(Math.max(w('name'),190)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');   /* ★v1.1696★ 商品名の幅を決めて、区分・SS/マラソンを右はしまで広げない */
+      const tpl=L.filter(x=>!HIDE[x.k]).map(x=>x.k==='name'?(Math.max(w('name'),170)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');   /* ★v1.1696★ 商品名の幅を決めて、区分・SS/マラソンを右はしまで広げない */
       css+='.col-header.with-status.profit{grid-template-columns:'+tpl+' !important}.item-basic.with-status.profit{grid-template-columns:'+tpl+' !important}';
       L.forEach(function(x,i){ const n=i+1; if(HIDE[x.k]){ css+='.col-header.with-status.profit>div:nth-child('+n+'),.item-basic.with-status.profit>div:nth-child('+n+'){display:none !important}'; return; }
         if(x.k==='end') return; const a=x.d?_colwAlignFor(COLW_KEY,COLW_DEFS,x.k):x.a; const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
