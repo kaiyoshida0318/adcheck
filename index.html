@@ -1151,7 +1151,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1660</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1661</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2768,7 +2768,7 @@ function renderSkuPrice(){
     +'<span class="sp-lbl">並び</span><span class="sp-grp">'+btn(_spSort==='sales','売上順',"_spSort='sales';renderSkuPrice()")+btn(_spSort==='num','商品番号順',"_spSort='num';renderSkuPrice()")+'</span>'
     +'<span style="flex:1"></span><button class="sp-bulk" onclick="_spImpOpen()">⬆ 基礎情報インポート</button><button class="sp-bulk" onclick="_neImpOpen()">⬆ NEセット商品データインポート</button>'   /* ★v1.1659★ */
     +'</div>'+_spZkBar()
-    +'<div class="sp-note">商品番号ごとに、SKU（セット商品コード）・バリエーション名・価格と、NE のセット商品の中身（商品コード × 数量）・原価を並べています。原価＝（在庫金額計算くんの最新の便の原価 × 数量）の合計です。価格は「⬆ インポート」で RMS の CSV から入れます（RMS で価格を変えたら、インポートし直してください）。インポートしていない商品は、「＋ 価格を追加」で手で入れられます。右はしは直近30日（'+_spMd(st.S)+'〜'+_spMd(st.L)+'）の売上個数・売上件数・平均単価です。</div>'
+    +'<div class="sp-note">商品番号ごとに、SKU（セット商品コード）・バリエーション名・価格と、NE のセット商品の中身（商品コード × 数量）・原価を並べています。原価＝（在庫金額計算くんの最新の便の原価 × 数量）の合計です。最新の便の原価が空の商品は、平均原価を使います（「平均」の印）。価格は「⬆ インポート」で RMS の CSV から入れます（RMS で価格を変えたら、インポートし直してください）。インポートしていない商品は、「＋ 価格を追加」で手で入れられます。右はしは直近30日（'+_spMd(st.S)+'〜'+_spMd(st.L)+'）の売上個数・売上件数・平均単価です。</div>'
     +'<div class="sp-box"><table class="sp-tbl sp-v"><thead><tr><th style="width:44px"></th><th style="text-align:left;width:220px">商品番号・商品名<div class="sp-sub">商品管理番号</div></th><th style="text-align:left;width:210px">セット商品コード</th><th style="text-align:left;width:250px">バリエーション名</th><th style="width:76px">価格</th><th style="text-align:left;width:270px">結びつけ（NE）<div class="sp-sub">中身の商品コード × 数量</div></th><th style="width:80px">原価<div class="sp-sub">在庫金額計算くん</div></th><th style="width:64px">原価率</th><th style="width:80px">売上個数<div class="sp-sub">直近30日</div></th><th style="width:80px">売上件数<div class="sp-sub">直近30日</div></th><th style="width:80px">平均単価<div class="sp-sub">直近30日</div></th></tr></thead><tbody>';
   if(!codes.length) h+='<tr><td colspan="11" style="padding:40px;text-align:center;color:var(--text3)">該当する商品がありません</td></tr>';
   h+='</tbody></table></div></div>';
@@ -3371,14 +3371,18 @@ function _scSkus(code){ var pc=productCache[code]||{}, V=pc.skuVar, out=[];
   else _spList(code).forEach(function(o){ out.push({lb:o.n||_spYen(o.p),p:o.p,k:o.k}); });
   out.sort(function(a,b){ return String(a.lb).localeCompare(String(b.lb),'ja',{numeric:true})||a.p-b.p; });
   return out; }
-function _scResolve(c){ var D=_zk.data; if(!c||!D) return null; var g=D.findGroup(c), it=D.find(c);
-  if(g&&g.product_count>1) return {kind:'group',code:g.rep_code,cost:g.latest_cost,avg:g.avg_cost,qty:g.qty,cnt:g.product_count,name:''};
-  if(it) return {kind:'item',code:it.code,cost:it.latest_cost,avg:it.avg_cost,qty:it.qty,name:it.name||'',rv:it.needs_review};
-  if(g) return {kind:'group',code:g.rep_code,cost:g.latest_cost,avg:g.avg_cost,qty:g.qty,cnt:g.product_count,name:''};
+/* ★v1.1661★ 最新の便の原価（latest_cost）が空の商品が多い（在庫金額計算くんの約半分。アプリを使う前の在庫だけの商品など）。
+   空のときは平均原価（avg_cost）を使い、fromAvg で印を付ける。どちらも空なら「原価なし」（見つからない、とは分ける） */
+function _scPickCost(latest,avg){ if(latest!=null) return {cost:latest,fromAvg:false}; if(avg!=null) return {cost:avg,fromAvg:true}; return {cost:null,fromAvg:false}; }
+function _scResolve(c){ var D=_zk.data; if(!c||!D) return null; var g=D.findGroup(c), it=D.find(c), k;
+  if(g&&g.product_count>1){ k=_scPickCost(g.latest_cost,g.avg_cost); return {kind:'group',code:g.rep_code,cost:k.cost,fromAvg:k.fromAvg,latest:g.latest_cost,avg:g.avg_cost,qty:g.qty,cnt:g.product_count,name:''}; }
+  if(it){ k=_scPickCost(it.latest_cost,it.avg_cost); return {kind:'item',code:it.code,cost:k.cost,fromAvg:k.fromAvg,latest:it.latest_cost,avg:it.avg_cost,qty:it.qty,name:it.name||'',rv:it.needs_review}; }
+  if(g){ k=_scPickCost(g.latest_cost,g.avg_cost); return {kind:'group',code:g.rep_code,cost:k.cost,fromAvg:k.fromAvg,latest:g.latest_cost,avg:g.avg_cost,qty:g.qty,cnt:g.product_count,name:''}; }
   return {kind:'none',code:c}; }
-function _scSum(list){ var r={sum:0,n:0,miss:0,rv:false,lines:[]}; (list||[]).forEach(function(x){ if(!x||!x.c) return; var q=+x.q; if(!(q>=0)) q=1; r.n++;
-    var z=_scResolve(x.c); if(!z||z.kind==='none'||z.cost==null){ r.miss++; r.lines.push(x.c+' × '+q+'　…'+(z&&z.kind==='none'?'見つからない':'原価なし')); return; }
-    r.sum+=z.cost*q; if(z.rv) r.rv=true; r.lines.push((z.kind==='group'?'［代表］':'')+z.code+'　¥'+Math.round(z.cost).toLocaleString()+' × '+q+' ＝ ¥'+Math.round(z.cost*q).toLocaleString()); });
+function _scSum(list){ var r={sum:0,n:0,miss:0,nf:0,avg:0,rv:false,lines:[]}; (list||[]).forEach(function(x){ if(!x||!x.c) return; var q=+x.q; if(!(q>=0)) q=1; r.n++;
+    var z=_scResolve(x.c); if(!z||z.kind==='none'||z.cost==null){ r.miss++; var nf=!z||z.kind==='none'; if(nf) r.nf++; r.lines.push(x.c+' × '+q+'　…'+(nf?'在庫金額計算くんに無い':'在庫金額計算くんにあるが、原価が空（最新の便の原価も平均原価も無い）')); return; }
+    r.sum+=z.cost*q; if(z.rv) r.rv=true; if(z.fromAvg) r.avg++;
+    r.lines.push((z.kind==='group'?'［代表］':'')+z.code+'　¥'+(z.cost<100?(Math.round(z.cost*100)/100).toLocaleString():Math.round(z.cost).toLocaleString())+(z.fromAvg?'（平均原価。最新の便の原価が空）':'')+' × '+q+' ＝ ¥'+Math.round(z.cost*q).toLocaleString()); });
   return r; }
 function _scCostTds(list,price,inherit,noRate){
   if(!_scHas(list)) return '<td class="sc-c sc-mute">—</td>'+(noRate?'':'<td class="sc-c sc-mute">—</td>');
@@ -3596,9 +3600,9 @@ function _spCostTds(k){ var N=_spNeList(k), L=N.list, link='';
   link='<td class="sp-lk" title="'+_spEsc((N.self?'NE のセットに無いので、セット商品コード自身（単品×1）\n':'NE のセット商品の中身\n')+L.map(function(x){ return x.c+' × '+x.q; }).join('\n'))+'">'+(N.self?'<span class="sp-self">単品</span>':'')+L.map(function(x){ return '<span class="sp-lc">'+_spEsc(x.c)+'</span><i>×'+x.q+'</i>'; }).join('<b> ＋ </b>')+'</td>';
   if(!_zk.data) return link+'<td class="sc-c sc-mute" title="在庫金額計算くんにつながっていません">'+(_zk.loading?'…':'未接続')+'</td><td class="sc-c sc-mute">—</td>';
   var S=_scSum(L), t=S.lines.join('\n')+(S.n>1?'\n合計 ¥'+Math.round(S.sum).toLocaleString():'')+(S.rv?'\n※原価に確認が必要な便があります':'');
-  if(S.miss&&S.miss===S.n) return link+'<td class="sc-c" style="color:#dc2626" title="'+_spEsc(t)+'">見つからない</td><td class="sc-c sc-mute">—</td>';
+  if(S.miss&&S.miss===S.n) return link+'<td class="sc-c" style="color:#dc2626" title="'+_spEsc(t)+'">'+(S.nf===S.n?'見つからない':'原価なし')+'</td><td class="sc-c sc-mute">—</td>';
   var rate=(k.p>0&&!S.miss)?S.sum/k.p*100:null, rc=rate==null?'':(rate>=50?'#dc2626':(rate>=35?'#ea580c':'#15803d'));
-  return link+'<td class="sc-c" title="'+_spEsc(t)+'"><b>'+_spYen(S.sum)+'</b>'+(S.miss?'<span class="sc-rv" style="color:#b91c1c;background:#fee2e2">'+S.miss+'つ不明</span>':'')+(S.rv?'<span class="sc-rv">要確認</span>':'')+'</td><td class="sc-c" style="color:'+rc+';font-weight:700">'+(rate==null?'—':rate.toFixed(1)+'%')+'</td>'; }
+  return link+'<td class="sc-c" title="'+_spEsc(t)+'"><b>'+_spYen(S.sum)+'</b>'+(S.avg?'<span class="sc-rv" style="color:#475569;background:#e2e8f0" title="最新の便の原価が空なので、平均原価を使っています">平均</span>':'')+(S.miss?'<span class="sc-rv" style="color:#b91c1c;background:#fee2e2">'+S.miss+'つ不明</span>':'')+(S.rv?'<span class="sc-rv">要確認</span>':'')+'</td><td class="sc-c" style="color:'+rc+';font-weight:700">'+(rate==null?'—':rate.toFixed(1)+'%')+'</td>'; }
 /* 在庫金額計算くんの状態（個別-価格入力の上に出す） */
 function _spZkBar(){ var D=_zk.data, G=(productCache.__global__||{}).neSetAt, s;
   if(_zk.loading) s='<span class="sc-st ld">在庫金額計算くんを読んでいます…</span>';
