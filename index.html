@@ -1219,7 +1219,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1697</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1698</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -8368,15 +8368,16 @@ function _pfMonCalc(r, tot, cut){ var c=String(r.code||''), ym=/^\d{6}/.test(c)?
     out.cov=all>0?cov/all:0; out.ad=(r.spend||0)+_pfMonCa(ym,cut);
     if(cov>0&&tot>0){ out.rate=gs/cov*100; out.gp=tot*out.rate/100; out.net=out.gp-out.ad; out.nr=out.net/tot*100; } }
   _pfMonCache[key]=out; return out; }
-function _pfMonCells(r, tot, cut){ var P=_pfMonCalc(r,tot,cut), dash='<span class="c-bk">—</span>';
+function _pfMonCells(r, tot, cut, rk){ var P=_pfMonCalc(r,tot,cut), dash='<span class="c-bk">—</span>'; rk=rk||{};
   if(P.gp==null){ var why=tot>0?'粗利益率が出せる商品がまだありません（個別-価格入力の原価・個別-粗利益確認の送料）':'総売上がありません'; var d='<span class="c-bk" title="'+_spEsc(why)+'">—</span>'; return {g:d,gr:d,n:d,nr:d}; }
   var covPct=Math.round(P.cov*100), tip='粗利率 '+P.rate.toFixed(1)+'%：粗利益率が出せる商品（売上の '+covPct+'%）の平均\n粗利 ＝ 総売上 '+_gpYen(tot)+' × '+P.rate.toFixed(1)+'%'+(covPct<100?'\n（まだ出せない商品の売上も、同じ粗利率で見積もっています）':'')+'\n純利益 ＝ 粗利 − 広告費 '+_gpYen(P.ad)+'（実績額＋CA実績）';
   var low=covPct<50, sub=covPct<100?'<div style="font-size:9px;font-weight:700;color:'+(low?'#dc2626':'#b45309')+';line-height:1.1;margin-top:1px">実数 '+covPct+'%</div>':'';   /* 実数が半分未満のときは、見積もりが多いので数字をうすく */
-  var ncol=P.net<0?'#dc2626':'#15803d';
-  return { g:'<span title="'+_spEsc(tip)+'" style="font-weight:700;color:'+(low?'#94a3b8':'#0f172a')+'">'+_gpYen(P.gp)+'</span>'+sub,
-    gr:'<span title="'+_spEsc(tip)+'" style="font-weight:700;color:'+_gpRateCol(P.rate)+'">'+P.rate.toFixed(1)+'%</span>',
-    n:'<span title="'+_spEsc(tip)+'" style="font-weight:800;color:'+ncol+'">'+_gpYen(P.net)+'</span>',
-    nr:'<span title="'+_spEsc(tip)+'" style="font-weight:700;color:'+ncol+'">'+P.nr.toFixed(1)+'%</span>' }; }
+  /* ★v1.1698★ 色は、ほかの列と同じ5段階（上位10%＝濃い緑…下位10%＝赤。最新の月は黒） */
+  var c=function(k){ return 'c-'+(rk[k]||'bk'); };
+  return { g:'<span title="'+_spEsc(tip)+'" class="'+c('g')+'">'+_gpYen(P.gp)+'</span>'+sub,
+    gr:'<span title="'+_spEsc(tip)+'" class="'+c('gr')+'">'+P.rate.toFixed(1)+'%</span>',
+    n:'<span title="'+_spEsc(tip)+'" class="'+c('n')+'">'+_gpYen(P.net)+'</span>',
+    nr:'<span title="'+_spEsc(tip)+'" class="'+c('nr')+'">'+P.nr.toFixed(1)+'%</span>' }; }
 function _renderTable(mode, rows) {
   // mode: 'monthly' or 'daily'
   const prefix = mode; // 'monthly' or 'daily'
@@ -8492,6 +8493,9 @@ function _renderTable(mode, rows) {
   const vCpa20  = _rankRows.filter(r=>r.cpa20>0).map(r=>r.cpa20);
   const vCvr20  = _rankRows.filter(r=>r.cvr20>0).map(r=>r.cvr20);
   const vRoas20 = _rankRows.filter(r=>r.roas20>0).map(r=>r.roas20);
+  /* ★v1.1698★ 粗利・粗利率・純利益・純利益率の5段階の色に使う値（ほかの列と同じく、最新の月は除く） */
+  const _pfV = {g:[],gr:[],n:[],nr:[]};
+  if (_isMonthly && typeof _monthlyPf !== 'undefined' && _monthlyPf) { try{ _pfCache = {}; _pfMonCache = {}; _rankRows.forEach(r => { const P = _pfMonCalc(r, _getTotSales(r), _dayCut); if (P.gp == null) return; _pfV.g.push(P.gp); _pfV.gr.push(P.rate); _pfV.n.push(P.net); _pfV.nr.push(P.nr); }); }catch(e){} }
 
   // ── tableタグで統一（ヘッダーと行が自動的に列幅を共有） ──
   const _COLORD=[0,1,2,3,4,14,15,16,17,5,6,7,8,9,10,11,12,13];
@@ -8632,7 +8636,8 @@ function _renderTable(mode, rows) {
       _fmtRoasCell(r.roas20, r.roas20,  vRoas20),
     ];
     let cells = _COLORD.map(i=>_cells0[i]);
-    if (_pfMon) cells = _pfMonPick(cells, _pfMonCells(r, _totSales, _dayCut));   /* ★v1.1696★ */
+    if (_pfMon) { const _P = _pfMonCalc(r, _totSales, _dayCut); const _rk = _P.gp == null ? {} : { g:_rank5_(_P.gp, _pfV.g, true), gr:_rank5_(_P.rate, _pfV.gr, true), n:_rank5_(_P.net, _pfV.n, true), nr:_rank5_(_P.nr, _pfV.nr, true) };
+      cells = _pfMonPick(cells, _pfMonCells(r, _totSales, _dayCut, _rk)); }   /* ★v1.1696★ ★v1.1698★ 5段階の色 */
     const _pct = (mode === 'monthly' && _monthlyPctMode) || (mode === 'daily' && _dailyPctMode);   /* ★v1.1525★ 全-日別データでも比率表記 */
     const _clNotes = _clKeys[_rowClKey(r)] || null;
     const _hasLog = !!_clNotes && (typeof _clShow==='undefined'||_clShow);
