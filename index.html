@@ -1056,6 +1056,7 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sp-v tr.sp-nd td:not([rowspan]){opacity:.5}.sp-v tr.sp-nd:hover td{opacity:1}   /* ★v1.1675★ まだ＋周辺の、入力済のセット */
 .sp-fn{font-family:'DM Mono',monospace;font-size:13px}.sp-fpct{font-family:'DM Mono',monospace;font-size:11px;color:#475569;margin-left:6px}.sp-fold .sp-fbar{margin-left:0;width:90px;vertical-align:middle}.sp-frg{font-size:10.5px;font-weight:700;color:#64748b}
 .sp-v tr.sp-subh td:not([rowspan]){background:#f1f5f9;color:#64748b;font-size:10.5px;font-weight:700;padding:2px 6px!important}   /* ★v1.1677★ 商品の表示の見出し */
+.sp-slu{font-size:10px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px dashed #cbd5e1;border-radius:3px;padding:0 6px}.sp-v td.sp-sl-un .sp-slk{color:#94a3b8}.sp-v td.sp-sl-un .sp-self{opacity:.6}.sp-v td.sp-totu{color:#64748b!important;font-size:11px;font-weight:700}   /* ★v1.1678★ 未対応 */
 .sp-ya{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#f1f5f9;color:#64748b;font-size:9.5px;line-height:15px;vertical-align:1px}   /* ★v1.1669★ */
 .sp-v .sp-r td{padding:2px 5px}.sp-v th{padding:5px 5px}.sp-v .sp-y{font-size:10.5px}.sp-v .sp-vn{font-size:11px}.sp-v .sp-pr{font-size:12px}.sp-v .sp-name2{font-size:11px}.sp-v .sp-num{font-size:11.5px}.sp-v .sp-img{width:30px;height:30px}
 .sp-v .sp-sl{border-left:1px solid #94a3b8!important;background:#fcfdff;font-size:10.5px;line-height:1.3;overflow:hidden}.sp-v .sp-sl0,.sp-v th.sp-sl0{border-left:2px solid #475569!important}.sp-v th.sp-slh{border-left:1px solid #94a3b8;font-size:10.5px;background:#f1f5f9}.sp-v th.sp-slh.sp-sl0{border-left:2px solid #475569}
@@ -1188,7 +1189,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1677</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1678</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3799,22 +3800,24 @@ function _spCostTds(k){ var N=_spNeList(k), L=N.list, h='', D=_zk.data;
   var cell=function(x,i){ if(!x) return '<td class="sp-sl'+(i===0?' sp-sl0':'')+'"></td>';
     var z=D?_scResolve(x.c):null, q=+x.q>0?+x.q:1, ln2='';
     if(!D) ln2='<span class="sp-slm">×'+q+'</span>';
+    else if((!z||z.kind==='none')&&N.self) ln2='<span class="sp-slu">未対応</span>';   /* ★v1.1678★ NE に中身が無く、自分のコードも在庫金額計算くんに無い＝まだ結びついていない */
     else if(!z||z.kind==='none') ln2='<span class="sp-slm">×'+q+'</span><span class="sp-sln">見つからない</span>';
     else if(z.cost==null) ln2='<span class="sp-slm">×'+q+'</span><span class="sp-sln">原価なし</span>';
     else if(z.kind==='manual') ln2='<span class="sp-slm">×'+q+'</span><b class="sp-slc sp-slc-m">'+_spYen(z.cost*q)+'</b><span class="sp-sla sp-slmn" title="ダブルクリックで手で入れた原価">手</span>';   /* ★v1.1673★ 手で入れた原価は紫 */
     else ln2='<span class="sp-slm">×'+q+'</span><b class="sp-slc">'+_spYen(z.cost*q)+'</b>'+(z.fromAvg?'<span class="sp-sla" title="最新の便の原価が空なので、平均原価">平</span>':'')+(z.kind==='bihin'?'<span class="sp-sla sp-slb" title="備品登録の原価">備</span>':'');
-    var t=x.c+' × '+q+(z&&z.cost!=null?'\n1個 ¥'+(Math.round(z.cost*100)/100).toLocaleString()+(z.kind==='bihin'?'（備品登録）':(z.kind==='manual'?'（手で入れた原価）':(z.fromAvg?'（平均原価）':'（最新の便の原価）')))+'\n小計 ¥'+Math.round(z.cost*q).toLocaleString():'')+(z&&z.kind==='group'?'\n代表商品コード（'+z.cnt+'商品の平均）':'')+(N.self?(k.ya?'\nセット商品コードが無い単品なので、商品番号そのもの（×1）':'\nNE のセットに無いので、セット商品コード自身（単品×1）'):'');
-    var ed=D&&(!z||z.kind==='none'||z.cost==null||z.kind==='manual');   /* ★v1.1673★ 原価が無いところは、ダブルクリックで原価を手で入れられる */
+    var t=x.c+' × '+q+(z&&z.cost!=null?'\n1個 ¥'+(Math.round(z.cost*100)/100).toLocaleString()+(z.kind==='bihin'?'（備品登録）':(z.kind==='manual'?'（手で入れた原価）':(z.fromAvg?'（平均原価）':'（最新の便の原価）')))+'\n小計 ¥'+Math.round(z.cost*q).toLocaleString():'')+(z&&z.kind==='group'?'\n代表商品コード（'+z.cnt+'商品の平均）':'')+(N.self?(((!z||z.kind==='none')&&D)?'\n\n未対応：'+(k.ya?'セット商品コードが無く（商品番号を使用）、':'NE のセット商品データに中身が無く、')+'このコード自身も在庫金額計算くんに無いので、まだ何とも結びついていません。NEセット商品データインポートで中身を入れるか、原価を手で入れてください':(k.ya?'\nセット商品コードが無い単品なので、商品番号そのもの（×1）':'\nNE のセットに無いので、セット商品コード自身（単品×1）')):'');   /* ★v1.1678★ */
+    var ed=D&&(!z||z.kind==='none'||z.cost==null||z.kind==='manual'), un=D&&N.self&&(!z||z.kind==='none');   /* ★v1.1673★ 原価が無いところは、ダブルクリックで原価を手で入れられる */
     if(ed&&_spBulk){ var lc=String(x.c).trim().toLowerCase(), dv=Object.prototype.hasOwnProperty.call(_mcDraft,lc)?_mcDraft[lc]:(z&&z.kind==='manual'?String(z.cost):''), chg=Object.prototype.hasOwnProperty.call(_mcDraft,lc);   /* ★v1.1674★ 一括入力：入力欄にする */
-      return '<td class="sp-sl'+(i===0?' sp-sl0':'')+' sp-sl-in'+(chg?' sp-sl-chg':'')+'" title="'+_spEsc(x.c+' × '+q+'\n1個の原価を入れる（Enter で次へ・Shift＋Enter で前へ）。空にすると消す')+'"><div class="sp-slk">'+(N.self?'<span class="sp-self">単品</span>':'')+_spEsc(x.c)+'</div><div class="sp-sl2"><span class="sp-slm">×'+q+'</span><input class="mc-in" type="number" min="0" step="0.01" data-c="'+_spEsc(lc)+'" data-o="'+_spEsc(x.c)+'" value="'+_spEsc(dv)+'" placeholder="'+(!z||z.kind==='none'?'見つからない':'原価なし')+'" oninput="_mcBulkIn(this)" onchange="_mcBulkCh(this)" onkeydown="_mcBulkKey(event,this)"></div></td>'; }
+      return '<td class="sp-sl'+(i===0?' sp-sl0':'')+' sp-sl-in'+(chg?' sp-sl-chg':'')+'" title="'+_spEsc(x.c+' × '+q+'\n1個の原価を入れる（Enter で次へ・Shift＋Enter で前へ）。空にすると消す')+'"><div class="sp-slk">'+(N.self?'<span class="sp-self">単品</span>':'')+_spEsc(x.c)+'</div><div class="sp-sl2"><span class="sp-slm">×'+q+'</span><input class="mc-in" type="number" min="0" step="0.01" data-c="'+_spEsc(lc)+'" data-o="'+_spEsc(x.c)+'" value="'+_spEsc(dv)+'" placeholder="'+(!z||z.kind==='none'?(N.self?'未対応':'見つからない'):'原価なし')+'" oninput="_mcBulkIn(this)" onchange="_mcBulkCh(this)" onkeydown="_mcBulkKey(event,this)"></div></td>'; }
     if(ed) t+='\n\n'+(z&&z.kind==='manual'?'ダブルクリックで、手で入れた原価を直す・消す':'ダブルクリックで、原価を手で入れる');
-    return '<td class="sp-sl'+(i===0?' sp-sl0':'')+(ed?' sp-sl-ed':'')+(z&&z.kind==='manual'?' sp-sl-man':'')+'" title="'+_spEsc(t)+'"'+(ed&&!_spBulk?' ondblclick="_mcOpen(event,\''+_spEsc(String(x.c).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')"':'')+'><div class="sp-slk">'+(N.self?'<span class="sp-self">単品</span>':'')+_spEsc(x.c)+'</div><div class="sp-sl2">'+ln2+'</div></td>'; };
+    return '<td class="sp-sl'+(i===0?' sp-sl0':'')+(ed?' sp-sl-ed':'')+(un?' sp-sl-un':'')+(z&&z.kind==='manual'?' sp-sl-man':'')+'" title="'+_spEsc(t)+'"'+(ed&&!_spBulk?' ondblclick="_mcOpen(event,\''+_spEsc(String(x.c).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')"':'')+'><div class="sp-slk">'+(N.self?'<span class="sp-self">単品</span>':'')+_spEsc(x.c)+'</div><div class="sp-sl2">'+ln2+'</div></td>'; };
   for(var i=0;i<_SP_SLOTS;i++) h+=cell(L[i],i);
   var rest=L.slice(_SP_SLOTS);
   h+='<td class="sp-slx"'+(rest.length?' title="'+_spEsc('ほかに '+rest.length+'つ：\n'+rest.map(function(x){ return x.c+' × '+x.q; }).join('\n'))+'"':'')+'>'+(rest.length?'…<div class="sp-slxn">+'+rest.length+'</div>':'')+'</td>';
   if(!L.length) return h+'<td class="sc-c sc-mute sp-tot">—</td><td class="sc-c sc-mute">—</td>';
   if(!D) return h+'<td class="sc-c sc-mute sp-tot" title="在庫金額計算くんにつながっていません">'+(_zk.loading?'…':'未接続')+'</td><td class="sc-c sc-mute">—</td>';
   var S=_scSum(L), t=S.lines.join('\n')+(S.n>1?'\n合計 ¥'+Math.round(S.sum).toLocaleString():'')+(S.rv?'\n※原価に確認が必要な便があります':'');
+  if(N.self&&S.nf&&S.nf===S.n) return h+'<td class="sc-c sp-tot sp-totu" title="'+_spEsc('未対応：NE のセット商品データに中身が無く、このコード自身も在庫金額計算くんに無いので、まだ何とも結びついていません')+'">未対応</td><td class="sc-c sc-mute">—</td>';   /* ★v1.1678★ */
   if(S.miss&&S.miss===S.n) return h+'<td class="sc-c sp-tot" style="color:#dc2626" title="'+_spEsc(t)+'">'+(S.nf===S.n?'見つからない':'原価なし')+'</td><td class="sc-c sc-mute">—</td>';
   var rate=(k.p>0&&!S.miss)?S.sum/k.p*100:null, rc=rate==null?'':(rate>=50?'#dc2626':(rate>=35?'#ea580c':'#15803d'));
   return h+'<td class="sc-c sp-tot" title="'+_spEsc(t)+'"><b'+(S.man?' class="sp-slc-m"':'')+'>'+_spYen(S.sum)+'</b>'+(S.man?'<div class="sp-slmt">手入力あり</div>':'')+(S.miss?'<div class="sp-slmiss">'+S.miss+'つ不明</div>':'')+(S.rv?'<div><span class="sc-rv">要確認</span></div>':'')+'</td><td class="sc-c" style="color:'+rc+';font-weight:700">'+(rate==null?'—':rate.toFixed(1)+'%')+'</td>'; }
