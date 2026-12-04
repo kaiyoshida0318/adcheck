@@ -1047,6 +1047,8 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sp-fopen{font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid #0891b2;background:#ecfeff;color:#0e7490;cursor:pointer;white-space:nowrap}.sp-fopen:hover,.sp-fopen.on{background:#0891b2;color:#fff}.sp-fopen.on{margin-top:4px;font-size:10px;padding:1px 8px}
 .sp-fbar{display:inline-block;width:120px;height:7px;background:#fee2e2;border-radius:4px;overflow:hidden;margin-left:10px}.sp-fbar i{display:block;height:100%;background:#22c55e}   /* ★v1.1668★ 商品で見るときは1行にまとめる */
 #gsBadge{position:fixed;left:14px;bottom:14px;z-index:100000;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18)}#gsBadge.gs-run{background:#0e7490;color:#fff}#gsBadge.gs-ok{background:#ecfdf5;color:#15803d;border:1px solid #86efac}#gsBadge.gs-ng{background:#dc2626;color:#fff;cursor:pointer}.gs-note{position:fixed;left:14px;bottom:54px;z-index:100000;max-width:460px;padding:9px 13px;border-radius:9px;background:#1e293b;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}   /* ★v1.1670★ 保存のようす */
+.sp-slc-m{color:#7c3aed!important}.sp-slmn{background:#ede9fe!important;color:#6d28d9!important}.sp-slmt{font-size:9.5px;font-weight:700;color:#7c3aed}.sp-v td.sp-sl-man{background:#faf5ff}.sp-v td.sp-sl-ed{cursor:cell}.sp-v td.sp-sl-ed:hover{box-shadow:inset 0 0 0 1px #c4b5fd}
+.mc-pop{position:fixed;z-index:10050;width:290px;background:#fff;border:1px solid #c4b5fd;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:12px 14px;font-size:12px}.mc-h{font-weight:800;color:#6d28d9;margin-bottom:6px}.mc-c{font-family:'DM Mono',monospace;font-weight:700;color:#0f172a;margin-bottom:8px;word-break:break-all}.mc-c span{display:block;font-family:'Noto Sans JP',sans-serif;font-weight:400;font-size:10.5px;color:#dc2626}.mc-r{display:flex;align-items:center;gap:6px;font-weight:700}.mc-r input{flex:1;font-size:14px;padding:5px 8px;border:1px solid #c4b5fd;border-radius:6px}.mc-n{font-size:10.5px;color:#64748b;line-height:1.6;margin:8px 0}.mc-b{display:flex;gap:6px;align-items:center}.mc-del{border:1px solid #fca5a5;background:#fff;color:#b91c1c;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}   /* ★v1.1673★ 手で入れる原価 */
 .sp-ya{display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#f1f5f9;color:#64748b;font-size:9.5px;line-height:15px;vertical-align:1px}   /* ★v1.1669★ */
 .sp-v .sp-r td{padding:2px 5px}.sp-v th{padding:5px 5px}.sp-v .sp-y{font-size:10.5px}.sp-v .sp-vn{font-size:11px}.sp-v .sp-pr{font-size:12px}.sp-v .sp-name2{font-size:11px}.sp-v .sp-num{font-size:11.5px}.sp-v .sp-img{width:30px;height:30px}
 .sp-v .sp-sl{border-left:1px solid #94a3b8!important;background:#fcfdff;font-size:10.5px;line-height:1.3;overflow:hidden}.sp-v .sp-sl0,.sp-v th.sp-sl0{border-left:2px solid #475569!important}.sp-v th.sp-slh{border-left:1px solid #94a3b8;font-size:10.5px;background:#f1f5f9}.sp-v th.sp-slh.sp-sl0{border-left:2px solid #475569}
@@ -1179,7 +1181,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1672</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1673</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3443,16 +3445,17 @@ function _scSkus(code){ var pc=productCache[code]||{}, V=pc.skuVar, out=[];
 /* ★v1.1661★ 最新の便の原価（latest_cost）が空の商品が多い（在庫金額計算くんの約半分。アプリを使う前の在庫だけの商品など）。
    空のときは平均原価（avg_cost）を使い、fromAvg で印を付ける。どちらも空なら「原価なし」（見つからない、とは分ける） */
 function _scPickCost(latest,avg){ if(latest!=null) return {cost:latest,fromAvg:false}; if(avg!=null) return {cost:avg,fromAvg:true}; return {cost:null,fromAvg:false}; }
-function _scResolve(c){ var r=_scResolve0(c); if(r&&(r.kind==='none'||r.cost==null)){ var b=_bhGet(c); if(b) return {kind:'bihin',code:b.c,cost:+b.cost,fromAvg:false,name:b.n||'',qty:null}; } return r; }   /* ★v1.1666★ 在庫金額計算くんで原価がとれないときは備品登録の原価 */
+function _scResolve(c){ var r=_scResolve0(c); if(r&&(r.kind==='none'||r.cost==null)){ var b=_bhGet(c); if(b) return {kind:'bihin',code:b.c,cost:+b.cost,fromAvg:false,name:b.n||'',qty:null};
+    var mc=_mcGet(c); if(mc) return {kind:'manual',code:mc.c,cost:+mc.cost,fromAvg:false,name:'',qty:null,was:r.kind==='none'?'none':'nocost'}; } return r; }   /* ★v1.1673★ それでも無ければ、ダブルクリックで手で入れた原価 */   /* ★v1.1666★ 在庫金額計算くんで原価がとれないときは備品登録の原価 */
 function _scResolve0(c){ var D=_zk.data; if(!c||!D) return null; var g=D.findGroup(c), it=D.find(c), k;
   if(g&&g.product_count>1){ k=_scPickCost(g.latest_cost,g.avg_cost); return {kind:'group',code:g.rep_code,cost:k.cost,fromAvg:k.fromAvg,latest:g.latest_cost,avg:g.avg_cost,qty:g.qty,cnt:g.product_count,name:''}; }
   if(it){ k=_scPickCost(it.latest_cost,it.avg_cost); return {kind:'item',code:it.code,cost:k.cost,fromAvg:k.fromAvg,latest:it.latest_cost,avg:it.avg_cost,qty:it.qty,name:it.name||'',rv:it.needs_review}; }
   if(g){ k=_scPickCost(g.latest_cost,g.avg_cost); return {kind:'group',code:g.rep_code,cost:k.cost,fromAvg:k.fromAvg,latest:g.latest_cost,avg:g.avg_cost,qty:g.qty,cnt:g.product_count,name:''}; }
   return {kind:'none',code:c}; }
-function _scSum(list){ var r={sum:0,n:0,miss:0,nf:0,avg:0,rv:false,lines:[]}; (list||[]).forEach(function(x){ if(!x||!x.c) return; var q=+x.q; if(!(q>=0)) q=1; r.n++;
+function _scSum(list){ var r={sum:0,n:0,miss:0,nf:0,avg:0,man:0,rv:false,lines:[]}; (list||[]).forEach(function(x){ if(!x||!x.c) return; var q=+x.q; if(!(q>=0)) q=1; r.n++;
     var z=_scResolve(x.c); if(!z||z.kind==='none'||z.cost==null){ r.miss++; var nf=!z||z.kind==='none'; if(nf) r.nf++; r.lines.push(x.c+' × '+q+'　…'+(nf?'在庫金額計算くんに無い':'在庫金額計算くんにあるが、原価が空（最新の便の原価も平均原価も無い）')); return; }
-    r.sum+=z.cost*q; if(z.rv) r.rv=true; if(z.fromAvg) r.avg++;
-    r.lines.push((z.kind==='group'?'［代表］':(z.kind==='bihin'?'［備品］':''))+z.code+'　¥'+(z.cost<100?(Math.round(z.cost*100)/100).toLocaleString():Math.round(z.cost).toLocaleString())+(z.fromAvg?'（平均原価。最新の便の原価が空）':'')+' × '+q+' ＝ ¥'+Math.round(z.cost*q).toLocaleString()); });
+    r.sum+=z.cost*q; if(z.rv) r.rv=true; if(z.fromAvg) r.avg++; if(z.kind==='manual') r.man++;
+    r.lines.push((z.kind==='group'?'［代表］':(z.kind==='bihin'?'［備品］':(z.kind==='manual'?'［手入力］':'')))+z.code+'　¥'+(z.cost<100?(Math.round(z.cost*100)/100).toLocaleString():Math.round(z.cost).toLocaleString())+(z.fromAvg?'（平均原価。最新の便の原価が空）':'')+' × '+q+' ＝ ¥'+Math.round(z.cost*q).toLocaleString()); });
   return r; }
 function _scCostTds(list,price,inherit,noRate){
   if(!_scHas(list)) return '<td class="sc-c sc-mute">—</td>'+(noRate?'':'<td class="sc-c sc-mute">—</td>');
@@ -3688,6 +3691,34 @@ function _neImpApply(){ var R=_neImp; if(!R||!R.map) return; var n=0, log=[];
   var G=productCache.__global__||(productCache.__global__={}); G.neSetAt={at:new Date().toISOString(),file:R.file,n:R.nSet,mode:R.mode||'merge'};
   R.done='<b style="color:#0e7490">✓ 反映しました（'+R.nHit.toLocaleString()+'個のセット商品コードに中身が入りました）。</b>'; renderSkuPrice();
   _spPushFlow(document.getElementById('neImp'),'NEセット商品データインポート',R.nHit.toLocaleString()+'個のセット商品コードに、中身（商品コード × 数量）を入れました',log); }   /* ★v1.1663★ */
+/* ★v1.1673★ 手で入れた原価（原価が無い部品コードを、ダブルクリックで入れる）。在庫金額計算くんとはつながない、ここだけの値。
+   保存先：productCache.__global__.manualCost = { 小文字のコード: { c:コード, cost:原価(1個), at:'YYYY-MM-DD' } }
+   使う順：在庫金額計算くんの原価 → 備品登録 → 手で入れた原価（在庫金額計算くんに原価が入れば、そちらを使う） */
+function _mcMap(){ var G=productCache.__global__; return (G&&G.manualCost)||{}; }
+function _mcGet(c){ var x=_mcMap()[String(c||'').trim().toLowerCase()]; return (x&&x.cost!=null&&x.cost!==''&&isFinite(+x.cost))?x:null; }
+function _mcClose(){ var p=document.getElementById('mcPop'); if(p) p.remove(); document.removeEventListener('mousedown',_mcOut,true); }
+function _mcOut(e){ var p=document.getElementById('mcPop'); if(p&&!p.contains(e.target)) _mcClose(); }
+function _mcOpen(ev,code){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } try{ var s=window.getSelection&&window.getSelection(); if(s) s.removeAllRanges(); }catch(e){}
+  _mcClose(); var cur=_mcGet(code), z0=_scResolve0(code), p=document.createElement('div'); p.id='mcPop'; p.className='mc-pop';
+  p.innerHTML='<div class="mc-h">原価を手で入れる</div><div class="mc-c">'+_spEsc(code)+'<span>'+(!z0||z0.kind==='none'?'在庫金額計算くんに無い':'在庫金額計算くんに原価が無い')+'</span></div>'
+    +'<div class="mc-r">1個 ¥ <input id="mcIn" type="number" min="0" step="0.01" value="'+(cur?_spEsc(cur.cost):'')+'" placeholder="原価"></div>'
+    +'<div class="mc-n">在庫金額計算くんとはつながない、ここだけの値です（紫で出ます）。在庫金額計算くんに原価が入ったら、そちらを使います。</div>'
+    +'<div class="mc-b">'+(cur?'<button class="mc-del" onclick="_mcSave(\''+_spEsc(code.replace(/'/g,"\\'"))+'\',null)">消す</button>':'')+'<span style="flex:1"></span><button class="sp-cancel" onclick="_mcClose()">やめる</button><button class="sp-ok" id="mcOk">入れる</button></div>';
+  document.body.appendChild(p);
+  var x=ev&&ev.clientX!=null?ev.clientX:200, y=ev&&ev.clientY!=null?ev.clientY:200, w=p.offsetWidth, h=p.offsetHeight;
+  p.style.left=Math.max(8,Math.min(x-w/2,window.innerWidth-w-8))+'px'; p.style.top=(y+14+h>window.innerHeight-8?Math.max(8,y-h-14):y+14)+'px';
+  var inp=p.querySelector('#mcIn'), ok=function(){ var v=String(inp.value).trim(); if(v===''){ if(cur) _mcSave(code,null); else _mcClose(); return; } var n=+v; if(!(n>=0)||!isFinite(n)){ inp.style.borderColor='#dc2626'; inp.focus(); return; } _mcSave(code,n); };
+  p.querySelector('#mcOk').onclick=ok;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); _mcClose(); } });
+  setTimeout(function(){ inp.focus(); inp.select(); },0);
+  setTimeout(function(){ document.addEventListener('mousedown',_mcOut,true); },0); }
+function _mcSave(code,val){ var G=productCache.__global__||(productCache.__global__={}), m=G.manualCost||{}, k=String(code||'').trim().toLowerCase(); if(!k) return;
+  if(val==null) delete m[k]; else { var d=new Date(); m[k]={c:String(code).trim(),cost:Math.round(val*100)/100,at:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}; }
+  if(Object.keys(m).length) G.manualCost=m; else delete G.manualCost;
+  _mcClose(); _spSave(); _spRerenderKeep(); }
+/* 表を描き直しても、出していた行とスクロールの位置はそのまま */
+function _spRerenderKeep(){ var box=document.querySelector('#tab-sku-price .sp-box'), top=box?box.scrollTop:0, n=_spShown;
+  renderSkuPrice(); while(_spShown<n&&_spShown<_spList2.length) _spMore(); var b2=document.querySelector('#tab-sku-price .sp-box'); if(b2) b2.scrollTop=top; }
 /* SKU の結びつけ（中身）：NE のセットにあればその中身、無ければセット商品コード自身 × 1 */
 function _spNeList(k){ if(k.ne&&k.ne.length) return {list:k.ne.map(function(x){ return {c:x[0],q:x[1]}; }),self:false}; if(k.y) return {list:[{c:k.y,q:1}],self:true}; return {list:[],self:false}; }
 /* ★v1.1664★ 結びつけ（NE）を4つの枠に分ける：枠ごとに「商品コード」と「× 数量 ＝ 原価」。5つ目からは「…」（乗せると全部）。そのあとに合計原価・原価率 */
@@ -3698,9 +3729,12 @@ function _spCostTds(k){ var N=_spNeList(k), L=N.list, h='', D=_zk.data;
     if(!D) ln2='<span class="sp-slm">×'+q+'</span>';
     else if(!z||z.kind==='none') ln2='<span class="sp-slm">×'+q+'</span><span class="sp-sln">見つからない</span>';
     else if(z.cost==null) ln2='<span class="sp-slm">×'+q+'</span><span class="sp-sln">原価なし</span>';
+    else if(z.kind==='manual') ln2='<span class="sp-slm">×'+q+'</span><b class="sp-slc sp-slc-m">'+_spYen(z.cost*q)+'</b><span class="sp-sla sp-slmn" title="ダブルクリックで手で入れた原価">手</span>';   /* ★v1.1673★ 手で入れた原価は紫 */
     else ln2='<span class="sp-slm">×'+q+'</span><b class="sp-slc">'+_spYen(z.cost*q)+'</b>'+(z.fromAvg?'<span class="sp-sla" title="最新の便の原価が空なので、平均原価">平</span>':'')+(z.kind==='bihin'?'<span class="sp-sla sp-slb" title="備品登録の原価">備</span>':'');
-    var t=x.c+' × '+q+(z&&z.cost!=null?'\n1個 ¥'+(Math.round(z.cost*100)/100).toLocaleString()+(z.kind==='bihin'?'（備品登録）':(z.fromAvg?'（平均原価）':'（最新の便の原価）'))+'\n小計 ¥'+Math.round(z.cost*q).toLocaleString():'')+(z&&z.kind==='group'?'\n代表商品コード（'+z.cnt+'商品の平均）':'')+(N.self?(k.ya?'\nセット商品コードが無い単品なので、商品番号そのもの（×1）':'\nNE のセットに無いので、セット商品コード自身（単品×1）'):'');
-    return '<td class="sp-sl'+(i===0?' sp-sl0':'')+'" title="'+_spEsc(t)+'"><div class="sp-slk">'+(N.self?'<span class="sp-self">単品</span>':'')+_spEsc(x.c)+'</div><div class="sp-sl2">'+ln2+'</div></td>'; };
+    var t=x.c+' × '+q+(z&&z.cost!=null?'\n1個 ¥'+(Math.round(z.cost*100)/100).toLocaleString()+(z.kind==='bihin'?'（備品登録）':(z.kind==='manual'?'（手で入れた原価）':(z.fromAvg?'（平均原価）':'（最新の便の原価）')))+'\n小計 ¥'+Math.round(z.cost*q).toLocaleString():'')+(z&&z.kind==='group'?'\n代表商品コード（'+z.cnt+'商品の平均）':'')+(N.self?(k.ya?'\nセット商品コードが無い単品なので、商品番号そのもの（×1）':'\nNE のセットに無いので、セット商品コード自身（単品×1）'):'');
+    var ed=D&&(!z||z.kind==='none'||z.cost==null||z.kind==='manual');   /* ★v1.1673★ 原価が無いところは、ダブルクリックで原価を手で入れられる */
+    if(ed) t+='\n\n'+(z&&z.kind==='manual'?'ダブルクリックで、手で入れた原価を直す・消す':'ダブルクリックで、原価を手で入れる');
+    return '<td class="sp-sl'+(i===0?' sp-sl0':'')+(ed?' sp-sl-ed':'')+(z&&z.kind==='manual'?' sp-sl-man':'')+'" title="'+_spEsc(t)+'"'+(ed?' ondblclick="_mcOpen(event,\''+_spEsc(String(x.c).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')"':'')+'><div class="sp-slk">'+(N.self?'<span class="sp-self">単品</span>':'')+_spEsc(x.c)+'</div><div class="sp-sl2">'+ln2+'</div></td>'; };
   for(var i=0;i<_SP_SLOTS;i++) h+=cell(L[i],i);
   var rest=L.slice(_SP_SLOTS);
   h+='<td class="sp-slx"'+(rest.length?' title="'+_spEsc('ほかに '+rest.length+'つ：\n'+rest.map(function(x){ return x.c+' × '+x.q; }).join('\n'))+'"':'')+'>'+(rest.length?'…<div class="sp-slxn">+'+rest.length+'</div>':'')+'</td>';
@@ -3709,7 +3743,7 @@ function _spCostTds(k){ var N=_spNeList(k), L=N.list, h='', D=_zk.data;
   var S=_scSum(L), t=S.lines.join('\n')+(S.n>1?'\n合計 ¥'+Math.round(S.sum).toLocaleString():'')+(S.rv?'\n※原価に確認が必要な便があります':'');
   if(S.miss&&S.miss===S.n) return h+'<td class="sc-c sp-tot" style="color:#dc2626" title="'+_spEsc(t)+'">'+(S.nf===S.n?'見つからない':'原価なし')+'</td><td class="sc-c sc-mute">—</td>';
   var rate=(k.p>0&&!S.miss)?S.sum/k.p*100:null, rc=rate==null?'':(rate>=50?'#dc2626':(rate>=35?'#ea580c':'#15803d'));
-  return h+'<td class="sc-c sp-tot" title="'+_spEsc(t)+'"><b>'+_spYen(S.sum)+'</b>'+(S.miss?'<div class="sp-slmiss">'+S.miss+'つ不明</div>':'')+(S.rv?'<div><span class="sc-rv">要確認</span></div>':'')+'</td><td class="sc-c" style="color:'+rc+';font-weight:700">'+(rate==null?'—':rate.toFixed(1)+'%')+'</td>'; }
+  return h+'<td class="sc-c sp-tot" title="'+_spEsc(t)+'"><b'+(S.man?' class="sp-slc-m"':'')+'>'+_spYen(S.sum)+'</b>'+(S.man?'<div class="sp-slmt">手入力あり</div>':'')+(S.miss?'<div class="sp-slmiss">'+S.miss+'つ不明</div>':'')+(S.rv?'<div><span class="sc-rv">要確認</span></div>':'')+'</td><td class="sc-c" style="color:'+rc+';font-weight:700">'+(rate==null?'—':rate.toFixed(1)+'%')+'</td>'; }
 /* 在庫金額計算くんの状態（個別-価格入力の上に出す） */
 function _spNeCount(){ var n=0; Object.keys(productCache).forEach(function(c){ var V=productCache[c]&&productCache[c].skuVar; ((V&&V.ne)||[]).forEach(function(x){ if(x&&x.length) n++; }); }); return n; }   /* ★v1.1665★ */
 function _spZkBar(){ var D=_zk.data, G=(productCache.__global__||{}).neSetAt, s;
