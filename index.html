@@ -1109,6 +1109,12 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .kwm-f{display:flex;align-items:center;gap:6px;margin-top:6px}.kwm-at{font-size:10px;color:#94a3b8}.kwm-f button{font-size:11.5px;padding:4px 10px;border-radius:6px;cursor:pointer;border:1px solid #e2e8f0;background:#fff;color:#475569}
 .kwm-f .kwm-ok{background:#ca8a04;border-color:#ca8a04;color:#fff;font-weight:700}.kwm-f .kwm-del{color:#dc2626;border-color:#fecaca}
 /* ★v1.1706★ 商品-当日データのメモ */
+.pfq{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:4px;border-radius:50%;background:#fff;border:1px solid #c08a52;color:#9a5b1e;font-size:9px;font-weight:800;line-height:1;cursor:help;vertical-align:1px;text-transform:none}
+.pfq:hover{background:#9a5b1e;color:#fff}
+.pfq-pop{position:fixed;z-index:10070;width:380px;max-width:calc(100vw - 16px);background:#fff;border:1px solid #e5c9a3;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:12px 14px;font-size:12px;line-height:1.6;color:#1f2937;text-transform:none;letter-spacing:0}
+.pfq-h{font-weight:800;color:#9a5b1e;margin-bottom:6px;font-size:12.5px}.pfq-f{background:#fdf4e7;border-radius:6px;padding:5px 8px;margin:4px 0;font-family:'Noto Sans JP',sans-serif}
+.pfq-f b{color:#7c2d12}.pfq-n{font-size:11px;color:#64748b;margin:2px 2px 6px}.pfq-sep{height:1px;background:#f1e4d3;margin:8px 0}.pfq-c{font-size:10.5px;color:#94a3b8;margin-top:6px;border-top:1px dashed #e5e7eb;padding-top:6px}
+/* ★v1.1707★ 全-月別データの「?」（計算式） */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1229,7 +1235,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1706</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1707</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -8380,6 +8386,29 @@ function _pfMonCalc(r, tot, cut){ var c=String(r.code||''), ym=/^\d{6}/.test(c)?
     out.cov=all>0?cov/all:0; out.ad=(r.spend||0)+_pfMonCa(ym,cut);
     if(cov>0&&tot>0){ out.rate=gs/cov*100; out.gp=tot*out.rate/100; out.net=out.gp-out.ad; out.nr=out.net/tot*100; } }
   _pfMonCache[key]=out; return out; }
+/* ★v1.1707★ 全-月別データ：粗利・粗利率・純利益・純利益率の見出しの横に「?」。乗せる（押す）と計算式を出す */
+var _PFQ_KEYS={'粗利':'g','粗利率':'gr','純利益':'n','純利益率':'nr'};
+function _pfqIcon(h){ return '<span class="pfq" data-h="'+_PFQ_KEYS[h]+'" onmouseenter="_pfqShow(this)" onmouseleave="_pfqHide()" onclick="event.stopPropagation();_pfqShow(this,true)">?</span>'; }
+function _pfqHtml(k){ var C=_gpConf(), fee=(Math.round((C.fee+C.pay+C.pt)*100)/100);
+  var L=function(a){ return '<div class="pfq-f">'+a+'</div>'; }, N=function(a){ return '<div class="pfq-n">'+a+'</div>'; };
+  var rate=L('<b>粗利率</b> ＝ Σ（商品の総売上 × 商品の粗利率）÷ Σ（粗利率が出せた商品の総売上）')
+    +N('その月の全商品を、売上の大きさで重みをつけて平均したもの。')
+    +L('<b>商品の粗利率</b> ＝ その月の平均単価（総売上 ÷ 売上個数）に一番近い販売価格の利益率')
+    +L('<b>利益率</b> ＝ 利益 ÷ 販売価格<br><b>利益</b> ＝ 販売価格 − 原価 − 送料 − 販売価格×'+fee+'% − NE '+C.boss+'円')
+    +N('販売価格・原価は 個別-価格入力、送料と 手数料など（楽天手数料 '+C.fee+'%＋楽天ペイ '+C.pay+'%＋ポイント '+C.pt+'%）は 個別-粗利益確認 のもの。')
+    +N('原価か送料が無い商品は入れない。粗利の下の「実数 ○%」＝ 粗利率が出せた商品の売上 ÷ その月の総売上。');
+  var T={ g:['粗利', L('<b>粗利</b> ＝ 総売上 × 粗利率')+N('総売上はこの行の総売上。粗利率は下のとおり。')+'<div class="pfq-sep"></div>'+rate],
+          gr:['粗利率', rate],
+          n:['純利益', L('<b>純利益</b> ＝ 粗利 − 広告費')+L('<b>広告費</b> ＝ 実績額（全広告）＋ CA実績')+N('粗利は「粗利」の列の数字。')],
+          nr:['純利益率', L('<b>純利益率</b> ＝ 純利益 ÷ 総売上')+N('純利益 ＝ 粗利 −（実績額 ＋ CA実績）。')] }[k];
+  return '<div class="pfq-h">'+T[0]+'の計算</div>'+T[1]+'<div class="pfq-c">数字の色：ほかの月と比べて 上位10% 青・10〜20% 緑・下位20〜10% オレンジ・下位10% 赤</div>'; }
+var _pfqPin=false;
+function _pfqShow(el, pin){ var p=document.getElementById('pfqPop'); if(pin&&p&&p._el===el&&_pfqPin){ _pfqPin=false; p.remove(); return; } if(!pin&&_pfqPin) return;
+  if(p) p.remove(); p=document.createElement('div'); p.id='pfqPop'; p.className='pfq-pop'; p._el=el; p.innerHTML=_pfqHtml(el.getAttribute('data-h')); document.body.appendChild(p); _pfqPin=!!pin;
+  var r=el.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight, L=Math.min(Math.max(8,r.left+r.width/2-w/2), innerWidth-w-8), T=r.bottom+8; if(T+h>innerHeight-8) T=Math.max(8,r.top-h-8); p.style.left=L+'px'; p.style.top=T+'px';
+  if(pin) setTimeout(function(){ document.addEventListener('mousedown',_pfqOut,true); },0); }
+function _pfqHide(){ if(_pfqPin) return; var p=document.getElementById('pfqPop'); if(p) p.remove(); }
+function _pfqOut(e){ var p=document.getElementById('pfqPop'); if(p&&(p.contains(e.target)||(p._el&&p._el.contains(e.target)))) return; _pfqPin=false; if(p) p.remove(); document.removeEventListener('mousedown',_pfqOut,true); }
 function _pfMonCells(r, tot, cut, rk){ var P=_pfMonCalc(r,tot,cut), dash='<span class="c-bk">—</span>'; rk=rk||{};
   if(P.gp==null){ var why=tot>0?'粗利益率が出せる商品がまだありません（個別-価格入力の原価・個別-粗利益確認の送料）':'総売上がありません'; var d='<span class="c-bk" title="'+_spEsc(why)+'">—</span>'; return {g:d,gr:d,n:d,nr:d}; }
   var covPct=Math.round(P.cov*100), tip='粗利率 '+P.rate.toFixed(1)+'%：粗利益率が出せる商品（売上の '+covPct+'%）の平均\n粗利 ＝ 総売上 '+_gpYen(tot)+' × '+P.rate.toFixed(1)+'%'+(covPct<100?'\n（まだ出せない商品の売上も、同じ粗利率で見積もっています）':'')+'\n純利益 ＝ 粗利 − 広告費 '+_gpYen(P.ad)+'（実績額＋CA実績）';
@@ -8531,7 +8560,7 @@ function _renderTable(mode, rows) {
   let html = `<table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:auto">
     <thead><tr style="background:var(--surface2);position:sticky;top:0;z-index:3">
       <th style="padding:8px 6px;${_igS(dateLabel,'left')}font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:4;background:var(--surface2)">${dateLabel}${(mode === 'monthly' && typeof _monthlyDayCut !== 'undefined' && _monthlyDayCut) ? '<br><span style="display:inline-block;margin-top:3px;background:#0f766e;color:#fff;font-size:10px;font-weight:800;text-transform:none;letter-spacing:0;padding:1px 6px;border-radius:4px">1〜' + _monthlyDayCut + '日</span>' : ''}</th>
-      ${HEADS.map((h,i) => `<th style="padding:8px 6px;${_igS(h,'right')}font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:3;background:${HBG[i]}">${h}</th>`).join('')}
+      ${HEADS.map((h,i) => `<th style="padding:8px 6px;${_igS(h,'right')}font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:3;background:${HBG[i]}">${h}${(_pfMon && _PFQ_KEYS[h]) ? _pfqIcon(h) : ''}</th>`).join('')}
     </tr></thead><tbody>`;
 
   const _latestRow = (mode === 'monthly' && rows.length > 0) ? rows[0] : null;
