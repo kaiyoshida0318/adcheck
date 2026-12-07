@@ -1127,6 +1127,9 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sp-v.sp-bk .sp-r td{padding-top:1px;padding-bottom:1px}.sp-v.sp-bk td.sp-sl-in{padding:1px 4px!important}
 .sp-sl1l{display:flex;align-items:center;gap:4px;min-width:0}.sp-sl1l .sp-slk{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}.sp-sl1l .sp-slm{flex-shrink:0}.sp-sl1l .mc-in{flex-shrink:0;width:60px}.sp-sl1l .sp-self{display:none}
 /* ★v1.1712★ 一括入力：中身はコード ×数量 [原価] の1行 */
+.sp-mcall{display:inline-block;margin-top:4px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:1px solid #c4b5fd;background:#faf5ff;color:#7c3aed;cursor:pointer;white-space:nowrap}.sp-mcall:hover{background:#7c3aed;color:#fff}.sp-mcall b{font-weight:800}
+.mc-list{display:flex;flex-wrap:wrap;gap:3px;max-height:96px;overflow:auto;margin:6px 0;padding:4px;background:#f8fafc;border-radius:6px}.mc-list span{font-family:'DM Mono',monospace;font-size:10px;background:#fff;border:1px solid #e2e8f0;border-radius:4px;padding:0 4px;color:#475569}
+/* ★v1.1716★ 原価をまとめて入れる */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1247,7 +1250,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1715</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1716</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2952,7 +2955,7 @@ function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||
   var _sub=(_spView==='prod'&&K&&!_fold);   /* ★v1.1677★ 商品の表示で開いた商品は、上にセットの見出しの行を入れる */
   var n=_fold?1:(K?K.length+(_sub?1:0):1);
   var head=function(){ return '<td rowspan="'+n+'" style="vertical-align:top">'+(img?'<img loading="lazy" src="'+_spEsc(img)+'" class="sp-img">':'')+'</td>'
-      +'<td rowspan="'+n+'" style="text-align:left;vertical-align:top"><div class="sp-num">'+_spEsc(pc.itemNumber||'')+'</div><div class="sp-code">'+_spEsc(c)+'</div><div class="sp-name2" title="'+_spEsc(nm)+'">'+_spEsc(nm)+'</div>'+''+(K?'<div class="sp-sub" style="margin-top:2px">'+K0.length+'セット・'+_spList(c).length+'価格'+(K.length!==K0.length?'（'+K.length+'を表示）':'')+'</div>':'')+'</td>'; };   /* ★v1.1658★ 商品名は左の商品番号の下へ */
+      +'<td rowspan="'+n+'" style="text-align:left;vertical-align:top"><div class="sp-num">'+_spEsc(pc.itemNumber||'')+'</div><div class="sp-code">'+_spEsc(c)+'</div><div class="sp-name2" title="'+_spEsc(nm)+'">'+_spEsc(nm)+'</div>'+''+(K?'<div class="sp-sub" style="margin-top:2px">'+K0.length+'セット・'+_spList(c).length+'価格'+(K.length!==K0.length?'（'+K.length+'を表示）':'')+'</div>':'')+(function(){ var mc=(K0&&_zk.data&&!_spBulk)?_mcMissCodes(c):[]; return mc.length?'<button class="sp-mcall" onclick="_mcAllOpen(event,\''+c+'\')" title="'+_spEsc('原価が無い中身 '+mc.length+'コードに、同じ原価をまとめて入れる\n'+mc.slice(0,12).join('\n')+(mc.length>12?'\n…ほか'+(mc.length-12):''))+'">＋原価をまとめて <b>'+mc.length+'</b></button>':''; })()+'</td>'; };   /* ★v1.1716★ */   /* ★v1.1658★ 商品名は左の商品番号の下へ */
   var tail=function(){ if(_spBulk) return '';   /* ★v1.1712★ 一括入力中は売上の3列なし */ return '<td rowspan="'+n+'" style="vertical-align:top">'+(a.u||0).toLocaleString()+'</td><td rowspan="'+n+'" style="vertical-align:top">'+(a.o||0).toLocaleString()+'</td><td rowspan="'+n+'" style="vertical-align:top">'+(a.u>0?_spYen(a.sa/a.u):'—')+'</td>'; };
   var h='';
   if(_spView==='prod'&&K){   /* ★v1.1709★ 商品の見方：1行目＝商品のまとめ（入力済・まだ・進み具合は右はし）。開いたら、下にセットの小さな表 */
@@ -3838,6 +3841,24 @@ function _neImpApply(){ var R=_neImp; if(!R||!R.map) return; var n=0, log=[];
 function _mcNum(v){ return String(v==null?'':v).replace(/[０-９．]/g,function(ch){ return String.fromCharCode(ch.charCodeAt(0)-0xFEE0); }).replace(/[¥￥,，円\s]/g,'').trim(); }
 function _mcMap(){ var G=productCache.__global__; return (G&&G.manualCost)||{}; }
 function _mcGet(c){ var x=_mcMap()[String(c||'').trim().toLowerCase()]; return (x&&x.cost!=null&&x.cost!==''&&isFinite(+x.cost))?x:null; }
+/* ★v1.1716★ 原価をまとめて入れる：その商品の中身で、原価が無いコード（未対応・見つからない・原価なし）に、同じ1個の原価を手入力でまとめて入れる。
+   色ちがい・サイズちがいで原価が同じ商品（例 wat-sma-02）を、1つずつ入れなくてよいように */
+function _mcMissCodes(c){ var seen={}, out=[]; (_spSkuRows(c)||[]).forEach(function(k){ _spNeList(k).list.forEach(function(x){ var lc=String(x.c).trim().toLowerCase(); if(seen[lc]) return; seen[lc]=1; var z=_scResolve(x.c); if(!z||z.cost==null) out.push(String(x.c).trim()); }); }); return out; }
+function _mcAllOpen(ev,c){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } _mcClose(); var L=_mcMissCodes(c); if(!L.length) return; var pc=productCache[c]||{}, p=document.createElement('div'); p.id='mcPop'; p.className='mc-pop';
+  p.innerHTML='<div class="mc-h">原価をまとめて入れる</div><div class="mc-c">'+_spEsc(pc.itemNumber||c)+'<span>原価が無い中身 '+L.length+'コード</span></div>'
+    +'<div class="mc-list">'+L.map(function(x){ return '<span>'+_spEsc(x)+'</span>'; }).join('')+'</div>'
+    +'<div class="mc-r">1個 ¥ <input id="mcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="原価"></div>'
+    +'<div class="mc-n">上のコード全部に、同じ1個の原価を手入力で入れます（紫）。あとから1つずつ直せます。在庫金額計算くんに原価が入ったら、そちらを使います。</div>'
+    +'<div class="mc-b"><span style="flex:1"></span><button class="sp-cancel" onclick="_mcClose()">やめる</button><button class="sp-ok" id="mcOk">'+L.length+'コードに入れる</button></div>';
+  document.body.appendChild(p);
+  var x=ev&&ev.clientX!=null?ev.clientX:200, y=ev&&ev.clientY!=null?ev.clientY:200, w=p.offsetWidth, h=p.offsetHeight;
+  p.style.left=Math.max(8,Math.min(x-20,window.innerWidth-w-8))+'px'; p.style.top=(y+14+h>window.innerHeight-8?Math.max(8,y-h-14):y+14)+'px';
+  var inp=p.querySelector('#mcIn'), ok=function(){ var v=_mcNum(inp.value), n=+v; if(v===''||!(n>=0)||!isFinite(n)){ inp.style.borderColor='#dc2626'; inp.focus(); return; }
+    var G=productCache.__global__||(productCache.__global__={}), m=G.manualCost||{}, d=new Date(), at=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    L.forEach(function(code){ m[code.toLowerCase()]={c:code,cost:Math.round(n*100)/100,at:at}; }); G.manualCost=m; _mcClose(); _spSave(); _spRerenderKeep(); };
+  p.querySelector('#mcOk').onclick=ok;
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); _mcClose(); } });
+  setTimeout(function(){ inp.focus(); },0); setTimeout(function(){ document.addEventListener('mousedown',_mcOut,true); },0); }
 function _mcClose(){ var p=document.getElementById('mcPop'); if(p) p.remove(); document.removeEventListener('mousedown',_mcOut,true); }
 function _mcOut(e){ var p=document.getElementById('mcPop'); if(p&&!p.contains(e.target)) _mcClose(); }
 function _mcOpen(ev,code){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } try{ var s=window.getSelection&&window.getSelection(); if(s) s.removeAllRanges(); }catch(e){}
