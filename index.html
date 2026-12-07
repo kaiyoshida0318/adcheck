@@ -1256,7 +1256,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1723</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1724</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1874,7 +1874,7 @@ _adcMark('script');
         <span id="kwIndivMonthLbl" style="display:none;font-size:11px;font-weight:700;color:var(--text3);margin-right:-4px">見る月</span><!-- ★v1.1720★ -->
         <select id="kwIndivMonth" onchange="renderKwIndiv()" title="表とグラフで見る月（いちばん上が最新の月）" style="display:none;font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer"></select>
         <input type="text" id="kwIndivSearch" placeholder="商品管理番号・商品名で検索" onkeydown="if(event.key==='Enter')kwIndivSearch()" oninput="if(!event.isComposing)_kwIndivLive(this)" oncompositionend="_kwIndivLive(this)" style="width:240px;font-size:13px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)"><!-- ★v1.1642★ 検索ボタンをやめて、打ち込んだら出す -->
-        <button onclick="kwIndivSave()" style="font-size:12px;font-weight:600;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;white-space:nowrap">保存</button>
+        <button id="kwIndivSaveBtn" onclick="kwIndivSave()" style="font-size:12px;font-weight:600;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;white-space:nowrap">保存</button><!-- ★v1.1724★ 保存済みの商品を出しているときは「保存から外す」になる -->
         <select id="kwIndivSaved" onchange="kwIndivLoadSaved(this.value)" style="font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;max-width:220px"><option value="">保存済みから選択</option></select>
         <div class="toolbar-right" style="display:flex;align-items:center;gap:8px">
           <button onclick="_toggleKwCalc()" style="font-size:11px;padding:5px 12px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">計算式</button>
@@ -12655,14 +12655,21 @@ function _renderKwIndivSavedDropdown(){
   const list=_kwIndivSavedGet().filter(c=>!_isAdNone(c));
   const opts='<option value="">保存済みから選択</option>'+list.map(code=>'<option value="'+_kwEsc(code)+'"'+(code===_kwIndivCode?' selected':'')+'>'+_kwEsc(_kwIndivName(code))+'</option>').join('');
   ['kwIndivSaved','kwIndivSavedT'].forEach(id=>{ const sel=document.getElementById(id); if(sel) sel.innerHTML=opts; });
+  const b=document.getElementById('kwIndivSaveBtn'); if(b){ const on=!!(_kwIndivCode&&_kwIndivSavedGet().indexOf(_kwIndivCode)>=0);   /* ★v1.1724★ */
+    b.textContent=on?'★ 保存から外す':'保存'; b.title=on?'この商品を「保存済みから選択」の一覧から外す':'この商品を「保存済みから選択」の一覧に入れる';
+    b.style.background=on?'#fff7ed':'var(--surface2)'; b.style.borderColor=on?'#fdba74':'var(--border)'; b.style.color=on?'#c2410c':'var(--text2)'; }
 }
 function kwIndivSearchT(){ const el=document.getElementById('kwIndivSearchT'); const q=el?el.value:''; const matches=_kwIndivMatches(q); if(matches.length>1){ const g=document.getElementById('kwIndivSearch'); if(g) g.value=q; switchTab('kw-indiv'); kwIndivSearch(); return; } if(matches.length===1){ _kwIndivCode=matches[0]; _syncKwIndivMonths(); renderKwIndiv(); return; } alert('該当する商品が見つかりません'); }
 async function kwIndivSave(){
   if(!_kwIndivCode){ alert('先に商品を検索してください'); return; }
-  const list=_kwIndivSavedGet();
-  if(list.indexOf(_kwIndivCode)<0){ list.unshift(_kwIndivCode); _kwIndivSavedSet(list); }
+  let list=_kwIndivSavedGet(); const _nm=_kwIndivName(_kwIndivCode);
+  if(list.indexOf(_kwIndivCode)>=0){   /* ★v1.1724★ 保存済みなら、一覧から外す */
+    if(!confirm('「'+_nm+'」を保存済みの一覧から外しますか？')) return;
+    list=list.filter(c=>c!==_kwIndivCode); _kwIndivSavedSet(list); _renderKwIndivSavedDropdown();
+    const ok2=await _kwIndivSavedPublish(list);
+    alert('保存から外しました：'+_nm+(ok2?'（他のPCにも反映しました）':'（このPCのみ。ほかのPCにも反映するには GitHub PAT の登録が必要です）')); return; }
+  list.unshift(_kwIndivCode); _kwIndivSavedSet(list);
   _renderKwIndivSavedDropdown();
-  const _nm=_kwIndivName(_kwIndivCode);
   const ok=await _kwIndivSavedPublish(list);
   alert('保存しました：'+_nm+(ok?'（他のPCにも共有しました）':'（このPCのみ。共有にはGitHub PATの登録が必要です）'));
 }
