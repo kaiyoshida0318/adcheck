@@ -1136,6 +1136,8 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 /* ★v1.1720★ 商品-個別データ：グラフの日別・月別 */
 .kwi-off .kt-btn.on{background:transparent!important;color:#374151!important}.kwi-pick{font-size:11.5px;padding:3px 6px;border:1px solid var(--border);border-radius:7px;background:#fff;margin-left:2px}.kwi-pick.on{border-color:#b45309;background:#fff7ed;color:#9a3412;font-weight:700}
 /* ★v1.1721★ 商品-個別データ：月を選ぶ・日を選ぶ */
+.kwi-stick{position:sticky;top:var(--tc-h,0px);z-index:150;background:var(--surface);border-radius:var(--radius) var(--radius) 0 0}#kwiPerSlot{padding:6px 14px 2px;border-bottom:1px solid var(--border)}#kwiPerSlot:empty{display:none}#kwiPerSlot .kt-row{margin:0!important}
+/* ★v1.1725★ 商品-個別データ：検索の行と期間の行を上に止める */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1256,7 +1258,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1724</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1725</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1870,6 +1872,7 @@ _adcMark('script');
   <div class="tab-panel" id="tab-kw-all"></div>
   <div class="tab-panel" id="tab-kw-indiv">
     <div class="table-card">
+      <div id="kwiStick" class="kwi-stick"><!-- ★v1.1725★ 検索の行と期間の行は、スクロールしても上に止める -->
       <div class="table-toolbar" style="flex-wrap:wrap;gap:8px">
         <span id="kwIndivMonthLbl" style="display:none;font-size:11px;font-weight:700;color:var(--text3);margin-right:-4px">見る月</span><!-- ★v1.1720★ -->
         <select id="kwIndivMonth" onchange="renderKwIndiv()" title="表とグラフで見る月（いちばん上が最新の月）" style="display:none;font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer"></select>
@@ -1883,6 +1886,8 @@ _adcMark('script');
             <button id="kwIndivMonthly" onclick="setKwIndivPeriod('monthly')" style="font-size:11px;padding:5px 14px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;white-space:nowrap">月別</button>
           </div>
         </div>
+      </div>
+      <div id="kwiPerSlot"></div>
       </div>
       <div id="kwCalcPanel" style="display:none;margin:4px 2px 12px;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);font-size:12px;max-height:70vh;overflow:auto"></div>
       <div id="kwIndivHeader" style="padding:6px 2px 12px"><div id="kwIndivHeaderName"></div></div>
@@ -12855,7 +12860,7 @@ function _kwiGraphBar(daily, rows){ var sel=document.getElementById('kwIndivMont
     +'<span class="kwi-gnote">'+(daily?(ml?ml+'の1日ずつ（見る月を変えると、ほかの月）':'1日ずつ'):'全部の月をまたいだ、月ごとの推移')+'</span></div>'; }
 function renderKwIndiv(){
   var _S=(typeof _currentTab!=='undefined'&&_currentTab==='kw-watch-prod')?'2':'';
-  if(_S===''&&!window._kwiSumOnly){ try{ _kwiSyncMonth(); }catch(e){} }   /* ★v1.1721★ グラフの月は、表で見ている月に合わせる */
+  if(_S===''&&!window._kwiSumOnly){ try{ _kwiSyncMonth(); }catch(e){} var _sl0=document.getElementById('kwiPerSlot'); if(_sl0) _sl0.innerHTML=''; }   /* ★v1.1721★ グラフの月は、表で見ている月に合わせる */
   _setKwIndivPeriodUI(); _renderKwIndivSavedDropdown();
   const wrap=document.getElementById('kwIndivCharts'+_S), empty=document.getElementById('kwIndivEmpty'+_S), hd=document.getElementById('kwIndivHeaderName'+_S);
   _kwIndivCharts.forEach(c=>{try{c.destroy();}catch(e){}}); _kwIndivCharts=[];
@@ -12967,7 +12972,7 @@ function renderKwIndiv(){
       try{ const _ms=_kwIndivMonths(code); const _selYm=(document.getElementById('kwIndivMonth'+_S)||{}).value||_ms[0]||''; const _gL0=_kwIdxGet().L, _gYm=_gL0?_gL0.slice(0,4)+_gL0.slice(5,7):''; if(_S===''||(_selYm && _selYm===_ms[0] && (!_gYm || _selYm===_gYm))){ if(!_kwTblPeriodTouched) _kwTblPeriodMode=_kwTblAutoPeriod(); const _gL=_kwIdxGet().L;   /* ★v1.1721★ 商品-個別データは、いつも 商品-当日データと同じ表（月・日も選べる） */   /* ★v1.1720★ 期間ボタン（当日・当月・前月）は、選んだ月が店の最新の月のときだけ。広告が前の月で終わった商品は、その月の表 */ const _bx=_kwTblXrBuild(_gL);
         /* ★v1.1592★ 期間（当日／当月／前月）と ROASの列 のボタンを、商品-当日データと同じものにする（設定も共通） */
         const _kx=(_S===''&&_kwiPer)?_kwiXrOf(_kwiPer,_gL):null; const _blk=_buildKwTableBlock(code,true,0,'kwi'+_S,(!_kx&&_kwTblPeriodMode==='month'),_kx||((_kwTblPeriodMode==='d1'&&_gL)?{k:'d1',s:_gL,e:_gL,keepVol:true}:null),_bx);
-        const _perRow='<div class="kt-row" style="margin:0 0 4px">'
+        const _perRow='<div class="kt-row"'+(_S===''?' id="kwiPerRow"':'')+' style="margin:0 0 4px">'
           +'<div class="kt-seg'+((_S===''&&_kwiPer)?' kwi-off':'')+'" title="表の数字の期間（商品-当日データと共通）"><span class="kt-lbl">期間</span><button class="kt-btn" data-kwclone="kwTblPeriodD1" onclick="_kwiSetPer(\'d1\')"></button><button class="kt-btn" data-kwclone="kwTblPeriodDay" onclick="_kwiSetPer(\'day\')"></button><button class="kt-btn" data-kwclone="kwTblPeriodMonth" onclick="_kwiSetPer(\'month\')"></button></div>'
           +'<div class="kt-seg" title="ROASの列を足して出します（商品-当日データと共通）"><span class="kt-lbl">ROASの列</span><button class="kt-btn" data-kwclone="kwTblXrL30" onclick="_kwiXr(\'l30\')"></button><button class="kt-btn" data-kwclone="kwTblXrS30" onclick="_kwiXr(\'s30\')"></button></div>'
           +(_S===''?_kwiPickHtml(code):'')
@@ -13002,6 +13007,7 @@ function renderKwIndiv(){
   }
   let html=_sumHtml+(_S===''?_kwiGraphBar(daily, rows):''); kws.forEach((kw,ki)=>{ const _sh=_totVol>0?(_kwVol[kw]/_totVol*100).toFixed(2):'0.00'; html+='<div style="margin:2px 0 6px;font-size:12px;font-weight:700;color:#00897B">'+_kwEsc(kw)+_watchBadge(kw)+'<span style="font-weight:400;font-size:11px;color:var(--text3);margin-left:8px">全体の'+_sh+'%</span></div><div style="overflow-x:auto;margin-bottom:22px"><div id="kwIndivIn'+_S+ki+'"><div style="position:relative;height:200px"><canvas id="kwIndivC'+_S+ki+'"></canvas></div><div id="kwIndivT'+_S+ki+'"></div></div></div>'; });
   if(wrap) wrap.innerHTML=html;
+  if(_S===''){ const _sl=document.getElementById('kwiPerSlot'), _pr=document.getElementById('kwiPerRow'); if(_sl){ _sl.innerHTML=''; if(_pr) _sl.appendChild(_pr); } }   /* ★v1.1725★ 期間の行を、上に止める所へ移す */
   try{ _setKwTblPeriodUI(); }catch(e){}   /* ★v1.1592★ 期間・ROASの列のボタンの見た目をそろえる */
   let _tvBody='';
   kws.forEach((kw,ki)=>{
