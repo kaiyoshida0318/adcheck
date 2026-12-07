@@ -1256,7 +1256,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1721</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1722</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3859,13 +3859,25 @@ function _mcAllOpen(ev,c){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } 
     +'<div class="mc-b"><span style="flex:1"></span><button class="sp-cancel" onclick="_mcClose()">やめる</button><button class="sp-ok" id="mcOk">'+L.length+'コードに入れる</button></div>';
   document.body.appendChild(p);
   var x=ev&&ev.clientX!=null?ev.clientX:200, y=ev&&ev.clientY!=null?ev.clientY:200, w=p.offsetWidth, h=p.offsetHeight;
-  p.style.left=Math.max(8,Math.min(x-20,window.innerWidth-w-8))+'px'; p.style.top=(y+14+h>window.innerHeight-8?Math.max(8,y-h-14):y+14)+'px';
+  _popPlace(p,x-20,y+14,y-14,'left');   /* ★v1.1722★ 画面の拡大（A+）のときも、はみ出さない */
   var inp=p.querySelector('#mcIn'), ok=function(){ var v=_mcNum(inp.value), n=+v; if(v===''||!(n>=0)||!isFinite(n)){ inp.style.borderColor='#dc2626'; inp.focus(); return; }
     var G=productCache.__global__||(productCache.__global__={}), m=G.manualCost||{}, d=new Date(), at=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     L.forEach(function(code){ m[code.toLowerCase()]={c:code,cost:Math.round(n*100)/100,at:at}; }); G.manualCost=m; _mcClose(); _spSave(); _spRerenderKeep(); };
   p.querySelector('#mcOk').onclick=ok;
   inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); _mcClose(); } });
   setTimeout(function(){ inp.focus(); },0); setTimeout(function(){ document.addEventListener('mousedown',_mcOut,true); },0); }
+/* ★v1.1722★ 小窓（メモ・原価・送料・計算式など）の置き場所。ページは拡大（html の zoom）していることがあり、
+   マウスの位置・getBoundingClientRect は見た目の大きさ、style.left/top は拡大前の大きさなので、Z で割って置く。画面の外には出さない */
+function _pgZoom(){ var z=parseFloat(getComputedStyle(document.documentElement).zoom||document.documentElement.style.zoom||1); return (z>0&&isFinite(z))?z:1; }
+function _popPlace(p, x, yBelow, yAbove, align){ var Z=_pgZoom(), w=p.offsetWidth*Z, h=p.offsetHeight*Z, vw=window.innerWidth, vh=window.innerHeight;
+  var L=(align==='center')?x-w/2:(align==='right')?x-w:x; L=Math.max(8,Math.min(L,vw-w-8));
+  var T=(yBelow+h<=vh-8)?yBelow:Math.max(8,yAbove-h); if(T+h>vh-8) T=Math.max(8,vh-h-8);
+  p.style.left=(L/Z)+'px'; p.style.top=(T/Z)+'px'; }
+function _popDrag(p, hd){ if(!p||!hd) return; hd.style.cursor='move'; hd.title='ドラッグで動かせます';
+  hd.addEventListener('mousedown',function(e){ if(e.button!==0) return; e.preventDefault(); var Z=_pgZoom(), sx=e.clientX, sy=e.clientY, l0=parseFloat(p.style.left)||0, t0=parseFloat(p.style.top)||0;
+    var mv=function(ev){ var w=p.offsetWidth, h=p.offsetHeight, vw=window.innerWidth/Z, vh=window.innerHeight/Z; p.style.left=Math.max(0,Math.min(vw-w,l0+(ev.clientX-sx)/Z))+'px'; p.style.top=Math.max(0,Math.min(vh-h,t0+(ev.clientY-sy)/Z))+'px'; };
+    var up=function(){ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); };
+    document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); }); }
 function _mcClose(){ var p=document.getElementById('mcPop'); if(p) p.remove(); document.removeEventListener('mousedown',_mcOut,true); }
 function _mcOut(e){ var p=document.getElementById('mcPop'); if(p&&!p.contains(e.target)) _mcClose(); }
 function _mcOpen(ev,code){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } try{ var s=window.getSelection&&window.getSelection(); if(s) s.removeAllRanges(); }catch(e){}
@@ -3876,7 +3888,7 @@ function _mcOpen(ev,code){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } 
     +'<div class="mc-b">'+(cur?'<button class="mc-del" onclick="_mcSave(\''+_spEsc(code.replace(/'/g,"\\'"))+'\',null)">消す</button>':'')+'<span style="flex:1"></span><button class="sp-cancel" onclick="_mcClose()">やめる</button><button class="sp-ok" id="mcOk">入れる</button></div>';
   document.body.appendChild(p);
   var x=ev&&ev.clientX!=null?ev.clientX:200, y=ev&&ev.clientY!=null?ev.clientY:200, w=p.offsetWidth, h=p.offsetHeight;
-  p.style.left=Math.max(8,Math.min(x-w/2,window.innerWidth-w-8))+'px'; p.style.top=(y+14+h>window.innerHeight-8?Math.max(8,y-h-14):y+14)+'px';
+  _popPlace(p,x,y+14,y-14,'center');   /* ★v1.1722★ */
   var inp=p.querySelector('#mcIn'), ok=function(){ var v=_mcNum(inp.value); if(v===''){ if(cur) _mcSave(code,null); else _mcClose(); return; } var n=+v; if(!(n>=0)||!isFinite(n)){ inp.style.borderColor='#dc2626'; inp.focus(); return; } if(B&&Math.round(n*100)===Math.round(B.cost*100)){ if(cur) _mcSave(code,null); else _mcClose(); return; } _mcSave(code,n); };   /* ★v1.1711★ 元の原価と同じなら、上書きしない */
   p.querySelector('#mcOk').onclick=ok;
   inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); _mcClose(); } });
@@ -4107,7 +4119,7 @@ function _shOpen(ev,c,price){ if(ev){ ev.preventDefault(); ev.stopPropagation();
     +'<div class="mc-b"><span style="flex:1"></span><button class="sp-cancel" onclick="_mcClose()">やめる</button><button class="sp-ok" id="mcOk">入れる</button></div>';
   document.body.appendChild(p);
   var x=ev&&ev.clientX!=null?ev.clientX:200, y=ev&&ev.clientY!=null?ev.clientY:200, w=p.offsetWidth, hh=p.offsetHeight;
-  p.style.left=Math.max(8,Math.min(x-w/2,window.innerWidth-w-8))+'px'; p.style.top=(y+14+hh>window.innerHeight-8?Math.max(8,y-hh-14):y+14)+'px';
+  _popPlace(p,x,y+14,y-14,'center');   /* ★v1.1722★ */
   var A=p.querySelector('#shAll'), O=p.querySelector('#shOne'), ok=function(){ var a=_mcNum(A.value), o=_mcNum(O.value); if((a!==''&&!(+a>=0))||(o!==''&&!(+o>=0))){ (a!==''&&!(+a>=0)?A:O).style.borderColor='#dc2626'; return; }
     var pcx=productCache[c]||(productCache[c]={}), G=pcx.gp||(pcx.gp={}); if(a==='') delete G.ship; else G.ship=Math.round(+a);
     G.r=G.r||{}; var rr=G.r[price]||{}; if(o==='') delete rr.ship; else rr.ship=Math.round(+o); if(Object.keys(rr).length) G.r[price]=rr; else delete G.r[price]; if(!Object.keys(G.r).length) delete G.r; if(!Object.keys(G).length) delete pcx.gp;
@@ -8534,7 +8546,7 @@ function _pfqHtml(k){ var C=_gpConf(), fee=(Math.round((C.fee+C.pay+C.pt)*100)/1
 var _pfqPin=false;
 function _pfqShow(el, pin){ var p=document.getElementById('pfqPop'); if(pin&&p&&p._el===el&&_pfqPin){ _pfqPin=false; p.remove(); return; } if(!pin&&_pfqPin) return;
   if(p) p.remove(); p=document.createElement('div'); p.id='pfqPop'; p.className='pfq-pop'; p._el=el; p.innerHTML=_pfqHtml(el.getAttribute('data-h')); document.body.appendChild(p); _pfqPin=!!pin;
-  var r=el.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight, L=Math.min(Math.max(8,r.left+r.width/2-w/2), innerWidth-w-8), T=r.bottom+8; if(T+h>innerHeight-8) T=Math.max(8,r.top-h-8); p.style.left=L+'px'; p.style.top=T+'px';
+  var r=el.getBoundingClientRect(); _popPlace(p,r.left+r.width/2,r.bottom+8,r.top-8,'center');   /* ★v1.1722★ */
   if(pin) setTimeout(function(){ document.addEventListener('mousedown',_pfqOut,true); },0); }
 function _pfqHide(){ if(_pfqPin) return; var p=document.getElementById('pfqPop'); if(p) p.remove(); }
 function _pfqOut(e){ var p=document.getElementById('pfqPop'); if(p&&(p.contains(e.target)||(p._el&&p._el.contains(e.target)))) return; _pfqPin=false; if(p) p.remove(); document.removeEventListener('mousedown',_pfqOut,true); }
@@ -13986,7 +13998,8 @@ function _kmOpen(td){ var code=decodeURIComponent(td.getAttribute('data-c')), kw
   p.innerHTML='<div class="kwm-h"><b>メモ</b><span class="kwm-kw">'+_kwEsc(kw)+'</span></div><textarea id="kwmTa" rows="5" placeholder="メモを書く（Ctrl+Enter で保存・Esc で閉じる）">'+_kwEsc(x?x.t:'')+'</textarea>'
     +'<div class="kwm-f">'+(x?'<span class="kwm-at">'+_kwEsc(x.at)+'</span><button class="kwm-del" onclick="_kmSave(true)">消す</button>':'')+'<span style="flex:1"></span><button class="kwm-no" onclick="_kmClose()">やめる</button><button class="kwm-ok" onclick="_kmSave(false)">保存</button></div>';
   document.body.appendChild(p);
-  var w=300, h=p.offsetHeight||170, L=Math.min(Math.max(8,r.right-w), innerWidth-w-8), T=(r.bottom+6+h<innerHeight)?r.bottom+6:Math.max(8,r.top-h-6); p.style.left=L+'px'; p.style.top=T+'px';
+  _popPlace(p,r.right,r.bottom+6,r.top-6,'right');   /* ★v1.1722★ 画面の拡大（A+）のときに、右はし・下はしで切れていた */
+  _popDrag(p,p.querySelector('.kwm-h'));   /* ★v1.1722★ 見出しをつかんで動かせる */
   var ta=document.getElementById('kwmTa'); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length);
   ta.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.preventDefault(); _kmClose(); } else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); _kmSave(false); } });
   setTimeout(function(){ document.addEventListener('mousedown',_kmOut,true); },0); }
