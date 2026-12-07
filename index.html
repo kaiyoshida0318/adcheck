@@ -1132,6 +1132,8 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 /* ★v1.1716★ 原価をまとめて入れる */
 .sp-v th.sp-gph{background:#fdf4e7;font-size:10.5px}.sp-v td.sp-shp{cursor:pointer;background:#fffdf7}.sp-v td.sp-shp:hover{background:#fef3c7}.sp-shq{color:#ea580c;font-weight:700;font-size:10.5px}
 /* ★v1.1717★ 個別-価格入力：送料・粗利・利益率 */
+.kwi-gbar{display:flex;align-items:center;gap:10px;margin:6px 0 12px;padding:6px 0;border-top:1px dashed var(--border)}.kwi-gnote{font-size:11px;color:var(--text3)}
+/* ★v1.1720★ 商品-個別データ：グラフの日別・月別 */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1252,7 +1254,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1719</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1720</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1867,13 +1869,14 @@ _adcMark('script');
   <div class="tab-panel" id="tab-kw-indiv">
     <div class="table-card">
       <div class="table-toolbar" style="flex-wrap:wrap;gap:8px">
-        <select id="kwIndivMonth" onchange="renderKwIndiv()" style="display:none;font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer"></select>
+        <span id="kwIndivMonthLbl" style="display:none;font-size:11px;font-weight:700;color:var(--text3);margin-right:-4px">見る月</span><!-- ★v1.1720★ -->
+        <select id="kwIndivMonth" onchange="renderKwIndiv()" title="表とグラフで見る月（いちばん上が最新の月）" style="display:none;font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer"></select>
         <input type="text" id="kwIndivSearch" placeholder="商品管理番号・商品名で検索" onkeydown="if(event.key==='Enter')kwIndivSearch()" oninput="if(!event.isComposing)_kwIndivLive(this)" oncompositionend="_kwIndivLive(this)" style="width:240px;font-size:13px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)"><!-- ★v1.1642★ 検索ボタンをやめて、打ち込んだら出す -->
         <button onclick="kwIndivSave()" style="font-size:12px;font-weight:600;padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;white-space:nowrap">保存</button>
         <select id="kwIndivSaved" onchange="kwIndivLoadSaved(this.value)" style="font-size:12px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;max-width:220px"><option value="">保存済みから選択</option></select>
         <div class="toolbar-right" style="display:flex;align-items:center;gap:8px">
           <button onclick="_toggleKwCalc()" style="font-size:11px;padding:5px 12px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">計算式</button>
-          <div style="display:flex;gap:4px">
+          <div style="display:none;gap:4px"><!-- ★v1.1720★ 日別・月別はグラフの上（「KWごとのグラフ」）へ移した。ここは隠しているだけ -->
             <button id="kwIndivDaily" onclick="setKwIndivPeriod('daily')" style="font-size:11px;padding:5px 14px;border-radius:5px;border:1px solid #00897B;background:#00897B;color:#fff;cursor:pointer;white-space:nowrap">日別</button>
             <button id="kwIndivMonthly" onclick="setKwIndivPeriod('monthly')" style="font-size:11px;padding:5px 14px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;white-space:nowrap">月別</button>
           </div>
@@ -12690,10 +12693,11 @@ function _kwIndivShowCandidates(codes){
 }
 function _kwIndivMonths(code){ return [...new Set(kwRows.filter(r=>r.itemCode===code).map(r=>r.ym))].filter(Boolean).sort().reverse(); }
 function _syncKwIndivMonths(){
-  const show=(_kwIndivCode&&_kwIndivPeriod==='daily');
-  const months=show?_kwIndivMonths(_kwIndivCode):[];
-  const g=document.getElementById('kwIndivMonth');
-  if(g){ if(!show){ g.style.display='none'; } else { const prev=g.value; g.innerHTML=months.map(ym=>'<option value="'+ym+'">'+ym.slice(0,4)+'/'+ym.slice(4,6)+'</option>').join(''); if(months.indexOf(prev)>=0) g.value=prev; g.style.display=months.length?'':'none'; } }
+  const show=(_kwIndivCode&&_kwIndivPeriod==='daily'), showG=!!_kwIndivCode;   /* ★v1.1720★ 商品-個別データの「見る月」は、月別のグラフのときも出す（表はいつも、選んだ月） */
+  const months=showG?_kwIndivMonths(_kwIndivCode):[];
+  const g=document.getElementById('kwIndivMonth'), gl=document.getElementById('kwIndivMonthLbl');
+  if(gl) gl.style.display=(showG&&months.length)?'':'none';
+  if(g){ if(!showG){ g.style.display='none'; } else { const prev=g.value; g.innerHTML=months.map(ym=>'<option value="'+ym+'">'+ym.slice(0,4)+'/'+ym.slice(4,6)+'</option>').join(''); if(months.indexOf(prev)>=0) g.value=prev; g.style.display=months.length?'':'none'; } }
   const t=document.getElementById('kwIndivMonthT');
   if(t){ if(!show){ t.style.display='none'; } else { t.innerHTML=months.map(ym=>'<option value="'+ym+'">'+ym.slice(0,4)+'/'+ym.slice(4,6)+'</option>').join(''); t.value=(g?g.value:(months[0]||'')); t.style.display=months.length?'':'none'; } }
 }
@@ -12803,6 +12807,11 @@ function _taiouMarkPick(idx,val){ _taiouSet(idx,'mark',val); _renderTaiouEditor(
 function _renderTaiouEditor(){ var el=document.getElementById('taiouRulesList'); if(!el) return; (function(){ var _o=document.querySelectorAll('body > [id^="taiouMarkDD"]'); for(var _i=0;_i<_o.length;_i++){ _o[_i].parentNode.removeChild(_o[_i]); } })(); if(!_taiouRules.length){ el.innerHTML='<div style="color:var(--text3);padding:10px 4px">ルールがありません。下の「ルール追加」で作成してください。</div>'; return; } var grp=function(label,inner){ return '<span style="display:inline-flex;align-items:center;gap:3px;background:#f2f4f7;border:1px solid #e4e8ee;border-radius:6px;padding:3px 8px"><span style="font-size:10px;color:#555;font-weight:700">'+label+'</span>'+inner+'</span>'; }; var h=''; _taiouRules.forEach(function(r,idx){ var mk=r.mark||'any'; var markBtn='<button type="button" onclick="_taiouMarkOpen('+idx+',this)" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:#fff;cursor:pointer;min-width:50px;justify-content:center">'+_taiouMarkGlyph(mk)+'<span style="font-size:9px;color:#999">\u25BE</span></button>'; var ddItems=''; _TAIOU_MARKS.forEach(function(m){ ddItems+='<div onclick="_taiouMarkPick('+idx+',\''+m[0]+'\')" onmouseover="this.style.background=\'#eef2f8\'" onmouseout="this.style.background=\'#fff\'" style="display:flex;align-items:center;gap:7px;padding:5px 10px;cursor:pointer;font-size:11px;white-space:nowrap;background:#fff">'+_taiouMarkGlyph(m[0])+'<span style="color:#444">'+_TAIOU_MARK_LBL[m[0]]+'</span></div>'; }); var markDD='<div id="taiouMarkDD'+idx+'" style="display:none;position:absolute;top:100%;left:0;margin-top:2px;z-index:30;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden">'+ddItems+'</div>'; var markWrap='<span style="position:relative;display:inline-block">'+markBtn+markDD+'</span>'; var conds=r.conds||[]; var condHtml=''; conds.forEach(function(c,ci){ var lbl=_TAIOU_FIELD_LBL[c.field]||c.field; condHtml+='<span style="display:inline-flex;align-items:center;gap:3px;background:#eef2f7;border:1px solid #e0e5ec;border-radius:6px;padding:3px 4px 3px 8px"><span style="font-size:10px;color:#445;font-weight:700">'+lbl+'</span>'+_taiouCondOp(idx,ci,c.op||'>=')+_taiouCondNum(idx,ci,c.val)+'<button onclick="_taiouDelCond('+idx+','+ci+')" title="削除" style="border:none;background:none;color:#b91c1c;font-size:13px;line-height:1;cursor:pointer;padding:0 2px;font-weight:900">\u00d7</button></span>'; }); var fitems=''; _TAIOU_FIELDS.forEach(function(f){ fitems+='<div onclick="_taiouCondPick('+idx+',\''+f[0]+'\')" onmouseover="this.style.background=\'#eef2f8\'" onmouseout="this.style.background=\'#fff\'" style="padding:5px 12px;cursor:pointer;font-size:11px;white-space:nowrap;background:#fff;color:#444">'+f[1]+'</div>'; }); var condAdd='<span style="position:relative;display:inline-block"><button type="button" onclick="_taiouCondMenuOpen('+idx+',this)" style="font-size:11px;padding:3px 9px;border:1px dashed #94a3b8;border-radius:6px;background:#fff;color:#475569;cursor:pointer;font-weight:700">＋条件</button><div id="taiouCondDD'+idx+'" style="display:none;position:absolute;top:100%;left:0;margin-top:2px;z-index:30;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden">'+fitems+'</div></span>'; var te=(r.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); var badge='<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#64748b;color:#fff;font-size:11px;font-weight:700;flex:none">'+(idx+1)+'</span>'; var delBtn='<button onclick="_taiouDelRule('+idx+')" style="margin-left:auto;font-size:11px;padding:4px 9px;border:1px solid #dc2626;border-radius:5px;background:#fff;color:#dc2626;cursor:pointer;white-space:nowrap;font-weight:700">削除</button>'; h+='<div style="border:1px solid #e4e8ee;border-left:3px solid #cbd3df;border-radius:8px;padding:9px 10px;margin-bottom:8px;background:#fafbfc"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+badge+grp('マーク',markWrap)+condHtml+condAdd+delBtn+'</div><div style="display:flex;align-items:flex-start;gap:6px;margin-top:8px"><span style="font-size:10px;color:#445;font-weight:700;padding-top:5px">対応</span><textarea rows="2" onchange="_taiouSet('+idx+',\'text\',this.value);_taiouApply()" style="width:240px;max-width:100%;height:46px;resize:none;font-size:12px;line-height:1.5;padding:5px 7px;border:1px solid var(--border);border-radius:5px;background:#fff;font-family:inherit;overflow:auto;'+_taiouTextStyle(r.color,r.weight)+'">'+te+'</textarea>'+'<span style="display:inline-flex;flex-direction:column;gap:3px;margin-left:8px"><span style="display:inline-flex;align-items:center;gap:3px"><span style="font-size:9px;color:#888;width:24px">色</span>'+_taiouSel2(idx,'color',r.color||'black',[['black','黒'],['red','赤'],['blue','青']])+'</span><span style="display:inline-flex;align-items:center;gap:3px"><span style="font-size:9px;color:#888;width:24px">濃さ</span>'+_taiouSel2(idx,'weight',r.weight||'normal',[['dark','濃い'],['normal','普通'],['light','薄い']])+'</span></span>'+'</div></div>'; }); el.innerHTML=h; }
 function _toggleTaiouEditor(){ var el=document.getElementById('taiouEditor'); if(!el) return; var show=(el.style.display==='none'||!el.style.display); el.style.display=show?'flex':'none'; if(show){ try{_taiouEnsureZeroImp();}catch(e){} _renderTaiouEditor(); _taiouFetch().then(function(ch){ try{ if(_taiouEnsureZeroImp()) ch=true; }catch(e){} if(ch){ _renderTaiouEditor(); _taiouApply(); } }); } }
 function _toggleKwYellowCond(){ const a=document.getElementById('kwIndivTableLegend'); if(a) a.style.display='none'; const b=document.getElementById('kwIndivFixCond'); if(b) b.style.display='none'; const el=document.getElementById('kwIndivYellowCond'); if(el) el.style.display = (el.style.display==='none'||!el.style.display) ? 'block' : 'none'; }
+/* ★v1.1720★ 商品-個別データ：KWごとのグラフの上に「日別｜月別」 */
+function _kwiGraphBar(daily, rows){ var sel=document.getElementById('kwIndivMonth'), ym=(sel&&sel.value)||'', ml=ym?(+ym.slice(4,6))+'月':'';
+  var B=function(on,t,v){ return '<button class="kt-btn'+(on?' on':'')+'" style="'+(on?'background:#00897B;':'')+'" onclick="setKwIndivPeriod(\''+v+'\')">'+t+'</button>'; };
+  return '<div class="kwi-gbar"><div class="kt-seg"><span class="kt-lbl">KWごとのグラフ</span>'+B(daily,'日別','daily')+B(!daily,'月別','monthly')+'</div>'
+    +'<span class="kwi-gnote">'+(daily?(ml?ml+'の1日ずつ（見る月を変えると、ほかの月）':'1日ずつ'):'全部の月をまたいだ、月ごとの推移')+'</span></div>'; }
 function renderKwIndiv(){
   var _S=(typeof _currentTab!=='undefined'&&_currentTab==='kw-watch-prod')?'2':'';
   _setKwIndivPeriodUI(); _renderKwIndivSavedDropdown();
@@ -12913,7 +12922,7 @@ function renderKwIndiv(){
       const _note='<div style="font-size:11px;color:#888;margin-top:6px"><span style="font-weight:700">?数字?</span>＝データが半数以下で、おおまかな予測の数値です。</div>';
       _sumHtml='<div style="display:flex;gap:20px;align-items:flex-start;margin:0 0 16px;flex-wrap:wrap"><div style="overflow-x:auto"><table style="border-collapse:collapse">'+_h+'</table>'+_note+'</div>'+_leg+'</div>';
       /* ★v1.1585★ 最新の月を見ているときは、表を 商品-当日データ と同じもの（_buildKwTableBlock）にする。マークの意味は右に残す。下のKW別の棒グラフは今までどおり */
-      try{ const _ms=_kwIndivMonths(code); const _selYm=(document.getElementById('kwIndivMonth'+_S)||{}).value||_ms[0]||''; if(_selYm && _selYm===_ms[0]){ if(!_kwTblPeriodTouched) _kwTblPeriodMode=_kwTblAutoPeriod(); const _gL=_kwIdxGet().L; const _bx=_kwTblXrBuild(_gL);
+      try{ const _ms=_kwIndivMonths(code); const _selYm=(document.getElementById('kwIndivMonth'+_S)||{}).value||_ms[0]||''; const _gL0=_kwIdxGet().L, _gYm=_gL0?_gL0.slice(0,4)+_gL0.slice(5,7):''; if(_selYm && _selYm===_ms[0] && (!_gYm || _selYm===_gYm)){ if(!_kwTblPeriodTouched) _kwTblPeriodMode=_kwTblAutoPeriod(); const _gL=_kwIdxGet().L;   /* ★v1.1720★ 期間ボタン（当日・当月・前月）は、選んだ月が店の最新の月のときだけ。広告が前の月で終わった商品は、その月の表 */ const _bx=_kwTblXrBuild(_gL);
         /* ★v1.1592★ 期間（当日／当月／前月）と ROASの列 のボタンを、商品-当日データと同じものにする（設定も共通） */
         const _blk=_buildKwTableBlock(code,true,0,'kwi'+_S,(_kwTblPeriodMode==='month'),(_kwTblPeriodMode==='d1'&&_gL)?{k:'d1',s:_gL,e:_gL,keepVol:true}:null,_bx);
         const _perRow='<div class="kt-row" style="margin:0 0 4px">'
@@ -12923,6 +12932,8 @@ function renderKwIndiv(){
         if(_blk){ _sumHtml=_perRow+_blk.head+'<div style="display:flex;gap:20px;align-items:flex-start;margin:0 0 16px;flex-wrap:wrap">'+_blk.body+_leg+'</div>'; if(hd) hd.innerHTML=''; } } }catch(e){ console.warn('[ADcheck] 商品-当日データの表を作れませんでした', e); }
     }
   }
+  if(window._kwiSumOnly){ window._kwiSumOut=_sumHtml; return; }   /* ★v1.1720★ 月別のグラフのときに、表だけ「日別・選んだ月」で作るための早帰り */
+  if(!daily && _S===''){ try{ window._kwiSumOnly=true; _kwIndivPeriod='daily'; renderKwIndiv(); if(window._kwiSumOut!=null) _sumHtml=window._kwiSumOut; }catch(e){} finally{ window._kwiSumOnly=false; window._kwiSumOut=null; _kwIndivPeriod='monthly'; _setKwIndivPeriodUI(); } }   /* ★v1.1720★ 月別でも、表は選んだ月 */
   { let _calcHtml='<div style="font-weight:700;margin-bottom:6px">KWvol（予測検索vol）の計算式</div><div style="font-size:11px;color:#555;margin-bottom:10px;line-height:1.6">各日の表示回数 ＝ Σ（その日のクリック数 ÷ CTR％ × 100）。<br>データの無い日は「最も近いデータ日」の表示回数で補完。<br>最初のデータ日〜最新データ日（'+( _monthLast? ((+_monthLast.slice(5,7))+'月'+(+_monthLast.slice(8,10))+'日') :'')+'まで）の全日を合計した値が KWvol。</div>';
     const _TH='border:1px solid #ddd;padding:2px 6px;background:#f5f5f5;font-weight:600';
     const _TD='border:1px solid #ddd;padding:2px 6px;text-align:center';
@@ -12946,7 +12957,7 @@ function renderKwIndiv(){
     });
     const _cp=document.getElementById('kwCalcPanel'+_S); if(_cp) _cp.innerHTML=_calcHtml;
   }
-  let html=_sumHtml; kws.forEach((kw,ki)=>{ const _sh=_totVol>0?(_kwVol[kw]/_totVol*100).toFixed(2):'0.00'; html+='<div style="margin:2px 0 6px;font-size:12px;font-weight:700;color:#00897B">'+_kwEsc(kw)+_watchBadge(kw)+'<span style="font-weight:400;font-size:11px;color:var(--text3);margin-left:8px">全体の'+_sh+'%</span></div><div style="overflow-x:auto;margin-bottom:22px"><div id="kwIndivIn'+_S+ki+'"><div style="position:relative;height:200px"><canvas id="kwIndivC'+_S+ki+'"></canvas></div><div id="kwIndivT'+_S+ki+'"></div></div></div>'; });
+  let html=_sumHtml+(_S===''?_kwiGraphBar(daily, rows):''); kws.forEach((kw,ki)=>{ const _sh=_totVol>0?(_kwVol[kw]/_totVol*100).toFixed(2):'0.00'; html+='<div style="margin:2px 0 6px;font-size:12px;font-weight:700;color:#00897B">'+_kwEsc(kw)+_watchBadge(kw)+'<span style="font-weight:400;font-size:11px;color:var(--text3);margin-left:8px">全体の'+_sh+'%</span></div><div style="overflow-x:auto;margin-bottom:22px"><div id="kwIndivIn'+_S+ki+'"><div style="position:relative;height:200px"><canvas id="kwIndivC'+_S+ki+'"></canvas></div><div id="kwIndivT'+_S+ki+'"></div></div></div>'; });
   if(wrap) wrap.innerHTML=html;
   try{ _setKwTblPeriodUI(); }catch(e){}   /* ★v1.1592★ 期間・ROASの列のボタンの見た目をそろえる */
   let _tvBody='';
