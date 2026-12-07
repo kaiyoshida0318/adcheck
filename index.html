@@ -1247,7 +1247,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1713</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1715</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -6573,6 +6573,35 @@ function _stockPickSet(c, v){ if(_stockPick[c] === v) delete _stockPick[c]; else
 //   A＝完全に在庫0・場所撤去・ページ削除 → 区分「撤退済■」＋ステータス「引退商品」
 //   B＝フリー在庫0だが引当あり           → 区分「撤退予定-在庫0？」
 //   C＝在庫数のずれで実際は在庫あり       → 区分もステータスもそのまま（この在庫切れの間は要対応に出さない）
+/* ★v1.1714★ 在庫切れチェック：倉庫で手元の在庫を数えるための表（商品番号・商品名・実在庫数）。別のタブで開き、そのまま印刷できる。
+   実在庫数の欄は、画面で打ってもよいし、空のまま印刷して手で書いてもよい */
+function _stockSheetOpen(){
+  var codes=(window._stockActiveCodes||[]).slice(); if(!codes.length){ alert('現役商品の在庫切れはありません'); return; }
+  var e=function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  var rows=codes.map(function(c){ var pc=productCache[c]||{}, ri=(typeof _stockInfo!=='undefined'&&_stockInfo[c])||{}; return {c:c,no:pc.itemNumber||'',nm:pc.manualName||pc.name||ri.n||''}; });
+  rows.sort(function(a,b){ return String(a.no||a.c).localeCompare(String(b.no||b.c),'ja',{numeric:true}); });
+  var d=new Date(), z=function(n){ return (n<10?'0':'')+n; }, ds=d.getFullYear()+'/'+z(d.getMonth()+1)+'/'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes());
+  var chk=''; try{ if(typeof _stockCheckedAt!=='undefined'&&_stockCheckedAt){ var cd=new Date(_stockCheckedAt); if(!isNaN(cd)) chk=cd.getFullYear()+'/'+z(cd.getMonth()+1)+'/'+z(cd.getDate())+' '+z(cd.getHours())+':'+z(cd.getMinutes()); } }catch(x){}
+  var shop=''; try{ shop=(typeof _getSessionShopName==='function'&&_getSessionShopName())||''; }catch(x){}
+  var html='<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>手元在庫チェック表 '+e(ds)+'</title><style>'
+    +'*{box-sizing:border-box}body{font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;margin:24px;color:#111;font-size:13px}'
+    +'h1{font-size:18px;margin:0 0 4px}.meta{color:#555;font-size:12px;margin-bottom:12px}.bar{display:flex;gap:8px;margin-bottom:12px}'
+    +'.bar button{font-size:13px;padding:6px 14px;border-radius:6px;border:1px solid #b71c1c;background:#b71c1c;color:#fff;font-weight:700;cursor:pointer}.bar button.s{background:#fff;color:#b71c1c}'
+    +'table{border-collapse:collapse;width:100%}th,td{border:1px solid #444;padding:8px 10px;vertical-align:middle}th{background:#f3f4f6;font-size:12px}'
+    +'td.n{text-align:center;color:#666;width:44px}td.no{font-family:"DM Mono",ui-monospace,monospace;font-weight:700;white-space:nowrap;width:190px}td.no small{display:block;font-weight:400;color:#888;font-size:10px}'
+    +'td.q{width:130px;padding:4px 6px}td.q input{width:100%;font-size:16px;padding:6px;border:1px solid #cbd5e1;border-radius:4px;text-align:right;font-family:"DM Mono",monospace}'
+    +'tr:nth-child(even) td{background:#fafafa}.foot{margin-top:10px;font-size:11px;color:#666}'
+    +'@media print{body{margin:10mm}.bar,.foot .hint{display:none}td.q input{border:none;background:transparent}th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}}'
+    +'</style></head><body>'
+    +'<h1>📋 手元在庫チェック表</h1><div class="meta">'+(shop?e(shop)+'　':'')+'作成 '+e(ds)+(chk?'　／　在庫切れチェック '+e(chk):'')+'　／　楽天で在庫切れの現役商品 <b>'+rows.length+' 件</b></div>'
+    +'<div class="bar"><button onclick="window.print()">🖨 印刷する</button><button class="s" onclick="document.querySelectorAll(\'td.q input\').forEach(function(i){i.value=\'\'})">実在庫数を空にする</button></div>'
+    +'<table><thead><tr><th>No.</th><th>商品番号</th><th>商品名</th><th>実在庫数</th></tr></thead><tbody>'
+    +rows.map(function(r,i){ return '<tr><td class="n">'+(i+1)+'</td><td class="no">'+e(r.no||r.c)+(r.no&&r.no!==r.c?'<small>'+e(r.c)+'</small>':'')+'</td><td>'+e(r.nm)+'</td><td class="q"><input inputmode="numeric" aria-label="実在庫数"></td></tr>'; }).join('')
+    +'</tbody></table><div class="foot">商品番号の下の小さい番号は商品管理番号です。<span class="hint">実在庫数は、ここに打ってから印刷しても、空のまま印刷して手で書いてもかまいません（このタブを閉じると、打った数字は消えます）。</span></div>'
+    +'<script>document.addEventListener("keydown",function(ev){ if(ev.key==="Enter"&&ev.target.tagName==="INPUT"){ ev.preventDefault(); var L=[].slice.call(document.querySelectorAll("td.q input")), i=L.indexOf(ev.target), n=L[i+(ev.shiftKey?-1:1)]; if(n){ n.focus(); n.select(); } } });<\/script>'
+    +'</body></html>';
+  var w=window.open('','_blank'); if(!w){ alert('別のタブを開けませんでした（ポップアップがブロックされています）'); return; }
+  w.document.open(); w.document.write(html); w.document.close(); }
 function _stockPickSave(){
   const codes = Object.keys(_stockPick).filter(c => _stockKind(c) === 'active' && ['A','B','C'].indexOf(_stockPick[c]) >= 0);
   if(!codes.length){ alert('A〜C のどれかを選んでください。'); return; }
@@ -6952,11 +6981,13 @@ function renderStockModal(){
       h += '<div style="position:sticky;top:0;z-index:3;background:var(--surface);padding-bottom:2px;box-shadow:0 6px 6px -6px rgba(0,0,0,.18)">';   /* ★v1.1571★ 赤い帯〜「選んだ◯件を保存」の行は、スクロールしても上に固定 */
       h += `<div style="padding:9px 12px;border-radius:8px;background:${barBg};color:#fff;font-weight:800;font-size:14px;margin-bottom:8px">`
         + `在庫切れ 合計 ${soldAll.length} 件　<span style="font-weight:700;font-size:12px">（現役 ${active.length} / 在庫0？ ${wzero.length}${okList.length?' / 在庫あり確認 '+okList.length:''} / 引退済 ${retired.length} / 未登録 ${unknown.length}）</span></div>`;
+      window._stockActiveCodes = active.slice();   /* ★v1.1714★ 手元在庫チェック表で使う */
       if(active.length>0){
         // ★v1.1434★ A〜C を選んで保存すると、それぞれの処理をしてこの一覧から外す
         const nPick = active.filter(c => _stockPick[c]).length;
         h += '<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px">'
-          + '<div style="min-width:0"><div style="font-size:12px;font-weight:800;color:#b71c1c;white-space:nowrap">🚨 現役商品の在庫切れ（要対応）'+active.length+' 件</div>'
+          + '<div style="min-width:0"><div style="font-size:12px;font-weight:800;color:#b71c1c;white-space:nowrap;display:flex;align-items:center;gap:8px">🚨 現役商品の在庫切れ（要対応）'+active.length+' 件'
+          +   '<button onclick="_stockSheetOpen()" title="倉庫で手元の在庫を数えるための表（商品番号・商品名・実在庫数）を別のタブで開く。印刷もできます" style="font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid #b71c1c;background:#fff;color:#b71c1c;font-weight:800;cursor:pointer;white-space:nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#b71c1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>手元在庫チェック表</button></div>'   /* ★v1.1714★ ★v1.1715★ アイコンをダウンロードの形に */
           + '<div style="font-size:10px;color:var(--text3)">A〜C を選んで保存すると、それぞれの処理をしてこの一覧から外れます</div></div>'
           + '<button onclick="_stockPickSave()" '+(nPick?'':'disabled ')+'style="margin-left:auto;font-size:12px;padding:5px 12px;border-radius:6px;font-weight:800;white-space:nowrap;cursor:'+(nPick?'pointer':'default')+';border:1px solid '+(nPick?'#0f766e':'var(--border)')+';background:'+(nPick?'#0f766e':'var(--surface2)')+';color:'+(nPick?'#fff':'var(--text3)')+'">✔ 選んだ '+nPick+' 件を保存</button>'
           + '</div>';
