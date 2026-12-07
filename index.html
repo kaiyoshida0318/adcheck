@@ -1130,6 +1130,8 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .sp-mcall{display:inline-block;margin-top:4px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:1px solid #c4b5fd;background:#faf5ff;color:#7c3aed;cursor:pointer;white-space:nowrap}.sp-mcall:hover{background:#7c3aed;color:#fff}.sp-mcall b{font-weight:800}
 .mc-list{display:flex;flex-wrap:wrap;gap:3px;max-height:96px;overflow:auto;margin:6px 0;padding:4px;background:#f8fafc;border-radius:6px}.mc-list span{font-family:'DM Mono',monospace;font-size:10px;background:#fff;border:1px solid #e2e8f0;border-radius:4px;padding:0 4px;color:#475569}
 /* ★v1.1716★ 原価をまとめて入れる */
+.sp-v th.sp-gph{background:#fdf4e7;font-size:10.5px}.sp-v td.sp-shp{cursor:pointer;background:#fffdf7}.sp-v td.sp-shp:hover{background:#fef3c7}.sp-shq{color:#ea580c;font-weight:700;font-size:10.5px}
+/* ★v1.1717★ 個別-価格入力：送料・粗利・利益率 */
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script>
@@ -1250,7 +1252,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1716</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1717</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2898,14 +2900,14 @@ function renderSkuPrice(){
     +'<span class="sp-lbl">並び</span><span class="sp-grp">'+_spSortBtn('sales','売上','売上（直近30日）')+_spSortBtn('num','商品番号','商品番号')+_spSortBtn('un','未対応','その商品の未対応のセットの数')+_spSortBtn('nf','見つからない','その商品の「見つからない」セットの数')+'</span>'
     +'</div>'+_spZkBar()+_mcBulkBar()
     /* ★v1.1685★ 説明の文（商品番号ごとに、SKU…）は消した */
-    +'<div class="sp-box" id="spBox"><table class="sp-tbl sp-v'+(_spView==='prod'?' sp-pv':'')+(_spBulk?' sp-bk':'')+'"><colgroup>'+(_spView==='prod'?[34,0,0,0,0,0,62,62,74,62,62,0]:(_spBulk?[34,120,140,118,72,72,50,0,0,0,0,22]:[34,128,140,118,64,72,50,0,0,0,0,22,44,44,58]))   /* ★v1.1712★ 一括入力中は売上の3列を出さない */.map(function(w){ return w?'<col style="width:'+w+'px">':'<col>'; }).join('')+'</colgroup><thead><tr><th></th><th style="text-align:left">商品番号・商品名<div class="sp-sub">商品管理番号</div></th>'
+    +'<div class="sp-box" id="spBox"><table class="sp-tbl sp-v'+(_spView==='prod'?' sp-pv':'')+(_spBulk?' sp-bk':'')+'"><colgroup>'+(_spView==='prod'?[34,0,0,0,0,0,62,62,74,62,62,0]:(_spBulk?[34,116,130,104,70,70,48,56,64,52,0,0,0,0,20]:[34,120,130,104,64,70,48,56,64,52,0,0,0,0,20,42,42,56])   /* ★v1.1717★ 原価率の右に 送料・粗利・利益率 */)   /* ★v1.1712★ 一括入力中は売上の3列を出さない */.map(function(w){ return w?'<col style="width:'+w+'px">':'<col>'; }).join('')+'</colgroup><thead><tr><th></th><th style="text-align:left">商品番号・商品名<div class="sp-sub">商品管理番号</div></th>'
       +(_spView==='prod'   /* ★v1.1709★ 商品の見方：入力済・まだ・進み具合を右はしへ。ほかの列は左へ詰め、幅は均等に分ける（0＝残りを等分） */
         ?'<th style="text-align:left">セット<div class="sp-sub">押すと、その商品のセットを開く</div></th><th style="text-align:left">販売価格<div class="sp-sub">安い〜高い（価格の数）</div></th>'
           +'<th class="sp-toth">原価<div class="sp-sub">入力済のセット</div></th><th>原価率<div class="sp-sub">入力済</div></th>'
           +'<th>売上<br>個数</th><th>売上<br>件数</th><th>平均<br>単価</th>'
           +'<th class="sp-slh sp-sl0" title="原価が全部とれたセットの数">入力済</th><th class="sp-slh" title="原価がまだのセットの数（見つからない・原価なし・○つ不明）">まだ</th><th class="sp-slh" style="text-align:left;padding-left:14px">進み具合<div class="sp-sub">入力済の割合</div></th></tr></thead><tbody>'
-        :'<th style="text-align:left;width:170px">セット商品コード</th><th style="text-align:left;width:150px">バリエーション名</th><th style="width:70px">販売価格</th><th class="sp-toth" style="width:80px">原価<div class="sp-sub">合計</div></th><th style="width:54px">原価率</th>'+[1,2,3,4].map(function(i){ return '<th class="sp-slh'+(i===1?' sp-sl0':'')+'" style="width:150px">中身'+i+'<div class="sp-sub">コード × 数量 ＝ 原価</div></th>'; }).join('')+'<th class="sp-slh" style="width:24px" title="5つ目からの中身（乗せると全部）">…</th>'+(_spBulk?'':'<th style="width:52px">売上<br>個数</th><th style="width:52px">売上<br>件数</th><th style="width:62px">平均<br>単価</th>')+'</tr></thead><tbody>');
-  if(!codes.length) h+='<tr><td colspan="'+(_spBulk?12:15)+'" style="padding:40px;text-align:center;color:var(--text3)">該当する商品がありません</td></tr>';
+        :'<th style="text-align:left;width:170px">セット商品コード</th><th style="text-align:left;width:150px">バリエーション名</th><th style="width:70px">販売価格</th><th class="sp-toth" style="width:80px">原価<div class="sp-sub">合計</div></th><th style="width:54px">原価率</th><th class="sp-gph" title="ダブルクリックで直せる（この商品の送料・この価格だけの送料）">送料</th><th class="sp-gph">粗利<div class="sp-sub">1つ</div></th><th class="sp-gph">利益率</th>'+[1,2,3,4].map(function(i){ return '<th class="sp-slh'+(i===1?' sp-sl0':'')+'" style="width:150px">中身'+i+'<div class="sp-sub">コード × 数量 ＝ 原価</div></th>'; }).join('')+'<th class="sp-slh" style="width:24px" title="5つ目からの中身（乗せると全部）">…</th>'+(_spBulk?'':'<th style="width:52px">売上<br>個数</th><th style="width:52px">売上<br>件数</th><th style="width:62px">平均<br>単価</th>')+'</tr></thead><tbody>');
+  if(!codes.length) h+='<tr><td colspan="'+(_spBulk?15:18)+'" style="padding:40px;text-align:center;color:var(--text3)">該当する商品がありません</td></tr>';
   h+='</tbody></table></div></div>';
   cont.innerHTML=h; _spList2=codes; _spShown=0; _spMore();
   try{ _fitYoyBox('spBox'); }catch(e){}   /* ★v1.1681★ 表の高さを画面の下までに合わせる：ページは動かず、表の中だけがスクロールする（上のボタンの段は止まったまま） */
@@ -2936,7 +2938,7 @@ function _spSkuDone(k){ if(!_zk.data) return false; var L=_spNeList(k).list; if(
 function _spMore(){ var tb=document.querySelector('#tab-sku-price table.sp-v tbody'); if(!tb||_spShown>=_spList2.length) return;
   var h='', rows=0; while(_spShown<_spList2.length&&rows<250){ var c=_spList2[_spShown++], r=_spBlock(c); h+=r.h; rows+=r.n; }
   var old=tb.querySelector('tr.sp-more'); if(old) old.remove();
-  if(_spShown<_spList2.length) h+='<tr class="sp-more"><td colspan="'+(_spBulk?12:15)+'"><button class="sp-add" onclick="_spMore()">続きを出す（あと '+(_spList2.length-_spShown)+'商品）</button><span style="margin-left:8px">下までスクロールしても出ます</span></td></tr>';
+  if(_spShown<_spList2.length) h+='<tr class="sp-more"><td colspan="'+(_spBulk?15:18)+'"><button class="sp-add" onclick="_spMore()">続きを出す（あと '+(_spList2.length-_spShown)+'商品）</button><span style="margin-left:8px">下までスクロールしても出ます</span></td></tr>';
   tb.insertAdjacentHTML('beforeend',h); _mcIdx=null; if(_spBulk) _mcTrim(); }
 /* SKU の並び（セット商品コードの順。無ければバリエーション名の順） */
 /* ★v1.1669★ セット商品コードが無い単品（SKU が1つだけ）は、商品番号（例 si-22-06-brush）をそのままセット商品コードとして使う。在庫金額計算くん・NE とそのまま結びつく */
@@ -2947,7 +2949,7 @@ function _spSkuRows(c){ var pc=productCache[c]||{}, V=pc.skuVar; if(!(V&&Array.i
   V.s.forEach(function(r,si){ var parts=[]; for(var j=0;j<r.length-1;j++){ if(r[j]>=0&&ax[j]&&ax[j].v[r[j]]!=null) parts.push(_spKv(ax[j].k,ax[j].v[r[j]])); } out.push({si:si,y:Ys[si]||'',ya:Ys.auto===si,p:r[r.length-1],lb:parts.join(' / '),ne:(V.ne&&V.ne[si])||null}); });
   out.sort(function(a,b){ return String(a.y||'￿').localeCompare(String(b.y||'￿'),'ja',{numeric:true})||String(a.lb).localeCompare(String(b.lb),'ja',{numeric:true}); });
   return out; }
-function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||{sa:0,u:0,o:0}, img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', K=_spSkuRows(c), K0=K;
+function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||{sa:0,u:0,o:0}, img=pc.manualImg||pc.img||'', nm=pc.manualName||pc.name||'', K=_spSkuRows(c); if(K) K=K.slice().sort(function(x,y){ return x.p-y.p; }); var K0=K;   /* ★v1.1717★ セットは販売価格の安い順（同じ価格は元の並び） */
   if(K&&_spSetFilter==='todo'){ K=K.filter(function(k){ return !_spSkuDone(k); }); if(!K.length) K=K0; }   /* ★v1.1662★ セットの絞り込み */
   if(K&&_spKindF!=='all'&&_spView==='set'&&_spSetFilter!=='near'){ var _kf=K.filter(function(k){ return _spSkuKind(k)===_spKindF; }); if(_kf.length) K=_kf; }   /* ★v1.1682★ 未対応／見つからない のセットだけ */
   var _near=(K&&_spSetFilter==='near'&&_spView==='set'); if(_near){ K=K.map(function(k){ k._dn=(_spKindF!=='all')?(_spSkuKind(k)!==_spKindF):_spSkuDone(k); return k; }); K=K.filter(function(k){ return !k._dn; }).concat(K.filter(function(k){ return k._dn; })); }   /* ★v1.1682★ 未対応／見つからない と一緒のときは、その種類のセットを上・ほか（周辺）を下にうすく */   /* ★v1.1675★ まだ＋周辺：まだのセットを上に、入力済（周辺）を下に */
@@ -2973,9 +2975,9 @@ function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||
       +'<td class="sp-sl" style="text-align:center"><b class="sp-fn" style="color:'+(K0.length-dn2?'#b91c1c':'#94a3b8')+'">'+(K0.length-dn2)+'</b></td>'
       +'<td class="sp-sl" style="text-align:left;padding-left:14px"><span class="sp-fbar"><i style="width:'+pc2+'%"></i></span><span class="sp-fpct">'+pc2+'%</span></td></tr>';
     if(_op){ var _in=K0.map(function(k){ return '<tr class="sp-r">'+'<td style="text-align:left"><span class="sp-y">'+(k.y?_spEsc(k.y):'<span style="color:#cbd5e1">—</span>')+'</span>'+(k.ya?'<span class="sp-ya" title="セット商品コードが無いので、商品番号をそのまま使っています">商品番号</span>':'')+'</td>'
-      +'<td style="text-align:left"><div class="sp-vn" title="'+_spEsc(k.lb)+'">'+(k.lb?_spEsc(k.lb):'<span style="color:#94a3b8">（バリエーションなし）</span>')+'</div></td>'+(_spBulk?_prCell(c,k):'<td class="sp-pr">'+_spYen(k.p)+'</td>')+_spCostTds(k)+'</tr>'; }).join('');
-      h+='<tr class="sp-r sp-nest"><td colspan="10" class="sp-nest-td"><table class="sp-tbl sp-v sp-in"><colgroup>'+[140,130,70,76,56,0,0,0,0,22].map(function(w){ return w?'<col style="width:'+w+'px">':'<col>'; }).join('')+'</colgroup>'
-        +'<thead><tr>'+'<th style="text-align:left;width:170px">セット商品コード</th><th style="text-align:left;width:150px">バリエーション名</th><th style="width:70px">販売価格</th><th class="sp-toth" style="width:80px">原価<div class="sp-sub">合計</div></th><th style="width:54px">原価率</th>'+[1,2,3,4].map(function(i){ return '<th class="sp-slh'+(i===1?' sp-sl0':'')+'" style="width:150px">中身'+i+'<div class="sp-sub">コード × 数量 ＝ 原価</div></th>'; }).join('')+'<th class="sp-slh" style="width:24px" title="5つ目からの中身（乗せると全部）">…</th>'+'</tr></thead><tbody>'+_in+'</tbody></table></td></tr>'; }
+      +'<td style="text-align:left"><div class="sp-vn" title="'+_spEsc(k.lb)+'">'+(k.lb?_spEsc(k.lb):'<span style="color:#94a3b8">（バリエーションなし）</span>')+'</div></td>'+(_spBulk?_prCell(c,k):'<td class="sp-pr">'+_spYen(k.p)+'</td>')+_spCostTds(k,c)+'</tr>'; }).join('');
+      h+='<tr class="sp-r sp-nest"><td colspan="10" class="sp-nest-td"><table class="sp-tbl sp-v sp-in"><colgroup>'+[130,120,68,72,52,56,64,52,0,0,0,0,20].map(function(w){ return w?'<col style="width:'+w+'px">':'<col>'; }).join('')+'</colgroup>'
+        +'<thead><tr>'+'<th style="text-align:left;width:170px">セット商品コード</th><th style="text-align:left;width:150px">バリエーション名</th><th style="width:70px">販売価格</th><th class="sp-toth" style="width:80px">原価<div class="sp-sub">合計</div></th><th style="width:54px">原価率</th><th class="sp-gph" title="ダブルクリックで直せる（この商品の送料・この価格だけの送料）">送料</th><th class="sp-gph">粗利<div class="sp-sub">1つ</div></th><th class="sp-gph">利益率</th>'+[1,2,3,4].map(function(i){ return '<th class="sp-slh'+(i===1?' sp-sl0':'')+'" style="width:150px">中身'+i+'<div class="sp-sub">コード × 数量 ＝ 原価</div></th>'; }).join('')+'<th class="sp-slh" style="width:24px" title="5つ目からの中身（乗せると全部）">…</th>'+'</tr></thead><tbody>'+_in+'</tbody></table></td></tr>'; }
     return {h:h,n:n}; }
   if(_fold){ var dn=0, ps={}, cs=[], rs=[]; K.forEach(function(k){ ps[k.p]=1; if(_spSkuDone(k)){ dn++; var S=_scSum(_spNeList(k).list); cs.push(S.sum); if(k.p>0) rs.push(S.sum/k.p*100); } });
       var pl=Object.keys(ps).map(Number).sort(function(x,y){ return x-y; }), cmin=cs.length?Math.min.apply(null,cs):null, cmax=cs.length?Math.max.apply(null,cs):null, rmin=rs.length?Math.min.apply(null,rs):null, rmax=rs.length?Math.max.apply(null,rs):null, pct=Math.round(dn/K.length*100);
@@ -2994,7 +2996,7 @@ function _spBlock(c){ var st=_spSt||_sp30(), pc=productCache[c]||{}, a=st.m[c]||
   if(K&&_sub) h='<tr class="sp-r sp-hd sp-subh" data-code="'+c+'">'+head()+'<td>セット商品コード</td><td>バリエーション名</td><td style="text-align:center">販売価格</td><td class="sc-c sp-tot">原価合計</td><td class="sc-c">原価率</td>'+[1,2,3,4].map(function(i){ return '<td class="sp-sl'+(i===1?' sp-sl0':'')+'" style="text-align:center">中身'+i+'</td>'; }).join('')+'<td class="sp-slx">…</td>'+tail()+'</tr>';
   if(K){ K.forEach(function(k,i){ var f=(i===0&&!_sub); h+='<tr class="sp-r'+(f?' sp-hd':'')+(_near&&k._dn?' sp-nd':'')+'"'+(f?' data-code="'+c+'"':'')+'>'+(f?head():'')
       +'<td style="text-align:left"><span class="sp-y">'+(k.y?_spEsc(k.y):'<span style="color:#cbd5e1">—</span>')+'</span>'+(k.ya?'<span class="sp-ya" title="セット商品コードが無いので、商品番号をそのまま使っています">商品番号</span>':'')+'</td>'
-      +'<td style="text-align:left"><div class="sp-vn" title="'+_spEsc(k.lb)+'">'+(k.lb?_spEsc(k.lb):'<span style="color:#94a3b8">（バリエーションなし）</span>')+'</div></td>'+(_spBulk?_prCell(c,k):'<td class="sp-pr">'+_spYen(k.p)+'</td>')+_spCostTds(k)+(f?tail():'')+'</tr>'; }); }
+      +'<td style="text-align:left"><div class="sp-vn" title="'+_spEsc(k.lb)+'">'+(k.lb?_spEsc(k.lb):'<span style="color:#94a3b8">（バリエーションなし）</span>')+'</div></td>'+(_spBulk?_prCell(c,k):'<td class="sp-pr">'+_spYen(k.p)+'</td>')+_spCostTds(k,c)+(f?tail():'')+'</tr>'; }); }
   else { var L=_spList(c);   /* インポートしていない商品：価格の札（手で入れる） */
     var chips=L.map(function(x,i){ return '<span class="sp-chip" onclick="_spEditOpen(\''+c+'\','+i+')" title="'+_spEsc((x.n?x.n+'\n':'')+(_spSkuTitle(x)?_spSkuTitle(x)+'\n':'')+'（押すと直せます）')+'"><b>'+_spYen(x.p)+'</b>'+(x.n?'<span class="sp-cn">'+_spEsc(x.n)+'</span>':'')+(x.k>1?'<span class="sp-k">×'+x.k+'</span>':'')+'<span class="sp-x" onclick="event.stopPropagation();_spDel(\''+c+'\','+i+')" title="この価格を消す">✕</span></span>'; }).join('');
     var ed=(_spEdit&&_spEdit.c===c)?_spEditor(c):'<button class="sp-add" onclick="_spEditOpen(\''+c+'\',-1)">＋ 価格を追加</button>';
@@ -3940,7 +3942,7 @@ function _mcTrim(){ var tb=document.querySelector('#tab-sku-price table.sp-v tbo
   if(!n) return; var top0=first?first.getBoundingClientRect().top:0;
   rm.forEach(function(r){ r.remove(); });
   if(!ph){ ph=document.createElement('tr'); ph.className='mc-hid'; tb.insertBefore(ph,tb.firstChild); } ph._n=(ph._n||0)+n;
-  ph.innerHTML='<td colspan="'+(_spBulk?12:15)+'">↑ 上の '+ph._n+'商品は、軽くするため、いったん隠しています（入れた値は残っています。一括入力を終えると戻ります）</td>';
+  ph.innerHTML='<td colspan="'+(_spBulk?15:18)+'">↑ 上の '+ph._n+'商品は、軽くするため、いったん隠しています（入れた値は残っています。一括入力を終えると戻ります）</td>';
   if(box&&first) box.scrollTop+=first.getBoundingClientRect().top-top0; _mcIdx=null; }
 /* ★v1.1676★ 描き直すのは「画面の上に出ていた商品」まで（前は、出していた行を全部描き直していた）。その商品が同じ高さに来るようにする */
 function _spRerenderNear(){ var box=document.querySelector('#tab-sku-price .sp-box'), c0=null, off=0;
@@ -4080,7 +4082,35 @@ function _spRerenderKeep(){ var box=document.querySelector('#tab-sku-price .sp-b
 function _spNeList(k){ if(k.ne&&k.ne.length) return {list:k.ne.map(function(x){ return {c:x[0],q:x[1]}; }),self:false}; if(k.y) return {list:[{c:k.y,q:1}],self:true}; return {list:[],self:false}; }
 /* ★v1.1664★ 結びつけ（NE）を4つの枠に分ける：枠ごとに「商品コード」と「× 数量 ＝ 原価」。5つ目からは「…」（乗せると全部）。そのあとに合計原価・原価率 */
 var _SP_SLOTS=4;
-function _spCostTds(k){   /* ★v1.1713★ 原価・原価率を中身の左に（返す順：原価・原価率 → 中身1〜4 → …） */ var N=_spNeList(k), L=N.list, h='', D=_zk.data;
+/* ★v1.1717★ 原価率の右に 送料・粗利・利益率（1つあたり。計算は個別-粗利益確認と同じ：販売価格 − 原価 − 送料 − 手数料など − NE） */
+function _spCostTds(k,c){ var h=_spCostTds0(k), i=h.indexOf('</td>'); i=h.indexOf('</td>',i+5)+5; return h.slice(0,i)+_spGpTds(k,c)+h.slice(i); }
+function _spGpTds(k,c){ if(!c) return '<td></td><td></td><td></td>'; var g=_gpGet(c), r=(g.r||{})[k.p]||{}, own=(r.ship!=null&&r.ship!==''), ship=own?+r.ship:((g.ship!=null&&g.ship!=='')?+g.ship:null);
+  var L=_spNeList(k).list, S=(L.length&&_zk.data)?_scSum(L):null, cost=(S&&S.n>0&&!S.miss)?S.sum:null, C=_gpConf(), fees=k.p*(C.fee+C.pay+C.pt)/100, pr=(cost!=null&&ship!=null&&k.p>0)?k.p-cost-ship-fees-C.boss:null, rate=pr!=null?pr/k.p*100:null;
+  var rc=rate==null?'#94a3b8':(rate<0?'#dc2626':(rate<10?'#ea580c':(rate<20?'#ca8a04':'#15803d')));
+  var tip='販売価格 '+_spYen(k.p)+'\n− 原価 '+(cost!=null?_spYen(cost):'？')+'\n− 送料 '+(ship!=null?_spYen(ship):'？')+'\n− 手数料など '+_spYen(fees)+'（'+(Math.round((C.fee+C.pay+C.pt)*100)/100)+'%）\n− NE '+_spYen(C.boss)+'\n＝ 粗利 '+(pr!=null?_gpYen(pr):'—');
+  var cj=String(c).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  return '<td class="sc-c sp-shp'+(ship==null?' sp-shp-no':'')+'" ondblclick="_shOpen(event,\''+_spEsc(cj)+'\','+k.p+')" title="'+_spEsc((ship==null?'送料がまだです':(own?'この価格（'+_spYen(k.p)+'）だけの送料':'この商品の送料'))+'\nダブルクリックで直す')+'">'+(ship==null?'<span class="sp-shq">送料?</span>':(own?'<b>'+_spYen(ship)+'</b>':_spYen(ship)))+'</td>'
+    +'<td class="sc-c" title="'+_spEsc(tip)+'" style="font-weight:700;color:'+(pr==null?'#cbd5e1':(pr<0?'#dc2626':'var(--text)'))+'">'+(pr==null?'—':_gpYen(pr))+'</td>'
+    +'<td class="sc-c" title="'+_spEsc(tip)+'" style="font-weight:700;color:'+rc+'">'+(rate==null?'—':rate.toFixed(1)+'%')+'</td>'; }
+/* 送料を直す（この商品の送料／この価格だけの送料）。個別-粗利益確認と同じところ（productCache[商品].gp）に入る */
+function _shOpen(ev,c,price){ if(ev){ ev.preventDefault(); ev.stopPropagation(); } try{ var sl=window.getSelection&&window.getSelection(); if(sl) sl.removeAllRanges(); }catch(e){} _mcClose();
+  var g=_gpGet(c), r=(g.r||{})[price]||{}, pc=productCache[c]||{}, p=document.createElement('div'); p.id='mcPop'; p.className='mc-pop'; p.style.width='330px';
+  p.innerHTML='<div class="mc-h">送料を入れる</div><div class="mc-c">'+_spEsc(pc.itemNumber||c)+'<span>販売価格 '+_spYen(price)+'</span></div>'
+    +'<div class="mc-r" style="white-space:nowrap">この商品の送料 ¥ <input id="shAll" type="text" style="width:96px" inputmode="numeric" autocomplete="off" value="'+(g.ship!=null&&g.ship!==''?_spEsc(g.ship):'')+'" placeholder="全部の価格"></div>'
+    +'<div class="mc-r" style="white-space:nowrap">'+_spYen(price)+' だけの送料 ¥ <input id="shOne" type="text" style="width:96px" inputmode="numeric" autocomplete="off" value="'+(r.ship!=null&&r.ship!==''?_spEsc(r.ship):'')+'" placeholder="空＝上と同じ"></div>'
+    +'<div class="mc-n">ふつうは「この商品の送料」だけ入れます。セットで送料が変わる価格だけ、下に入れます。</div>'
+    +'<div class="mc-b"><span style="flex:1"></span><button class="sp-cancel" onclick="_mcClose()">やめる</button><button class="sp-ok" id="mcOk">入れる</button></div>';
+  document.body.appendChild(p);
+  var x=ev&&ev.clientX!=null?ev.clientX:200, y=ev&&ev.clientY!=null?ev.clientY:200, w=p.offsetWidth, hh=p.offsetHeight;
+  p.style.left=Math.max(8,Math.min(x-w/2,window.innerWidth-w-8))+'px'; p.style.top=(y+14+hh>window.innerHeight-8?Math.max(8,y-hh-14):y+14)+'px';
+  var A=p.querySelector('#shAll'), O=p.querySelector('#shOne'), ok=function(){ var a=_mcNum(A.value), o=_mcNum(O.value); if((a!==''&&!(+a>=0))||(o!==''&&!(+o>=0))){ (a!==''&&!(+a>=0)?A:O).style.borderColor='#dc2626'; return; }
+    var pcx=productCache[c]||(productCache[c]={}), G=pcx.gp||(pcx.gp={}); if(a==='') delete G.ship; else G.ship=Math.round(+a);
+    G.r=G.r||{}; var rr=G.r[price]||{}; if(o==='') delete rr.ship; else rr.ship=Math.round(+o); if(Object.keys(rr).length) G.r[price]=rr; else delete G.r[price]; if(!Object.keys(G.r).length) delete G.r; if(!Object.keys(G).length) delete pcx.gp;
+    try{ _pfRatesCache={}; _pfCache={}; }catch(e){} _mcClose(); _spSave(); _spRerenderKeep(); };
+  p.querySelector('#mcOk').onclick=ok;
+  [A,O].forEach(function(inp){ inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); _mcClose(); } }); });
+  setTimeout(function(){ A.focus(); A.select(); },0); setTimeout(function(){ document.addEventListener('mousedown',_mcOut,true); },0); }
+function _spCostTds0(k){   /* ★v1.1713★ 原価・原価率を中身の左に（返す順：原価・原価率 → 中身1〜4 → …） */ var N=_spNeList(k), L=N.list, h='', D=_zk.data;
   var cell=function(x,i){ if(!x) return '<td class="sp-sl'+(i===0?' sp-sl0':'')+'"></td>';
     var z=D?_scResolve(x.c):null, q=+x.q>0?+x.q:1, ln2='';
     if(!D) ln2='<span class="sp-slm">×'+q+'</span>';
