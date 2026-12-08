@@ -1260,7 +1260,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1740</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1741</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -21819,7 +21819,10 @@ function _pfbMode(){ return _pfSubOn() || (_pfOn() && _profitBasic); }
 function _pfAdCells(p, ym, ag, v){ var bgA='background:#eaf6ee;', dash='<span style="color:var(--text3)">—</span>', tot=ag.totSales||0, ad=v?v.ad:_pfAdCost(p,ym), rp=(p.spend||0), ca=Math.max(0,ad-rp), ar=tot>0?ad/tot*100:null;
   var t='広告実績 '+_gpYen(ad)+' ＝ 全広告実績 '+_gpYen(rp)+' ＋ CA実績 '+_gpYen(ca)+(ar!=null?'\n広告実績率 ＝ 広告実績 ÷ 総売上 ＝ '+ar.toFixed(1)+'%':'')+((v&&ar!=null&&v.nr!=null)?'\n粗利率 '+v.rate.toFixed(1)+'% − 広告実績率 '+ar.toFixed(1)+'% ＝ 純利益率 '+v.nr.toFixed(1)+'%':'');
   var over=(v&&ar!=null&&ar>v.rate), col=over?'#dc2626':'#166534';
-  return '<div class="cell r mono pf-col" style="'+bgA+'" title="'+_spEsc(t)+'">'+(ad>0?'<span style="color:#166534">'+_gpYen(ad)+'</span>':dash)+'</div>'
+  /* ★v1.1741★ 粗利 ＝ 広告実績 ＋ 純利益。広告実績の下に「粗利の何％か」を小さく出す（純利益の下にも同じ）。粗利が0以下のときは出さない */
+  var gs=(v&&v.tot>0&&v.gp>0&&ad>0)?ad/v.gp*100:null, sub=gs!=null?'<span class="pfb-sub" style="color:'+(gs>100?'#dc2626':'')+'">粗利の '+gs.toFixed(0)+'%</span>':'';
+  if(gs!=null) t+='\n粗利 '+_gpYen(v.gp)+' のうち、広告実績が '+gs.toFixed(1)+'%・純利益が '+(100-gs).toFixed(1)+'%';
+  return '<div class="cell r mono pf-col" style="'+bgA+'" title="'+_spEsc(t)+'">'+(ad>0?'<span style="color:#166534">'+_gpYen(ad)+'</span>':dash)+sub+'</div>'
     +'<div class="cell r mono pf-col" style="'+bgA+'" title="'+_spEsc(t+(over?'\n⚠ 広告実績率が粗利率より大きい（広告費が粗利を上回っています）':''))+'">'+((ar!=null&&ad>0)?'<span style="color:'+col+';font-weight:'+(over?'700':'500')+'">'+ar.toFixed(1)+'%</span>':dash)+'</div>'; }
 function _pfCells(p, ym, ag){ var bg='background:#fdf4e7;', bgN='background:#fdeff4;', endB='border-right:2px solid #f0d9b5;';
   var dash='<span style="color:var(--text3)">—</span>', v=_pfVals(p,ym,ag);
@@ -21832,7 +21835,7 @@ function _pfCells(p, ym, ag){ var bg='background:#fdf4e7;', bgN='background:#fde
   return cell(bg,t, tot>0?sp('g',v.gp,_gpYen(v.gp)):dash)
     +cell(bg,t, sp('gr',v.rate,v.rate.toFixed(1)+'%'))
     +(_pfbMode()?_pfAdCells(p,ym,ag,v):'')   /* ★v1.1740★ */
-    +cell(bgN,tn, (tot>0||v.ad>0)?sp('n',v.net,_gpYen(v.net)):dash)
+    +cell(bgN,tn+((_pfbMode()&&tot>0&&v.gp>0)?'\n粗利 '+_gpYen(v.gp)+' のうち、純利益が '+(v.net/v.gp*100).toFixed(1)+'%・広告実績が '+(v.ad/v.gp*100).toFixed(1)+'%':''), ((tot>0||v.ad>0)?sp('n',v.net,_gpYen(v.net)):dash)+((_pfbMode()&&tot>0&&v.gp>0)?'<span class="pfb-sub" style="color:'+(v.net<0?'#dc2626':'')+'">粗利の '+(v.net/v.gp*100).toFixed(0)+'%</span>':''))   /* ★v1.1741★ */
     +cell(bgN+endB,tn, v.nr!=null?sp('nr',v.nr,v.nr.toFixed(1)+'%'):dash); }
 /* ★v1.1710★ 粗利-基本データ：総売上の右に 原価・原価率・送料（粗利の前）。
    原価 ＝ 総売上 ÷ 使った販売価格 × 1つの原価（＝その価格で何個売れたぶんか）。原価率 ＝ 1つの原価 ÷ 販売価格。送料も同じ考え方（下に1つあたりの送料） */
