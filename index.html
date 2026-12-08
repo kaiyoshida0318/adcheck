@@ -963,9 +963,10 @@ nav.tab-sub-row.tab-sub-row-2{padding-top:2px;row-gap:2px}   /* ★v1.1699★ 2�
 
 /* ── Calendar Settings Page ── */
 #calendarSettingsPage { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 300; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }   /* ★v1.1735★ 全画面 → モーダル（うしろをうすく暗く、真ん中に小窓） */
-.cal-settings-box { background: var(--bg); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.3); width: min(760px, 96vw); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+.cal-settings-box { background: var(--bg); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.3); width: min(860px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }   /* ★v1.1736★ 高さは画面に合わせる（_calSetFit）。中身が長いときは、下の .cal-settings-body だけがスクロールする */
 .cal-settings-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 20px; height: 52px; flex: 0 0 52px; display: flex; align-items: center; justify-content: space-between; }
-.cal-settings-body { padding: 22px 24px; overflow-y: auto; }
+.cal-settings-body { padding: 22px 24px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.ev-ss{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;cursor:pointer;white-space:nowrap;margin-right:6px}.ev-ss:hover{background:#ffe4e6}.ev-ss.rec{border-color:#fed7aa;background:#fff7ed;color:#b45309}.ev-ss.rec:hover{background:#ffedd5}.ev-ss.btn{border-color:#b45309;background:#b45309;color:#fff}.ev-ss.btn:hover{background:#92400e}.ev-ss-no{font-size:11px;color:var(--text3);margin-right:6px}/* ★v1.1736★ カレンダー設定の SS の印 */
 .event-list-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; }
 .event-color-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
 .event-list-label { font-size: 13px; font-weight: 500; flex: 1; }
@@ -1259,7 +1260,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1735</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1736</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -18437,16 +18438,16 @@ function saveClearSSMonth(tab){ var mon=SS_TABS[tab]; if(!mon) return; var lbl={
   alert(nm+'\n'+codes.length+'件を記録に保存して、'+lbl+'の選択をクリアしました。\n\n記録は「📂 保存した記録」で見られます。'); }
 function _ssHistBtnSync(){ try{ document.querySelectorAll('.sshist-btn').forEach(function(b){ var n=_ssHistList(b.getAttribute('data-mon')).length; b.textContent='📂 保存した記録'+(n?' '+n:''); }); }catch(e){} }   /* ボタンの件数を今の数に */
 function _ssHistClose(){ var o=document.getElementById('ssHistOv'); if(o) o.remove(); }
-function _ssHistDel(id,tab){ if(!confirm('この記録を消します。元に戻せません。よろしいですか？')) return; var G=productCache.__global__||(productCache.__global__={}); G.ssHist=_ssHistAll().filter(function(h){ return h.id!==id; }); if(!G.ssHist.length) delete G.ssHist; _ssHistSave(); _ssHistOpen(tab); try{ renderMonthlySubTab(_currentTab); }catch(e){} _ssHistBtnSync(); }
+function _ssHistDel(id,tab){ if(!confirm('この記録を消します。元に戻せません。よろしいですか？')) return; var G=productCache.__global__||(productCache.__global__={}); G.ssHist=_ssHistAll().filter(function(h){ return h.id!==id; }); if(!G.ssHist.length) delete G.ssHist; _ssHistSave(); _ssHistOpen(tab); try{ if(_ssTabActive) renderMonthlySubTab(_currentTab); }catch(e){} _ssHistBtnSync(); try{ renderEventList(); }catch(e){} }
 function _ssHistCsv(id){ var h=_ssHistAll().filter(function(x){ return x.id===id; })[0]; if(!h) return; var q=function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
   var L=[['商品管理番号','商品番号','商品名','SS％','総売上（月）','SS期間の売上','原価','送料','粗利','粗利率％','広告実績','純利益'].map(q).join(',')];
   h.items.forEach(function(x){ L.push([x.c,x.num,x.name,x.pct,x.tot,x.ss,x.cost,x.ship,x.gp,x.rate,x.ad,x.net].map(q).join(',')); });
   var b=new Blob(['\uFEFF'+L.join('\r\n')],{type:'text/csv'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='SS記録_'+h.key+'_'+h.at.slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500); }
-function _ssHistOpen(tab){ _ssHistClose(); var mon=SS_TABS[tab]; if(!mon) return; var lbl={'03':'3月','06':'6月','09':'9月','12':'12月'}[mon]||mon+'月', H=_ssHistList(mon), E=_spEsc;
+function _ssHistOpen(tab, openKey){ _ssHistClose(); var mon=SS_TABS[tab]; if(!mon) return; var lbl={'03':'3月','06':'6月','09':'9月','12':'12月'}[mon]||mon+'月', H=_ssHistList(mon), E=_spEsc;
   var Y=function(v){ return v==null?'<span style="color:#cbd5e1">—</span>':_gpYen(v); }, sum=function(a,k){ var s=0,n=0; a.forEach(function(x){ if(x[k]!=null){ s+=x[k]; n++; } }); return n?s:null; };
   var body=H.length?H.map(function(h,i){ var it=h.items||[], tot=sum(it,'tot'), ss=sum(it,'ss'), gp=sum(it,'gp'), net=sum(it,'net'), ad=sum(it,'ad'), per=h.start?(h.start.slice(5).replace('-','/')+'〜'+h.end.slice(5).replace('-','/')):'期間なし';
       var th='padding:5px 8px;font-size:10.5px;color:#64748b;background:#f8fafc;border-bottom:1px solid #e2e8f0;position:sticky;top:0;white-space:nowrap', td='padding:4px 8px;font-size:11.5px;border-bottom:1px solid #f1f5f9;white-space:nowrap';
-      return '<details class="sshist-d"'+(i===0?' open':'')+' style="border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;background:#fff"><summary style="cursor:pointer;padding:10px 12px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><b style="color:#be123c">'+E(h.key.replace('-','年'))+'月のスーパーSALE</b><span style="color:#475569">'+E(per)+'</span><span style="color:#475569">'+it.length+'商品</span><span>総売上 <b>'+Y(tot)+'</b></span><span>SS期間 <b>'+Y(ss)+'</b></span><span>粗利 <b>'+Y(gp)+'</b></span><span>純利益 <b>'+Y(net)+'</b></span><span style="color:#94a3b8;font-size:11px">保存 '+E(h.at)+(h.zk?'':'・原価なしで保存')+'</span></summary>'
+      return '<details class="sshist-d"'+((openKey?h.key===openKey:i===0)?' open':'')+' style="border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;background:#fff"><summary style="cursor:pointer;padding:10px 12px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><b style="color:#be123c">'+E(h.key.replace('-','年'))+'月のスーパーSALE</b><span style="color:#475569">'+E(per)+'</span><span style="color:#475569">'+it.length+'商品</span><span>総売上 <b>'+Y(tot)+'</b></span><span>SS期間 <b>'+Y(ss)+'</b></span><span>粗利 <b>'+Y(gp)+'</b></span><span>純利益 <b>'+Y(net)+'</b></span><span style="color:#94a3b8;font-size:11px">保存 '+E(h.at)+(h.zk?'':'・原価なしで保存')+'</span></summary>'
         +'<div style="max-height:46vh;overflow:auto;border-top:1px solid #e2e8f0"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="'+th+';text-align:left">商品番号</th><th style="'+th+';text-align:left">商品名</th><th style="'+th+';text-align:right">SS％</th><th style="'+th+';text-align:right">総売上（月）</th><th style="'+th+';text-align:right">SS期間の売上</th><th style="'+th+';text-align:right">原価</th><th style="'+th+';text-align:right">送料</th><th style="'+th+';text-align:right">粗利</th><th style="'+th+';text-align:right">粗利率</th><th style="'+th+';text-align:right">広告実績</th><th style="'+th+';text-align:right">純利益</th></tr></thead><tbody>'
         +it.map(function(x){ var R=td+';text-align:right;font-family:\'DM Mono\',monospace'; return '<tr><td style="'+td+'"><b>'+E(x.num||x.c)+'</b><div style="font-size:9.5px;color:#94a3b8">'+E(x.c)+'</div></td><td style="'+td+';max-width:260px;overflow:hidden;text-overflow:ellipsis" title="'+E(x.name)+'">'+E(x.name)+'</td><td style="'+R+';color:#be123c;font-weight:700">'+(x.pct!=null?x.pct+'%':'<span style="color:#cbd5e1">—</span>')+'</td><td style="'+R+'">'+Y(x.tot)+'</td><td style="'+R+'">'+Y(x.ss)+'</td><td style="'+R+'">'+Y(x.cost)+'</td><td style="'+R+'">'+Y(x.ship)+'</td><td style="'+R+';font-weight:700;color:'+(x.gp<0?'#dc2626':'inherit')+'">'+Y(x.gp)+'</td><td style="'+R+'">'+(x.rate!=null?x.rate.toFixed(1)+'%':'<span style="color:#cbd5e1">—</span>')+'</td><td style="'+R+'">'+Y(x.ad)+'</td><td style="'+R+';font-weight:700;color:'+(x.net<0?'#dc2626':'inherit')+'">'+Y(x.net)+'</td></tr>'; }).join('')
         +'</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;padding:8px 12px"><button onclick="_ssHistCsv('+h.id+')" style="font-size:11.5px;padding:5px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer">⬇ CSV</button><button onclick="_ssHistDel('+h.id+',\''+tab+'\')" style="font-size:11.5px;padding:5px 12px;border-radius:6px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer">この記録を消す</button></div></details>'; }).join('')
@@ -20012,11 +20013,14 @@ function openCalendarSettings() {
   renderEventList();
   document.getElementById('calendarSettingsPage').style.display = 'flex';   /* ★v1.1735★ モーダル */
   document.addEventListener('keydown', _calSetEsc, true);
+  _calSetFit(); window.addEventListener('resize', _calSetFit);
 }
+/* ★v1.1736★ 小窓の高さを、今の画面の高さに合わせる。画面の拡大（A+）をしていると 90vh では画面より大きくなり、「閉じる」が上に飛び出していた */
+function _calSetFit(){ try{ var p=document.getElementById('calendarSettingsPage'), b=p&&p.querySelector('.cal-settings-box'); if(!b) return; var Z=(typeof _pgZoom==='function')?_pgZoom():1; b.style.maxHeight=Math.max(240,Math.floor(window.innerHeight/Z-48))+'px'; }catch(e){} }
 function _calSetEsc(e){ if(e.key==='Escape'){ var p=document.getElementById('calendarSettingsPage'); if(p&&p.style.display!=='none'){ e.preventDefault(); e.stopPropagation(); closeCalendarSettings(); } } }
 function closeCalendarSettings() {
   document.getElementById('calendarSettingsPage').style.display = 'none';
-  document.removeEventListener('keydown', _calSetEsc, true);
+  document.removeEventListener('keydown', _calSetEsc, true); window.removeEventListener('resize', _calSetFit);
   /* ★v1.1735★ SS・マラソンなどのタブで閉じたときは、そのタブの表を描き直す（前は商品タブの描き方で描いていた） */
   if (_ssTabActive && typeof _currentTab !== 'undefined' && ((_currentTab in SS_TABS) || (_currentTab in MARATHON_TABS) || _currentTab === 'mar-select')) { try{ renderMonthlySubTab(_currentTab); }catch(e){} }
   else renderPage(); // カレンダーを再描画
@@ -20038,6 +20042,21 @@ function renderEventList() {
   // 期間が重なっている相手（登録ミスに気づけるように）
   items.forEach(a => { a.ov = items.filter(b => b !== a && b.ev.start <= a.ev.end && b.ev.end >= a.ev.start).map(b => b.mt.short); });
   const esc = v => String(v==null?'':v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  /* ★v1.1736★ スーパーSALEの行に、SSタブの「設定中の商品数」と「保存した記録」を出す。
+     SSタブの選択（3月・6月・9月・12月）は年を持たないので、その月の「まだ終わっていない一番近いSS」（無ければ、いちばん新しい終わったSS）のものとして出す */
+  const _ssOwner = {}; try{ items.filter(x => x.mt.short==='SS').forEach(x => { const mon = x.ev.start.slice(5,7), cur = _ssOwner[mon], live = x.ev.end >= today;
+      if (!cur) { _ssOwner[mon] = x; return; } const curLive = cur.ev.end >= today;
+      if (live && (!curLive || x.ev.start < cur.ev.start)) _ssOwner[mon] = x; else if (!live && !curLive && x.ev.start > cur.ev.start) _ssOwner[mon] = x; }); }catch(e){}
+  const ssNote = (x, isPast) => { try{ if (x.mt.short !== 'SS') return ''; const key = x.ev.start.slice(0,7), mon = key.slice(5,7), tab = Object.keys(SS_TABS).find(t => SS_TABS[t] === mon); if (!tab) return '';
+      const lbl = ({'03':'3月','06':'6月','09':'9月','12':'12月'})[mon], recs = _ssHistAll().filter(r => r && r.key === key); let o = '';
+      if (_ssOwner[mon] === x) { const codes = Object.keys(productCache).filter(c => c !== '__global__' && productCache[c] && !productCache[c].retired && (productCache[c].ss||[]).indexOf(mon) >= 0), np = codes.filter(c => _ssPctGet(c,key) != null).length;
+        if (codes.length) { o += '<span class="ev-ss" onclick="_calGoSs(\''+tab+'\')" title="SS '+lbl+' のタブを開きます">設定中 '+codes.length+'商品'+(np?'（SS％ '+np+'）':'')+' ›</span>';
+          if (isPast) o += '<span class="ev-ss btn" onclick="saveClearSSMonth(\''+tab+'\');renderEventList()" title="終わったSSです。記録に保存してから、'+lbl+'の選択をクリアします">💾 保存＆クリア</span>'; }
+        else if (!recs.length) o += '<span class="ev-ss-no">設定中の商品なし</span>'; }
+      recs.forEach(r => { let g = 0, has = false; (r.items||[]).forEach(it => { if (it.gp != null) { g += it.gp; has = true; } });
+        o += '<span class="ev-ss rec" onclick="_ssHistOpen(\''+tab+'\',\''+key+'\')" title="保存した記録を開きます（保存 '+esc(r.at)+'）">📂 記録 '+(r.items||[]).length+'商品'+(has?'・粗利 '+_gpYen(g):'')+'</span>'; });
+      if (isPast && !recs.length && _ssOwner[mon] !== x) o += '<span class="ev-ss-no">記録なし</span>';
+      return o; }catch(e){ return ''; } };
   const row = (x, isPast) => {
     const ev = x.ev, mt = x.mt, n = _calDays(ev.start, ev.end) + 1;
     let st = '';
@@ -20052,7 +20071,7 @@ function renderEventList() {
       + '<td style="width:1%"><span class="ev-short" style="background:'+mt.color+'">'+esc(mt.short)+'</span></td>'
       + '<td style="width:1%"><span class="ev-dates">'+yr+_calMd(ev.start)+' 〜 '+_calMd(ev.end)+'</span><span class="ev-days">('+n+'日間)</span></td>'
       + '<td style="width:1%">'+st+'</td>'
-      + '<td class="ev-note">'+ov+'</td>'
+      + '<td class="ev-note">'+ssNote(x,isPast)+ov+'</td>'
       + '<td style="width:1%;text-align:right"><button class="event-del-btn" onclick="deleteCalEvent('+x.i+')">削除</button></td>'
       + '</tr>';
   };
@@ -20071,6 +20090,7 @@ function renderEventList() {
   el.innerHTML = h;
 }
 
+function _calGoSs(tab){ try{ closeCalendarSettings(); }catch(e){} switchTab(tab); }   /* ★v1.1736★ カレンダー設定から SS のタブへ */
 function selectEvColor(el) {
   document.querySelectorAll('.ev-color-opt').forEach(e => e.style.border = '2px solid transparent');
   el.style.border = '2px solid var(--text)';
