@@ -1258,7 +1258,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1732</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1734</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -18210,7 +18210,7 @@ function _subTabToolbar(tab, currentYm) {
   // SS各月タブ: その月の選択を一括解除するボタン
   const _ssMonLbl = isSS ? ({'03':'3月','06':'6月','09':'9月','12':'12月'}[SS_TABS[tab]]||'') : '';
   const ssClearBtn = isSS
-    ? `<button onclick="clearSSMonth('${tab}')" style="padding:7px 16px;border-radius:8px;border:2px solid #dc2626;background:#fdecec;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-right:8px;box-shadow:0 2px 4px rgba(220,38,38,0.15);transition:all 0.15s" onmouseover="this.style.background='#fbd5d5';this.style.transform='translateY(-1px)';this.style.boxShadow='0 3px 8px rgba(220,38,38,0.25)'" onmouseout="this.style.background='#fdecec';this.style.transform='';this.style.boxShadow='0 2px 4px rgba(220,38,38,0.15)'" title="${_ssMonLbl}に選択されている商品をすべて解除して、この一覧から消します">🗑 ${_ssMonLbl}を一括解除する</button>`
+    ? `<button onclick="clearSSMonth('${tab}')" style="padding:7px 16px;border-radius:8px;border:2px solid #dc2626;background:#fdecec;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-right:8px;box-shadow:0 2px 4px rgba(220,38,38,0.15);transition:all 0.15s" onmouseover="this.style.background='#fbd5d5';this.style.transform='translateY(-1px)';this.style.boxShadow='0 3px 8px rgba(220,38,38,0.25)'" onmouseout="this.style.background='#fdecec';this.style.transform='';this.style.boxShadow='0 2px 4px rgba(220,38,38,0.15)'" title="${_ssMonLbl}に選択されている商品をすべて解除して、この一覧から消します（記録は残しません）">🗑 ${_ssMonLbl}を一括クリア</button>`+`<button onclick="saveClearSSMonth('${tab}')" style="padding:7px 16px;border-radius:8px;border:2px solid #b45309;background:#fff7ed;color:#b45309;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-right:8px;box-shadow:0 2px 4px rgba(180,83,9,0.15)" title="${_ssMonLbl}に選択されている商品と、SS％・売上・粗利を記録に保存してから、選択をすべて解除します">💾 ${_ssMonLbl}を一括保存＆クリア</button>`+`<button class="sshist-btn" data-mon="${SS_TABS[tab]}" onclick="_ssHistOpen('${tab}')" style="padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;margin-right:8px" title="「一括保存＆クリア」で保存した記録を見ます">📂 保存した記録${(function(){ try{ var n=_ssHistList(SS_TABS[tab]).length; return n?' '+n:''; }catch(e){ return ''; } })()}</button>`   /* ★v1.1734★ 一括解除 → 一括クリア。右に「一括保存＆クリア」と「保存した記録」 */
     : '';
   // 【マラソン】候補のみ: クリックでドロップ枠を開く→ドロップ→取り込んで反映
   const moveBtn = (tab === 'mar-kouho')
@@ -18382,15 +18382,15 @@ function returnAllJisshiToKouho(){
 }
 
 // SS該当月の選択を全商品から一括解除（その月の一覧から消える）
-function clearSSMonth(tab){
+function clearSSMonth(tab, _quiet){   /* ★v1.1734★ _quiet＝確認・お知らせを出さない（一括保存＆クリアから呼ぶ） */
   const mon = SS_TABS[tab]; if(!mon) return;
   const lbl = {'03':'3月','06':'6月','09':'9月','12':'12月'}[mon]||mon+'月';
   const codes = Object.keys(productCache).filter(function(code){
     if(productCache[code] && productCache[code].retired) return false;
     return ((productCache[code] && productCache[code].ss) || []).indexOf(mon)>=0;
   });
-  if(codes.length===0){ alert(lbl+'に選択されている商品はありません'); return; }
-  if(!confirm(lbl+'の選択を '+codes.length+'件すべて解除します（この一覧から消えます）。よろしいですか？')) return;
+  if(codes.length===0){ if(!_quiet) alert(lbl+'に選択されている商品はありません'); return; }
+  if(!_quiet && !confirm(lbl+'の選択を '+codes.length+'件すべてクリアします（この一覧から消えます。記録は残しません）。よろしいですか？\n\n記録を残したいときは「一括保存＆クリア」を使ってください。')) return;
   codes.forEach(function(code){
     if(!productCache[code]) productCache[code]={};
     const cur = productCache[code].ss||[];
@@ -18400,8 +18400,58 @@ function clearSSMonth(tab){
   _ssDirty=true; _markApplyBtnDirty();
   try { _updateStatusCounts(); } catch(e) {}
   if(_ssTabActive && typeof _currentTab!=='undefined' && _currentTab in SS_TABS){ renderMonthlySubTab(_currentTab); }
-  alert(lbl+'の選択を '+codes.length+'件解除しました。\n\n反映（GitHub保存）するには「反映する」を押してください。');
+  if(!_quiet) alert(lbl+'の選択を '+codes.length+'件クリアしました。\n\n反映（GitHub保存）するには「反映する」を押してください。');
 }
+
+/* ★v1.1734★ SSの記録（一括保存＆クリア）。productCache.__global__.ssHist に、SSごとの「選んでいた商品・SS％・売上・粗利」を残す。
+   1件＝{id, key:'2026-12', mon:'12', at, start, end, zk, items:[{c,num,name,pct,tot,ss,cost,ship,gp,rate,ad,net}]} */
+function _ssHistAll(){ var G=productCache.__global__||{}; return Array.isArray(G.ssHist)?G.ssHist:[]; }
+function _ssHistList(mon){ return _ssHistAll().filter(function(h){ return h&&h.mon===mon; }).sort(function(a,b){ return (b.id||0)-(a.id||0); }); }
+/* そのSSタブで、いちばん新しい（もう始まっている）スーパーSALE。カレンダーに無ければ、選んでいる月の年 */
+function _ssHistKey(mon){ var best=null, d=new Date(), today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  try{ (calEvents||[]).forEach(function(ev){ if(!ev||!ev.start) return; var m=_calEvMeta(ev); if(!m||m.short!=='SS') return; var s=String(ev.start).slice(0,10); if(s.slice(5,7)!==mon||s>today) return; if(!best||s>best) best=s; }); }catch(e){}
+  var key=best?best.slice(0,7):(String(_getSubTabMonth()||today).slice(0,4)+'-'+mon), ev=_ssEvFor(key); return {key:key, ev:(ev&&ev.key===key)?ev:null}; }
+function _ssHistSnap(mon, codes){ var K=_ssHistKey(mon), ym=K.key, dm=(typeof _dayMode!=='undefined')?_dayMode:false, items=[];
+  try{ if(dm) _dayMode=false; }catch(e){} try{ _pfCache={}; }catch(e){}
+  codes.forEach(function(c){ var pc=productCache[c]||{}, ag=getItemMonthAgg(c,ym), P=Object.assign({id:c}, DB[c]||{}, DB[c]?getStats(DB[c],ym):{}), v=null, ss=0; try{ v=_pfVals(P,ym,ag); }catch(e){}
+    if(K.ev) K.ev.days.forEach(function(d){ ss+=(getItemDaySales(c,d).sales||0); });
+    var it={c:c,num:pc.itemNumber||'',name:pc.manualName||pc.name||'',pct:_ssPctGet(c,ym),tot:Math.round(ag.totSales||0),ss:Math.round(ss),ad:Math.round(_pfAdCost(P,ym)||0)};
+    if(v){ it.cost=Math.round(v.cost); it.ship=Math.round(v.ship); it.gp=Math.round(v.gp); it.rate=Math.round(v.rate*10)/10; it.net=Math.round(v.net); }
+    items.push(it); });
+  try{ if(dm) _dayMode=dm; }catch(e){} try{ _pfCache={}; }catch(e){}
+  var d=new Date(), at=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  items.sort(function(a,b){ return b.tot-a.tot; });
+  return {id:Date.now(),key:ym,mon:mon,at:at,start:K.ev?K.ev.start:'',end:K.ev?K.ev.end:'',zk:_zk.data?1:0,items:items}; }
+function _ssHistSave(){ try{ saveProductCache(); }catch(e){} clearTimeout(_ssPctSaveT); _ssPctSaveT=setTimeout(function(){ Promise.resolve().then(function(){ return saveProductCacheToGitHub(); }).catch(function(e){ console.warn('[ADcheck] SSの記録の保存（GitHub）に失敗',e); }); },800); }
+function saveClearSSMonth(tab){ var mon=SS_TABS[tab]; if(!mon) return; var lbl={'03':'3月','06':'6月','09':'9月','12':'12月'}[mon]||mon+'月';
+  var codes=Object.keys(productCache).filter(function(code){ return code!=='__global__'&&productCache[code]&&!productCache[code].retired&&((productCache[code].ss)||[]).indexOf(mon)>=0; });
+  if(!codes.length){ alert(lbl+'に選択されている商品はありません'); return; }
+  var K=_ssHistKey(mon), per=K.ev?(K.ev.start.slice(5).replace('-','/')+'〜'+K.ev.end.slice(5).replace('-','/')):'期間はカレンダーに無し', nm=K.key.replace('-','年')+'月のスーパーSALE（'+per+'）';
+  var msg=nm+'\n\n'+codes.length+'件の商品と、SS％・売上・粗利を記録に保存してから、'+lbl+'の選択をすべてクリアします。よろしいですか？\n\n・保存するのは、今の時点の '+K.key.replace('-','年')+'月 の数字です。'+(_zk.data?'':'\n・⚠ 原価がまだ読めていないので、粗利は保存されません（売上とSS％だけ保存します）。');
+  if(!confirm(msg)) return;
+  var rec=_ssHistSnap(mon,codes), G=productCache.__global__||(productCache.__global__={}); G.ssHist=_ssHistAll().concat([rec]);
+  clearSSMonth(tab,true); _ssHistSave(); _ssHistBtnSync();
+  alert(nm+'\n'+codes.length+'件を記録に保存して、'+lbl+'の選択をクリアしました。\n\n記録は「📂 保存した記録」で見られます。'); }
+function _ssHistBtnSync(){ try{ document.querySelectorAll('.sshist-btn').forEach(function(b){ var n=_ssHistList(b.getAttribute('data-mon')).length; b.textContent='📂 保存した記録'+(n?' '+n:''); }); }catch(e){} }   /* ボタンの件数を今の数に */
+function _ssHistClose(){ var o=document.getElementById('ssHistOv'); if(o) o.remove(); }
+function _ssHistDel(id,tab){ if(!confirm('この記録を消します。元に戻せません。よろしいですか？')) return; var G=productCache.__global__||(productCache.__global__={}); G.ssHist=_ssHistAll().filter(function(h){ return h.id!==id; }); if(!G.ssHist.length) delete G.ssHist; _ssHistSave(); _ssHistOpen(tab); try{ renderMonthlySubTab(_currentTab); }catch(e){} _ssHistBtnSync(); }
+function _ssHistCsv(id){ var h=_ssHistAll().filter(function(x){ return x.id===id; })[0]; if(!h) return; var q=function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
+  var L=[['商品管理番号','商品番号','商品名','SS％','総売上（月）','SS期間の売上','原価','送料','粗利','粗利率％','広告実績','純利益'].map(q).join(',')];
+  h.items.forEach(function(x){ L.push([x.c,x.num,x.name,x.pct,x.tot,x.ss,x.cost,x.ship,x.gp,x.rate,x.ad,x.net].map(q).join(',')); });
+  var b=new Blob(['\uFEFF'+L.join('\r\n')],{type:'text/csv'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='SS記録_'+h.key+'_'+h.at.slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500); }
+function _ssHistOpen(tab){ _ssHistClose(); var mon=SS_TABS[tab]; if(!mon) return; var lbl={'03':'3月','06':'6月','09':'9月','12':'12月'}[mon]||mon+'月', H=_ssHistList(mon), E=_spEsc;
+  var Y=function(v){ return v==null?'<span style="color:#cbd5e1">—</span>':_gpYen(v); }, sum=function(a,k){ var s=0,n=0; a.forEach(function(x){ if(x[k]!=null){ s+=x[k]; n++; } }); return n?s:null; };
+  var body=H.length?H.map(function(h,i){ var it=h.items||[], tot=sum(it,'tot'), ss=sum(it,'ss'), gp=sum(it,'gp'), net=sum(it,'net'), ad=sum(it,'ad'), per=h.start?(h.start.slice(5).replace('-','/')+'〜'+h.end.slice(5).replace('-','/')):'期間なし';
+      var th='padding:5px 8px;font-size:10.5px;color:#64748b;background:#f8fafc;border-bottom:1px solid #e2e8f0;position:sticky;top:0;white-space:nowrap', td='padding:4px 8px;font-size:11.5px;border-bottom:1px solid #f1f5f9;white-space:nowrap';
+      return '<details class="sshist-d"'+(i===0?' open':'')+' style="border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px;background:#fff"><summary style="cursor:pointer;padding:10px 12px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><b style="color:#be123c">'+E(h.key.replace('-','年'))+'月のスーパーSALE</b><span style="color:#475569">'+E(per)+'</span><span style="color:#475569">'+it.length+'商品</span><span>総売上 <b>'+Y(tot)+'</b></span><span>SS期間 <b>'+Y(ss)+'</b></span><span>粗利 <b>'+Y(gp)+'</b></span><span>純利益 <b>'+Y(net)+'</b></span><span style="color:#94a3b8;font-size:11px">保存 '+E(h.at)+(h.zk?'':'・原価なしで保存')+'</span></summary>'
+        +'<div style="max-height:46vh;overflow:auto;border-top:1px solid #e2e8f0"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="'+th+';text-align:left">商品番号</th><th style="'+th+';text-align:left">商品名</th><th style="'+th+';text-align:right">SS％</th><th style="'+th+';text-align:right">総売上（月）</th><th style="'+th+';text-align:right">SS期間の売上</th><th style="'+th+';text-align:right">原価</th><th style="'+th+';text-align:right">送料</th><th style="'+th+';text-align:right">粗利</th><th style="'+th+';text-align:right">粗利率</th><th style="'+th+';text-align:right">広告実績</th><th style="'+th+';text-align:right">純利益</th></tr></thead><tbody>'
+        +it.map(function(x){ var R=td+';text-align:right;font-family:\'DM Mono\',monospace'; return '<tr><td style="'+td+'"><b>'+E(x.num||x.c)+'</b><div style="font-size:9.5px;color:#94a3b8">'+E(x.c)+'</div></td><td style="'+td+';max-width:260px;overflow:hidden;text-overflow:ellipsis" title="'+E(x.name)+'">'+E(x.name)+'</td><td style="'+R+';color:#be123c;font-weight:700">'+(x.pct!=null?x.pct+'%':'<span style="color:#cbd5e1">—</span>')+'</td><td style="'+R+'">'+Y(x.tot)+'</td><td style="'+R+'">'+Y(x.ss)+'</td><td style="'+R+'">'+Y(x.cost)+'</td><td style="'+R+'">'+Y(x.ship)+'</td><td style="'+R+';font-weight:700;color:'+(x.gp<0?'#dc2626':'inherit')+'">'+Y(x.gp)+'</td><td style="'+R+'">'+(x.rate!=null?x.rate.toFixed(1)+'%':'<span style="color:#cbd5e1">—</span>')+'</td><td style="'+R+'">'+Y(x.ad)+'</td><td style="'+R+';font-weight:700;color:'+(x.net<0?'#dc2626':'inherit')+'">'+Y(x.net)+'</td></tr>'; }).join('')
+        +'</tbody></table></div><div style="display:flex;gap:8px;justify-content:flex-end;padding:8px 12px"><button onclick="_ssHistCsv('+h.id+')" style="font-size:11.5px;padding:5px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer">⬇ CSV</button><button onclick="_ssHistDel('+h.id+',\''+tab+'\')" style="font-size:11.5px;padding:5px 12px;border-radius:6px;border:1px solid #fecaca;background:#fff;color:#dc2626;cursor:pointer">この記録を消す</button></div></details>'; }).join('')
+    :'<div style="padding:40px;text-align:center;color:#94a3b8;font-size:13px">まだ記録がありません。<br>「💾 '+lbl+'を一括保存＆クリア」を押すと、ここに残ります。</div>';
+  var o=document.createElement('div'); o.id='ssHistOv'; o.style.cssText='position:fixed;inset:0;z-index:10080;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:24px';
+  o.innerHTML='<div style="background:#f8fafc;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(1180px,96vw);max-height:90vh;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #e2e8f0"><b style="font-size:14px">📂 SS '+lbl+'の保存した記録</b><span style="font-size:11.5px;color:#64748b">数字は、保存したときの、その月の数字です</span><span style="flex:1"></span><button onclick="_ssHistClose()" style="font-size:12px;padding:6px 14px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;cursor:pointer">閉じる</button></div><div style="padding:14px 18px;overflow:auto">'+body+'</div></div>';
+  o.addEventListener('mousedown',function(e){ if(e.target===o) _ssHistClose(); }); document.body.appendChild(o); }
+
 
 // SSタブのスクロール枠がウィンドウ下端を超えて伸びると、一番下の行のボタンが
 // 画面外に隠れて押せなくなる。枠の高さをビューポート内に収まるよう動的調整する。
@@ -18472,7 +18522,7 @@ function renderMonthlySubTab(tab) {
         if (_listInner0) _listInner0.innerHTML = `<div class="empty" style="padding:30px;text-align:center;color:var(--text3)">${q ? '🔍 検索条件にマッチする商品がありません' : '該当商品なし'}</div>`;
         return;
       }
-      panel.innerHTML = `<div class="tab-coming-soon"><div class="icon">📊</div><div style="font-size:15px;font-weight:700;color:var(--text)">${label}</div><div style="color:var(--text3);font-size:13px">該当商品なし</div></div>`;
+      panel.innerHTML = `<div class="tab-coming-soon"><div class="icon">📊</div><div style="font-size:15px;font-weight:700;color:var(--text)">${label}</div><div style="color:var(--text3);font-size:13px">該当商品なし</div>${isSS?`<button class="sshist-btn" data-mon="${SS_TABS[tab]}" onclick="_ssHistOpen('${tab}')" style="margin-top:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer">📂 保存した記録${(function(){ try{ var n=_ssHistList(SS_TABS[tab]).length; return n?' '+n:''; }catch(e){ return ''; } })()}</button>`:''}</div>`;   /* ★v1.1734★ 商品が0件でも、保存した記録は見られる */
       return;
     }
     const maxSpend = Math.max(...codes.map(c => { const s=getStats(DB[c],ym); return s.spend; }), 1);
@@ -18545,6 +18595,7 @@ function renderMonthlySubTab(tab) {
         }
       }
     }
+    if (isSS) _ssHistBtnSync();   /* ★v1.1734★ */
     // スクロール枠の高さをビューポート内に収める(一番下の行が押せない問題の対策)
     requestAnimationFrame(() => { try { _fitSubTabScroller(); } catch(e){} });
     // 注: ここでは _ssTabActive をリセットしない(SSタブ表示中なのでtrueのまま維持)
@@ -21741,7 +21792,7 @@ function _ssPctGet(code,key){ var m=(productCache[code]||{}).ssPct, v=m?+m[key]:
 /* いま見ている表で、どのSSの値引き率を入れるか。SSのタブ＝そのタブの月（年は、選んでいる月の年）。ほかのタブ＝選んでいる月にあるSS（無ければ null） */
 function _ssPctKeyNow(ym){ try{ if(typeof _currentTab!=='undefined'&&_currentTab&&(_currentTab in SS_TABS)){ var key=String(ym||'').slice(0,4)+'-'+SS_TABS[_currentTab], ev=_ssEvFor(key); return {key:key,ev:(ev&&ev.key===key)?ev:null}; }
     var e2=_ssEvFor(ym); return e2?{key:e2.key,ev:e2}:null; }catch(e){ return null; } }
-function _ssPctOn(){ return _pfSubOn() || (_pfOn()&&_profitBasic); }
+function _ssPctOn(){ return _pfSubOn(); }   /* ★v1.1733★ 粗利-基本データには出さない（SS・候補・実施のタブだけ） */
 function _ssPctHead(){ return '<div class="ch pf-col sspct-h" id="ch-sspct" style="text-align:center;font-size:10px;color:#be123c;font-weight:700" title="スーパーSALEで実際に付ける値引き率。入れた商品は、スーパーSALEの期間（カレンダー）の売上を、値引き後の販売価格の利益率で計算します">SS％</div>'; }
 function _ssPctCell(code, ym){ var K=_ssPctKeyNow(ym); if(!K) return '<div class="sspct-cell" onclick="event.stopPropagation()" title="この月にスーパーSALEはありません（カレンダー設定）"><span style="color:var(--text3)">—</span></div>';
   var v=_ssPctGet(code,K.key), lab=K.key.replace('-','年')+'月のスーパーSALE', per=K.ev?(K.ev.start.slice(5).replace('-','/')+'〜'+K.ev.end.slice(5).replace('-','/')):'';
@@ -21767,7 +21818,7 @@ function _pfHeadHtml(basic){ var hd=function(k,lab,bgc,tip,ex){ return '<div cla
 function _pfSubOn(){ try{ return typeof _currentTab!=='undefined' && !!_currentTab && ((_currentTab in SS_TABS) || (_currentTab in MARATHON_TABS)); }catch(e){ return false; } }
 function _pfHeaderSync(){ var h=document.querySelector('#tab-products .col-header'); if(!h) return; var on=_pfOn();
   h.querySelectorAll('.pf-col').forEach(function(x){ x.remove(); }); h.classList.toggle('profit',on); h.classList.toggle('pfb',on&&_profitBasic);   /* ★v1.1710★ */
-  if(on){ var t=h.querySelector('#ch-totsales'); if(t){ t.insertAdjacentHTML('afterend', _pfHeadHtml(_profitBasic)); if(_profitBasic){ var s0=h.querySelector('#ch-ss'); if(s0) s0.insertAdjacentHTML('afterend', _ssPctHead()); }   /* ★v1.1732★ SS％ */   /* ★v1.1701★ 全-月別データと同じ並び・色 ★v1.1731★ 見出しのHTMLは _pfHeadHtml() に分けた（SS・マラソンでも使う） */ } }
+  if(on){ var t=h.querySelector('#ch-totsales'); if(t){ t.insertAdjacentHTML('afterend', _pfHeadHtml(_profitBasic));   /* ★v1.1733★ 粗利-基本データの見出しに SS％ は足さない */   /* ★v1.1701★ 全-月別データと同じ並び・色 ★v1.1731★ 見出しのHTMLは _pfHeadHtml() に分けた（SS・マラソンでも使う） */ } }
   if(on&&!_zk.data&&!_zk.loading&&!_zk.needKey&&!_zk.err&&typeof createZaikoCost==='function'){ try{ _zkLoad(false); }catch(e){} } }
 
 let _markeSortKey='sroas', _markeSortDir='desc';
@@ -22525,11 +22576,21 @@ function _applyColWidths(){
           const un=PH[n]?'display:'+'block'+' !important;':'', unT=PH[n]?'display:flex !important;':'';   /* 粗利-マーケデータ用に隠した場所（並びがずれる）だけ、出し直す */
           css+=S+'{'+un+'text-align:'+(x.d?a:'center')+' !important}';
           if(PFB_LINE[x.k]){ css+=S+','+T+'{border-right:2px solid '+PFB_LINE[x.k]+' !important}'; }   /* ★v1.1731★ 色が変わる所に線 */
-          if(x.d&&x.d.row){ css+=T+'{'+unT+'justify-content:'+fp+' !important}'; } else { css+=T+'{'+unT+'align-items:'+fp+' !important;text-align:'+a+' !important}'; } }); }
+          if(x.d&&x.d.row){ css+=T+'{'+unT+'justify-content:'+fp+' !important}'; } else { css+=T+'{'+unT+'align-items:'+fp+' !important;text-align:'+a+' !important}'; } });
+        /* ★v1.1733★ 粗利-基本データ（商品タブの中）だけ：区分・SS/マラソンを出さない。SS・候補・実施のタブは今までどおり出す */
+        { const XB={status:1,ss:1,sspct:1}, PB='#tab-products .col-header.with-status.profit.pfb', PR='#tab-products .item-basic.with-status.profit.pfb';
+          const tb2=LB.filter(x=>!HB[x.k]&&!XB[x.k]).map(x=>x.k==='name'?(Math.max(w('name'),170)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');
+          css+=PB+'{grid-template-columns:'+tb2+' !important}'+PR+'{grid-template-columns:'+tb2+' !important}';
+          LB.forEach(function(x,i){ if(x.k==='status'||x.k==='ss'){ css+=PB+'>div:nth-child('+(i+1)+'),'+PR+'>div:nth-child('+(i+1)+'){display:none !important}'; } }); } }
       L.forEach(function(x,i){ const n=i+1; if(HIDE[x.k]){ css+='.col-header.with-status.profit>div:nth-child('+n+'),.item-basic.with-status.profit>div:nth-child('+n+'){display:none !important}'; return; }
         if(x.k==='end') return; const a=x.d?_colwAlignFor(COLW_KEY,COLW_DEFS,x.k):x.a; const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
         css+='.col-header.with-status.profit>div:nth-child('+n+'){text-align:'+(x.d?a:'center')+' !important}';   /* ★v1.1701★ 利益の見出しは真ん中 */
-        if(x.d&&x.d.row){ css+='.item-basic.with-status.profit>div:nth-child('+n+'){justify-content:'+fp+' !important}'; } else { css+='.item-basic.with-status.profit>div:nth-child('+n+'){align-items:'+fp+' !important;text-align:'+a+' !important}'; } }); }
+        if(x.d&&x.d.row){ css+='.item-basic.with-status.profit>div:nth-child('+n+'){justify-content:'+fp+' !important}'; } else { css+='.item-basic.with-status.profit>div:nth-child('+n+'){align-items:'+fp+' !important;text-align:'+a+' !important}'; } });
+      /* ★v1.1733★ 粗利-マーケデータ：区分・SS/マラソンを出さない */
+      { const MB='#tab-products .col-header.with-status.profit:not(.pfb)', MR='#tab-products .item-basic.with-status.profit:not(.pfb)';
+        const tpl2=L.filter(x=>!HIDE[x.k]&&x.k!=='status'&&x.k!=='ss').map(x=>x.k==='name'?(Math.max(w('name'),170)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');
+        css+=MB+'{grid-template-columns:'+tpl2+' !important}'+MR+'{grid-template-columns:'+tpl2+' !important}';
+        L.forEach(function(x,i){ if(x.k==='status'||x.k==='ss'){ css+=MB+'>div:nth-child('+(i+1)+'),'+MR+'>div:nth-child('+(i+1)+'){display:none !important}'; } }); } }
     COLW_DEFS.forEach(function(d,i){
       const n=i+1; const a=_colwAlignFor(COLW_KEY,COLW_DEFS,d.k);
       const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
