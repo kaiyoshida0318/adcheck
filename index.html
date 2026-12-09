@@ -1271,7 +1271,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1773</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1774</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -8580,7 +8580,7 @@ function _roasCls(r) { return r >= 500 ? 'monthly-roas-g' : r >= 300 ? 'monthly-
    純利益 ＝ 粗利 − 広告費（実績額＋CA実績）／純利益率 ＝ 純利益 ÷ 総売上
    ★v1.1773★ 上の2行（粗利率の平均 × 総売上）はやめた。いまは 粗利 ＝ Σ 商品の粗利、原価 ＝ Σ 商品の原価（粗利-基本データの合計）。粗利率・原価率は、その合計 ÷ 総売上 */
 var _pfMonCache={};
-function _pfMonPick(arr, ex){ return [0,'c','cr','g','gr','n','nr',1,2,5,6,9,12,15].map(function(k){ return typeof k==='number'?arr[k]:ex[k]; }); }
+function _pfMonPick(arr, ex){ return [0,'c','cr','g','gr',9,'n','nr',1,2,5,6,12,15].map(   /* ★v1.1774★ 実績額を 粗利率 と 純利益 の間へ（粗利 − 実績額 ＝ 純利益 が見て分かるように） */function(k){ return typeof k==='number'?arr[k]:ex[k]; }); }
 function _pfMonCa(ym, cut){ try{ if(typeof couponAdvanceRows==='undefined'||!couponAdvanceRows||!couponAdvanceRows.length){ try{ _cpaLoad(); }catch(e){} } var s=0; (couponAdvanceRows||[]).forEach(function(r){ if(!r||!r.date||r.date.slice(0,7)!==ym) return; if(cut&&+r.date.slice(8,10)>cut) return; s+=r.spend||0; }); return s; }catch(e){ return 0; } }
 function _pfMonCalc(r, tot, cut){ var c=String(r.code||''), ym=/^\d{6}/.test(c)?c.slice(0,4)+'-'+c.slice(4,6):''; var key=ym+'|'+(cut||0)+'|'+tot; if(_pfMonCache[key]) return _pfMonCache[key];
   var out={gp:null,rate:null,net:null,nr:null,cov:0,ad:0,cost:null,crate:null};   /* ★v1.1759★ cost＝原価、crate＝原価率 */
@@ -8808,7 +8808,7 @@ function _renderTable(mode, rows) {
   if (_isMonthly && typeof _monthlyTableMode !== 'undefined' && _monthlyTableMode === 'yoydiff') {
     const _grps = [];
     rows.forEach((r, i) => { if (i === 0 || r._grpTop) _grps.push([]); _grps[_grps.length - 1].push(r); });
-    const _amt = r => { const t = _getTotSales(r); if (_pfMon) { const P = _pfMonCalc(r, t, _dayCut); return { 0: t, 1: P.cost || 0, 3: P.gp || 0, 5: P.net || 0, 7: t > 0 ? Math.max(0, t - (r.sales || 0)) : 0, 8: r.sales || 0, 11: r.spend || 0 }; }   /* ★v1.1759★ 原価・原価率を足したので列番号が2つずれた */   /* ★v1.1696★ */
+    const _amt = r => { const t = _getTotSales(r); if (_pfMon) { const P = _pfMonCalc(r, t, _dayCut); return { 0: t, 1: P.cost || 0, 3: P.gp || 0, 5: r.spend || 0, 6: P.net || 0, 8: t > 0 ? Math.max(0, t - (r.sales || 0)) : 0, 9: r.sales || 0 }; }   /* ★v1.1774★ 実績額を前へ動かしたので番号を付け直し */   /* ★v1.1759★ 原価・原価率を足したので列番号が2つずれた */   /* ★v1.1696★ */
       return { 0: t, 1: t > 0 ? Math.max(0, t - (r.sales || 0)) : 0, 2: r.sales || 0, 3: r.salesKw || 0, 4: r.sales20 || 0, 9: r.spend || 0, 10: r.spendKw || 0, 11: r.spend20 || 0 }; };
     const _latestYm = rows.reduce((mx, r) => { const c = String(r.code || '').slice(0, 6); return /^\d{6}$/.test(c) && c > mx ? c : mx; }, '');
     const _partN = (_dayCut ? 0 : _monthlyLatestCut());
@@ -8820,9 +8820,9 @@ function _renderTable(mode, rows) {
       const A = _amt(a), B = _amt(b);
       const cellsD = HEADS.map((_h, i) => {
         if (!(i in A)) return '';
-        if ((_pfMon ? (i === 0 || i === 7) : i <= 1) && (!A[0] || !B[0])) return '<span style="color:var(--text3)">—</span>';
+        if ((_pfMon ? (i === 0 || i === 8) : i <= 1) && (!A[0] || !B[0])) return '<span style="color:var(--text3)">—</span>';
         const d = A[i] - B[i];
-        const isSales = _pfMon ? (i <= 8 && i !== 1) : i <= 4;   /* ★v1.1759★ 原価（1）と実績額は、増減に色を付けない */
+        const isSales = _pfMon ? (i <= 9 && i !== 1 && i !== 5) : i <= 4;   /* ★v1.1759★ 原価（1）と実績額は、増減に色を付けない */
         const col = isSales ? (d > 0 ? '#1565C0' : d < 0 ? '#A32D2D' : '#1a1a1a') : '#334155';
         const sign = d > 0 ? '+' : d < 0 ? '−' : '±';
         const pc = B[i] > 0 ? Math.round(d / B[i] * 1000) / 10 : null;
@@ -8894,7 +8894,8 @@ function _renderTable(mode, rows) {
     ];
     let cells = _COLORD.map(i=>_cells0[i]);
     if (_pfMon) { const _P = _pfMonCalc(r, _totSales, _dayCut); const _rk = _P.gp == null ? {} : { g:_rank5_(_P.gp, _pfV.g, true), gr:_rank5_(_P.rate, _pfV.gr, true), n:_rank5_(_P.net, _pfV.n, true), nr:_rank5_(_P.nr, _pfV.nr, true), cr:_rank5_(_P.crate, _pfV.cr, false) };   /* ★v1.1759★ 原価率は低いほど良い */
-      cells = _pfMonPick(cells, _pfMonCells(r, _totSales, _dayCut, _rk)); }   /* ★v1.1696★ ★v1.1698★ 5段階の色 */
+      cells = _pfMonPick(cells, _pfMonCells(r, _totSales, _dayCut, _rk));
+      { const _ca = (_P.ad || 0) - (r.spend || 0); if (_ca > 0.5) cells[5] += '<div title="純利益 ＝ 粗利 −（実績額 ＋ CA実績）。CA実績（クーポンアドバンス）は実績額の列に入っていないので、ここに出しています" style="font-size:9px;font-weight:700;color:#64748b;line-height:1.1;margin-top:1px">＋CA ' + fmtY(Math.round(_ca)) + '</div>'; } }   /* ★v1.1774★ 純利益から引いている CA実績 も、実績額の下に小さく */   /* ★v1.1696★ ★v1.1698★ 5段階の色 */
     const _pct = (mode === 'monthly' && _monthlyPctMode) || (mode === 'daily' && _dailyPctMode);   /* ★v1.1525★ 全-日別データでも比率表記 */
     const _clNotes = _clKeys[_rowClKey(r)] || null;
     const _hasLog = !!_clNotes && (typeof _clShow==='undefined'||_clShow);
@@ -8915,7 +8916,7 @@ function _renderTable(mode, rows) {
       const _salP=_totSales>0?Math.round((r.sales||0)/_totSales*1000)/10:null;
       const _kwP=_spd>0?Math.round((r.spendKw||0)/_spd*1000)/10:null;
       const _p20=_spd>0?Math.round((r.spend20||0)/_spd*1000)/10:null;
-      const _pmap=_pfMon?{7:_seoP,8:_salP}:{1:_seoP,2:_salP,10:_kwP,11:_p20};   /* ★v1.1696★ 列の並びが違う */
+      const _pmap=_pfMon?{8:_seoP,9:_salP}:{1:_seoP,2:_salP,10:_kwP,11:_p20};   /* ★v1.1696★ 列の並びが違う */
       const _rc=v=>v==null?'var(--text3)':(v<30?'#1d4ed8':v<40?'#3b82f6':v<50?'#60a5fa':v<60?'#fb7185':v<70?'#ef4444':'#b91c1c');
       html += `<tr class="mrow-pct" style="border-bottom:1px solid var(--border)">${BG.map((_x,i)=>`<td style="padding:1px 6px 5px;${_igS(HEADS[i],'right')}font-family:'DM Mono',monospace;font-size:10px;font-weight:700;color:${_rc(_pmap[i])};white-space:nowrap;background:${BG[i]};${_hlBot}${i===BG.length-1?_hlR:''}">${_pmap[i]==null?'':_pmap[i]+'%'}</td>`).join('')}</tr>`;
     }
