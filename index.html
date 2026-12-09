@@ -1013,9 +1013,6 @@ nav.tab-sub-row.tab-sub-row-2{padding-top:2px;row-gap:2px}   /* ★v1.1699★ 2�
 .cell-name:hover .edit-btn { opacity: 1; }
 .edit-btn:hover { background: var(--surface2); color: var(--text); border-color: var(--red); }
 .manual-badge { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-left: 4px; vertical-align: middle; flex-shrink: 0; position: relative; cursor: help; }
-.manual-badge::before { content: ''; position: absolute; inset: -7px; }   /* ★v1.1764★ 小さい点なので、マウスを乗せやすいように当たる所を広げる */
-#mbTip { position: fixed; z-index: 10080; display: none; max-width: 300px; background: #1f2937; color: #fff; font-size: 11px; line-height: 1.6; padding: 7px 10px; border-radius: 7px; box-shadow: 0 6px 18px rgba(0,0,0,.25); pointer-events: none; }
-#mbTip b { color: #fbbf24; }
 tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-stop td *:not(button){color:#a0a0a0!important}tr.kwall-stop img{opacity:.45}tr.kwall-stop button{opacity:.55}   /* ★v1.1604★ KW-全体データ・注視分-KW一覧：止めたKWの行はうすく */
 .yt-cpy{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:none;border-radius:3px;color:#94a3b8;cursor:pointer;font-size:10px;font-weight:800}.yt-cpy:hover{color:#0f766e;background:#ccfbf1}.yt-cpy.done{color:#16a34a}   /* ★v1.1610★ 寄与度トップ20：商品管理番号のコピー */
 #clTip{position:fixed;z-index:99999;display:none;max-width:420px;padding:7px 10px 8px;border-radius:8px;background:#ffedd5;border:1.5px solid #f97316;color:#431407;font-size:12px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;font-family:'Noto Sans JP',sans-serif}#clTip .clt-hd{font-size:10px;font-weight:800;color:#c2410c;margin-bottom:3px}#clTip .clt-row b{display:inline-block;min-width:38px;margin-right:6px;color:#c2410c}#clTip .clt-row+.clt-row{border-top:1px dashed #fdba74;margin-top:3px;padding-top:3px}   /* ★v1.1611★ 変更記録の吹き出し */
@@ -1274,7 +1271,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1767</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1768</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -20089,15 +20086,7 @@ function _clTipShow(td){
 document.addEventListener('mouseover', function(e){ const td = e.target && e.target.closest && e.target.closest('[data-cltip]'); const t = document.getElementById('clTip');
   if (td) { if (!t || t._for !== td || t.style.display !== 'block') { _clTipShow(td); _clTipEl()._for = td; } } else if (t && t.style.display === 'block') { t.style.display = 'none'; t._for = null; } });
 document.addEventListener('scroll', function(){ const t = document.getElementById('clTip'); if (t) { t.style.display = 'none'; t._for = null; } }, true);
-/* ★v1.1764★ 商品名の右のオレンジの点（手で直した商品の印）：マウスを乗せると、すぐに意味を出す */
-document.addEventListener('mouseover', function(e){ var b = e.target && e.target.closest && e.target.closest('.manual-badge'), t = document.getElementById('mbTip');
-  if (!b) { if (t && t.style.display !== 'none') t.style.display = 'none'; return; }
-  if (!t) { t = document.createElement('div'); t.id = 'mbTip'; document.body.appendChild(t); }
-  var pn = b.closest('.prod-name'), id = (pn && pn.id && pn.id.indexOf('prod-name-') === 0) ? pn.id.slice(10) : '', pc = (id && productCache[id]) || null, what = '商品名か画像';
-  if (pc) { var hn = !!pc.manualName, hi = !!pc.manualImg; what = (hn && hi) ? '商品名と画像' : (hn ? '商品名' : (hi ? '画像' : what)); }
-  t.innerHTML = '<b>● 手で直した商品</b><br>' + what + 'を、楽天から取った内容ではなく、ADcheck で入れ直してあります（商品名の ✏ の編集、または一括変更）。<br>数字（売上・粗利など）には関係ありません。';
-  t.style.display = 'block'; var r = b.getBoundingClientRect(); try{ _popPlace(t, r.left + r.width / 2, r.bottom + 8, r.top - 8, 'center'); }catch(_e){ t.style.left = Math.max(8, r.left - 20) + 'px'; t.style.top = (r.bottom + 8) + 'px'; } });
-document.addEventListener('scroll', function(){ var t = document.getElementById('mbTip'); if (t) t.style.display = 'none'; }, true);
+/* ★v1.1768★ 商品名の右のオレンジの点（手で直した商品の印）は、なくした（全部の商品に付いていて、区別の役に立たないため） */
 var _profitView=false, _monthlyPf=false, _profitBasic=false;   /* ★v1.1693★ 利益-売上データ＝商品-売上データの表に「予想利益・予想利益率」を足したもの（同じパネルを使う） */
 function switchTab(tab) {
   try{ _pfRatesCache = {}; }catch(e){}   /* ★v1.1697★ 価格ごとの利益率は、タブを開き直したときに作り直す（同じタブの中では使い回す） */
@@ -22204,7 +22193,7 @@ function _pfxHtml(code, ym){
 function _pfbCells(p, ym, ag){ var bg='background:#f6f3ff;', bgS='background:#eefbf6;',   /* ★v1.1718★ 原価・原価率＝うすい紫、送料＝うすい緑（別の色） */ dash='<span style="color:var(--text3)">—</span>', v=_pfVals(p,ym,ag);
   var cell=function(tip,html,ex,b2){ return '<div class="cell r mono pf-col pfb-col" style="'+(b2||bg)+(ex||'')+'" title="'+_spEsc(tip)+'">'+html+'</div>'; };
   /* ★v1.1767★ 件数（売上件数＝注文の数）。下に小さく売上個数 */
-  var _o=(ag&&ag.totOrders)||0, _u=(ag&&ag.totUnits)||0, cnt=cell('売上件数（注文の数）'+_o.toLocaleString()+'件'+(_u>0?'\n売上個数 '+_u.toLocaleString()+'個（1件あたり '+(_o>0?(_u/_o).toFixed(2):'—')+'個）':''), (_o>0?_o.toLocaleString():dash)+(_u>0?'<span class="pfb-sub">'+_u.toLocaleString()+'個</span>':''), '', 'background:#eef4fb;');
+  var _o=(ag&&ag.totOrders)||0, _u=(ag&&ag.totUnits)||0, cnt=cell('売上件数（注文の数）'+_o.toLocaleString()+'件'+(_u>0?'\n売上個数 '+_u.toLocaleString()+'個（1件あたり '+(_o>0?(_u/_o).toFixed(2):'—')+'個）':''), (_o>0?_o.toLocaleString():dash)+(_u>0?'<span class="pfb-sub">'+_u.toLocaleString()+'個</span>':''), '', 'background:#fff2ee;');   /* ★v1.1768★ 件数は総売上と別ものなので、赤っぽい色で1列に区切る（左右に線） */
   if(!v){ var t0='出せません：'+(_pfCache[p.id+'|'+ym+'|why']||'原価・送料がまだです'); return cnt+cell(t0,dash)+cell(t0,dash,'border-right:2px solid #ddd6fe;')+cell(t0,dash,'border-right:2px solid #a7f3d0;',bgS); }
   var r=v.r, tip='使った販売価格 '+_gpYen(r.price)+'（平均単価 '+(r.avg!=null?_gpYen(r.avg):'—')+' に一番近い価格）\n1つの原価 '+_gpYen(r.cost)+'・1つの送料 '+_gpYen(r.ship)+'\n原価 ＝ 総売上 ÷ '+_gpYen(r.price)+' × '+_gpYen(r.cost)+_pfSsTip(r);   /* ★v1.1732★ */
   var crc=v.cr==null?'':(v.cr>=50?'#dc2626':(v.cr>=35?'#ea580c':'#15803d'));
@@ -22264,7 +22253,7 @@ function _pfSsTip(r){ var S=r&&r.ss; if(!S) return ''; return '\n【SS 値引き
 function _pfHd2(k1,l1,t1,k2,l2,t2,bgc,ex){ var sub=function(k,l,t){ return '<span class="ch-sub'+(_sortKey===k?' sort-'+_sortDir:'')+'" id="ch-'+k+'" onclick="sortBy(\''+k+'\')" title="'+t+'">'+l+'<i class="ss-ic"></i></span>'; };
   return '<div class="ch ch-stack r pf-col" style="align-items:center;gap:0;padding:1px 8px;background:'+bgc+(ex||'')+'">'+sub(k1,l1,t1)+sub(k2,l2,t2).replace('class="ch-sub','class="ch-sub pf-hd2b')+'</div>'; }
 function _pfHeadHtml(basic){ var hd=function(k,lab,bgc,tip,ex){ return '<div class="ch r pf-col'+(_sortKey===k?' sort-'+_sortDir:'')+'" id="ch-'+k+'" onclick="sortBy(\''+k+'\')" style="cursor:pointer;background:'+bgc+(ex||'')+'" title="'+tip+'">'+lab+'</div>'; };
-  return (basic ? hd('pfcnt','件数','#eef4fb','売上件数（注文の数）で並べ替え。下の小さい字は、売上個数').replace('pf-col','pf-col pfb-col')   /* ★v1.1767★ 総売上の右に 件数 */
+  return (basic ? hd('pfcnt','件数','#ffd6cc','売上件数（注文の数）で並べ替え。下の小さい字は、売上個数').replace('pf-col','pf-col pfb-col')   /* ★v1.1767★ 総売上の右に 件数 */
     + hd('pfcost','原価','#e4dcff','総売上 ÷ 使った販売価格 × 1つの原価（使った販売価格＝平均単価に一番近い価格）').replace('pf-col','pf-col pfb-col')+hd('pfcostrate','原価率','#e4dcff','1つの原価 ÷ 販売価格',';border-right:2px solid #ddd6fe').replace('pf-col','pf-col pfb-col')+hd('pfship','送料','#c9f2e1','総売上 ÷ 使った販売価格 × 1つの送料（下は1つあたり）',';border-right:2px solid #a7f3d0').replace('pf-col','pf-col pfb-col') : '') + hd('profit','粗利','#f6dfbd','総売上 × 粗利率')+hd('profitrate','粗利率','#f6dfbd','個別-粗利益確認の利益率（平均単価に一番近い販売価格）')+(basic ? _pfHd2('pfad','広告実績','全広告実績＋CA実績（純利益を出すときに、粗利から引く広告費）で並べ替え','pfadgp','粗利の％','広告実績 ÷ 粗利（粗利のうち、広告が何％を使ったか。大きいほど効率が悪い）で並べ替え','#cfe9d8')+hd('pfadrate','広告実績率','#cfe9d8','広告実績 ÷ 総売上。粗利率 − 広告実績率 ＝ 純利益率') : '')+(basic ? _pfHd2('netprofit','純利益','粗利 − 広告実績（全広告実績＋CA実績）で並べ替え','pfnetgp','粗利の％','純利益 ÷ 粗利（粗利のうち、純利益として残った割合。大きいほど良い）で並べ替え','#f5cfdd') : hd('netprofit','純利益','#f5cfdd','粗利 − 広告実績（全広告実績＋CA実績）'))+hd('netrate','純利益率','#f5cfdd','純利益 ÷ 総売上',';border-right:2px solid #f0d9b5'); }
 /* ★v1.1731★ SS（3・6・9・12月）と、セール候補・マラソン実施のタブ：総売上〜値引き後ROAS の所を、粗利-基本データと同じ列・同じ数字にする */
 function _pfSubOn(){ try{ return typeof _currentTab!=='undefined' && !!_currentTab && ((_currentTab in SS_TABS) || (_currentTab in MARATHON_TABS)); }catch(e){ return false; } }
@@ -22347,7 +22336,7 @@ function _markeRow(d, maxSpend){
     <div ondblclick="_selectAndCopy(this,event)" style="padding:8px 10px;font-size:10px;color:var(--text2);font-family:'DM Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;user-select:text;cursor:text" title="${(productCache[p.id]&&productCache[p.id].genreId)||''}">${(productCache[p.id]&&productCache[p.id].genreId)||'\u2014'}</div>
     <div class="cell-img" style="display:flex;align-items:center;justify-content:center;padding:8px 4px">${imgEl}</div>
     <div class="cell-name" style="display:flex;align-items:center;gap:6px;border-right:2px solid #c4cad2"><div style="overflow:hidden">
-      <div class="prod-name" ondblclick="_selectAndCopyText(this,event)" data-full="${(d.name||'').replace(/"/g,'&quot;')}" title="${d.name}" style="user-select:text;cursor:text">${d.name !== p.id ? d.name.substring(0,40)+(d.name.length>40?'\u2026':'') : p.id}${d.isManual?'<span class="manual-badge"></span>':''}</div>
+      <div class="prod-name" ondblclick="_selectAndCopyText(this,event)" data-full="${(d.name||'').replace(/"/g,'&quot;')}" title="${d.name}" style="user-select:text;cursor:text">${d.name !== p.id ? d.name.substring(0,40)+(d.name.length>40?'\u2026':'') : p.id}</div>
       <button class="edit-btn" onclick="event.stopPropagation();openEditModal('${p.id}')" title="編集">\u270F</button>
     </div></div>
     <div class="cell r mono" style="background:#eef4fb">${d.totS>0?fmtY(d.totS):'<span style="color:var(--text3)">\u2014</span>'}</div>
@@ -22582,7 +22571,7 @@ function renderRow(p, maxSpend, ym, totalSpend, avgRoas) {
       <div class="cell-img" style="display:flex;align-items:center;justify-content:center;padding:8px 4px;border-right:2px solid #c4cad2">${imgEl}</div>
       <div class="cell-name" style="display:flex;align-items:center;gap:6px;border-right:2px solid #c4cad2">${_pfxBtn(p.id, ym)}
         <div style="overflow:hidden">
-          <div class="prod-name" id="prod-name-${p.id}" ondblclick="_selectAndCopyText(this,event)" data-full="${(name||'').replace(/"/g,'&quot;')}" title="${name}（ダブルクリックで選択）" data-raw="${cached ? '' : p.id}" style="user-select:text;cursor:text">${name !== p.id ? name.substring(0,40)+(name.length>40?'…':'') : p.id}${isManual?'<span class="manual-badge"></span>':''}</div>
+          <div class="prod-name" id="prod-name-${p.id}" ondblclick="_selectAndCopyText(this,event)" data-full="${(name||'').replace(/"/g,'&quot;')}" title="${name}（ダブルクリックで選択）" data-raw="${cached ? '' : p.id}" style="user-select:text;cursor:text">${name !== p.id ? name.substring(0,40)+(name.length>40?'…':'') : p.id}</div>
           <button class="edit-btn" onclick="event.stopPropagation();openEditModal('${p.id}')" title="編集">✏</button>
         </div>
       </div>
@@ -23016,7 +23005,7 @@ function _applyColWidths(){
       const tpl=L.filter(x=>!HIDE[x.k]).map(x=>x.k==='name'?(Math.max(w('name'),170)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');   /* ★v1.1696★ 商品名の幅を決めて、区分・SS/マラソンを右はしまで広げない */
       css+='.col-header.with-status.profit{grid-template-columns:'+tpl+' !important}.item-basic.with-status.profit{grid-template-columns:'+tpl+' !important}';
       /* ★v1.1710★ 粗利-基本データ（.pfb）：総売上の右に 原価・原価率・送料 → 粗利の4列。KW・20円・CA の列は出さない */
-      const PFB_LINE={pcn:'#9db8de',pc2:'#b9a6f5',pc3:'#7fd3ae',pf2:'#e3b47c',pa2:'#93c9ab',pf4:'#e39bb6'};   /* ★v1.1740★ 粗利率｜広告実績・広告実績率｜純利益 */   /* ★v1.1731★ 色が変わる所（総売上｜原価・原価率｜送料｜粗利・粗利率｜純利益・純利益率｜広告実績｜区分）の線 */
+      const PFB_LINE={tot:'#9db8de',pcn:'#f0a08c',pc2:'#b9a6f5',pc3:'#7fd3ae',pf2:'#e3b47c',pa2:'#93c9ab',pf4:'#e39bb6'};   /* ★v1.1740★ 粗利率｜広告実績・広告実績率｜純利益 */   /* ★v1.1731★ 色が変わる所（総売上｜原価・原価率｜送料｜粗利・粗利率｜純利益・純利益率｜広告実績｜区分）の線 */
       { const LB=[]; COLW_DEFS.forEach(function(d){ LB.push({k:d.k,d:d}); if(d.k==='tot'){ LB.push({k:'pcn',w:66,a:'right'});   /* ★v1.1767★ 件数 */ LB.push({k:'pc1',w:90,a:'right'}); LB.push({k:'pc2',w:60,a:'right'}); LB.push({k:'pc3',w:84,a:'right'}); LB.push({k:'pf1',w:94,a:'right'}); LB.push({k:'pf2',w:60,a:'right'}); LB.push({k:'pa1',w:96,a:'right'}); LB.push({k:'pa2',w:74,a:'right'});   /* ★v1.1740★ 広告実績・広告実績率 */ LB.push({k:'pf3',w:98,a:'right'}); LB.push({k:'pf4',w:66,a:'right'}); } if(d.k==='ss'){ LB.push({k:'sspct',w:64,a:'center'}); LB.push({k:'ssper',w:82,a:'center'});   /* ★v1.1737★ SS期間 */ }   /* ★v1.1732★ SS％ */ }); LB.push({k:'end',w:0});
         const HB={sroas:1,seo:1,adsales:1,roas:1,kwspend:1,kwroas:1,sp20:1,roas20:1,gross:1,caroas:1,spend:1};   /* ★v1.1740★ もとの広告実績の列は出さない（粗利率の右に移した） */   /* ★v1.1718★ 売上ROAS・SEO売上・広告売上も出さない（広告実績・区分・SS/マラソンだけ残す） */
         const PH={}; L.forEach(function(x,i){ if(HIDE[x.k]) PH[i+1]=1; });
@@ -23072,7 +23061,7 @@ function _applyColWidths(){
   { const w=k=>_colwValFor(COLW_KEY_MK,MK_COLW_DEFS,k);
     const LM=[]; MK_COLW_DEFS.forEach(function(d){ LM.push({k:d.k,d:d}); if(d.k==='tot'){ LM.push({k:'pcn',w:66,a:'right'});   /* ★v1.1767★ 件数 */ LM.push({k:'pc1',w:90,a:'right'}); LM.push({k:'pc2',w:60,a:'right'}); LM.push({k:'pc3',w:84,a:'right'}); LM.push({k:'pf1',w:94,a:'right'}); LM.push({k:'pf2',w:60,a:'right'}); LM.push({k:'pa1',w:96,a:'right'}); LM.push({k:'pa2',w:74,a:'right'});   /* ★v1.1740★ 広告実績・広告実績率 */ LM.push({k:'pf3',w:98,a:'right'}); LM.push({k:'pf4',w:66,a:'right'}); } if(d.k==='ss'){ LM.push({k:'sspct',w:64,a:'center'}); LM.push({k:'ssper',w:82,a:'center'});   /* ★v1.1737★ SS期間 */ }   /* ★v1.1732★ SS％ */ }); LM.push({k:'end',w:0});
     const HM={sroas:1,seo:1,adsales:1,roas:1,kwspend:1,kwroas:1,sp20:1,roas20:1,spend:1};   /* ★v1.1740★ */
-    const LN={pcn:'#9db8de',pc2:'#b9a6f5',pc3:'#7fd3ae',pf2:'#e3b47c',pa2:'#93c9ab',pf4:'#e39bb6'};
+    const LN={tot:'#9db8de',pcn:'#f0a08c',pc2:'#b9a6f5',pc3:'#7fd3ae',pf2:'#e3b47c',pa2:'#93c9ab',pf4:'#e39bb6'};
     const tm=LM.filter(x=>!HM[x.k]).map(x=>x.k==='name'?(Math.max(w('name'),170)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');
     css+='.col-header.marathon.profit.pfb{grid-template-columns:'+tm+' !important}.item-basic.marathon.profit.pfb{grid-template-columns:'+tm+' !important}';
     LM.forEach(function(x,i){ const n=i+1, S='.col-header.marathon.profit.pfb>div:nth-child('+n+')', T='.item-basic.marathon.profit.pfb>div:nth-child('+n+')';
