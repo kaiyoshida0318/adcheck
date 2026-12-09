@@ -348,7 +348,7 @@ th.kwh-th.sort-desc .ss-ic::after { content: "↓"; }
 .pfx-btn{flex:0 0 auto;width:18px;height:18px;padding:0;border:1px solid #c7bfe8;border-radius:4px;background:#f6f3ff;color:#6d28d9;font-size:10px;line-height:1;cursor:pointer}.pfx-btn:hover,.pfx-btn.on{background:#6d28d9;border-color:#6d28d9;color:#fff}
 .pfx-box{position:sticky;left:0;width:max-content;max-width:calc(100vw - 80px);overflow-x:auto;padding:10px 14px 12px 40px;font-size:11px;color:#1a1a1a}
 .pfx-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}.pfx-h b{font-size:12px;color:#4c1d95}.pfx-h span{color:#475569}.pfx-h .pfx-est,.pfx-h .pfx-mix,.pfx-h .pfx-real{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 8px;color:#fff}.pfx-h .pfx-est{background:#d97706}.pfx-h .pfx-mix{background:#7c3aed}.pfx-h .pfx-real{background:#15803d}.pfx-h .pfx-lead{flex-basis:100%;font-size:10.5px;color:#64748b}
-.pfx-tbl td.pfx-l em{font-style:normal;font-family:'DM Mono',monospace;font-size:10px;font-weight:700;color:#6d28d9;margin-left:4px}.pfx-tbl td.pfx-u{font-weight:700}.pfx-tbl td.pfx-e{color:#b45309;font-size:10.5px}
+.pfx-tbl td.pfx-l em{font-style:normal;font-family:'DM Mono',monospace;font-size:10px;font-weight:700;color:#6d28d9;margin-left:4px}.pfx-tbl td.pfx-u{font-weight:700}.pfx-tbl td.pfx-e{color:#b45309;font-size:10.5px}.pfx-av{font-family:inherit;font-size:9px;font-weight:700;color:#6d28d9;margin-right:4px}.pfx-sum{font-size:9.5px;font-weight:500;color:#64748b;line-height:1.2}.pfx-tbl th.pfx-l{text-align:center}
 .pfx-tbl{border-collapse:collapse;background:#fff}.pfx-tbl th,.pfx-tbl td{border:1px solid #d9d3ee;padding:4px 10px;text-align:right;white-space:nowrap;font-family:'DM Mono',monospace}
 .pfx-tbl th{background:#e4dcff;font-family:inherit;font-size:10px;font-weight:700;color:#4c1d95;text-align:center}.pfx-tbl td.pfx-p{font-weight:700;text-align:right}.pfx-tbl td.pfx-p i{font-style:normal;font-family:inherit;font-size:9px;font-weight:700;color:#fff;background:#d9771a;border-radius:3px;padding:0 4px;margin-left:6px;cursor:help}
 .pfx-tbl td.pfx-l{font-family:inherit;text-align:left;max-width:420px;overflow:hidden;text-overflow:ellipsis;color:#334155}.pfx-tbl td.pfx-s{font-weight:700}
@@ -1271,7 +1271,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1761</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1762</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -8584,7 +8584,8 @@ function _pfqHtml(k){ var C=_gpConf(), fee=(Math.round((C.fee+C.pay+C.pt)*100)/1
     +L('<b>商品の粗利率</b> ＝ その月の平均単価（総売上 ÷ 売上個数）に一番近い販売価格の利益率')
     +L('<b>利益率</b> ＝ 利益 ÷ 販売価格<br><b>利益</b> ＝ 販売価格 − 原価 − 送料 − 販売価格×'+fee+'% − NE '+C.boss+'円')
     +N('販売価格・原価は 個別-価格入力、送料と 手数料など（楽天手数料 '+C.fee+'%＋楽天ペイ '+C.pay+'%＋ポイント '+C.pt+'%）は 個別-粗利益確認 のもの。')
-    +N('原価か送料が無い商品は入れない。粗利の下の「実数 ○%」＝ 粗利率が出せた商品の売上 ÷ その月の総売上。');
+    +N('原価か送料が無い商品は入れない。粗利の下の「実数 ○%」＝ 粗利率が出せた商品の売上 ÷ その月の総売上。')
+    +N('SKU別売上（⑧）がある月は、商品の粗利・原価を、SKUごとの実績（売れた価格・個数・SKUの原価と送料）から出します。');   /* ★v1.1762★ */
   var crate=L('<b>原価率</b> ＝ Σ（商品の原価）÷ Σ（原価が出せた商品の総売上）')
     +L('<b>商品の原価</b> ＝ 総売上 ÷ 使った販売価格 × 1つの原価')
     +N('使った販売価格 ＝ その月の平均単価（総売上 ÷ 売上個数）に一番近い販売価格。粗利-基本データの原価と同じ。')
@@ -9613,9 +9614,10 @@ function _setRundaysMode(b){ _rundaysAll=b; _setRundaysModeUI(); renderRunawayDa
      { v:1, skus:[[商品管理番号, SKU管理番号, SKU番号, SKU情報], …], days:{ 'YYYY-MM-DD': [[skusの番号, 平均単価, 売上個数, 売上, 売上件数], …] }, updatedAt }
    使い道：粗利-基本データの「価格別の売上」（▸）を、見積もりではなく実績で出す */
 var SKU_SALES_FROM='2026-12-01';   /* この日より前は SKU別売上のファイルが無いので、「抜けている日」に数えない */
-var _skuS={v:1,skus:[],days:{},updatedAt:0}, _skuIdx=null, _skuKeyIdx=null, _skuDirty=false;
+var _skuS={v:1,skus:[],days:{},updatedAt:0}, _skuIdx=null, _skuKeyIdx=null, _skuDirty=false, _skuMon=null;
+function _skuMonthHas(ym){ if(!_skuMon){ _skuMon={}; Object.keys(_skuS.days||{}).forEach(function(d){ _skuMon[d.slice(0,7)]=1; }); } return !!_skuMon[ym]; }   /* ★v1.1762★ その月に SKU別売上が1日でもあるか */
 function _skuGhFile(){ return `${_shopDataDir()}/sku_sales.json`; }
-function _skuSet(o){ _skuS={v:1,skus:Array.isArray(o&&o.skus)?o.skus:[],days:(o&&o.days&&typeof o.days==='object')?o.days:{},updatedAt:(o&&o.updatedAt)||0}; _skuIdx=null; _skuKeyIdx=null; }
+function _skuSet(o){ _skuS={v:1,skus:Array.isArray(o&&o.skus)?o.skus:[],days:(o&&o.days&&typeof o.days==='object')?o.days:{},updatedAt:(o&&o.updatedAt)||0}; _skuIdx=null; _skuKeyIdx=null; _skuMon=null; }
 function _skuIsText(text){ var L=String(text||'').split(/\r?\n/); for(var i=0;i<Math.min(15,L.length);i++){ if(L[i].indexOf('SKU管理番号')>=0&&L[i].indexOf('商品管理番号')>=0) return true; } return false; }
 /* CSV を読む。戻り値 { date, rows:[{code,mg,no,info,p,u,s,o}] } か { error } */
 function _skuParse(text){
@@ -9638,7 +9640,7 @@ function _skuIngest(text, name){ var R=_skuParse(text); if(R.error) return {name
   if(!_skuKeyIdx){ _skuKeyIdx={}; _skuS.skus.forEach(function(x,i){ _skuKeyIdx[x[0]+'|'+x[1]]=i; }); }
   var day=R.rows.map(function(r){ var key=r.code+'|'+r.mg, i=_skuKeyIdx[key]; if(i==null){ i=_skuS.skus.length; _skuS.skus.push([r.code,r.mg,r.no,r.info]); _skuKeyIdx[key]=i; } else { var x=_skuS.skus[i]; if(r.no) x[2]=r.no; if(r.info) x[3]=r.info; }
     return [i,Math.round(r.p*100)/100,r.u,r.s,r.o]; });
-  var had=!!_skuS.days[R.date]; _skuS.days[R.date]=day; _skuS.updatedAt=Date.now(); _skuIdx=null; _skuDirty=true;
+  var had=!!_skuS.days[R.date]; _skuS.days[R.date]=day; _skuS.updatedAt=Date.now(); _skuIdx=null; _skuMon=null; _skuDirty=true;
   return {name:name,date:R.date,rowCount:day.length,replaced:had,sales:R.rows.reduce(function(a,r){ return a+r.s; },0)}; }
 function _skuHasDay(d){ return !!(_skuS.days&&_skuS.days[d]); }
 /* 商品・日 → [{mg,no,info,p,u,s,o}]。その日のファイルが無ければ null（ファイルはあるが売れていない＝[]） */
@@ -21996,6 +21998,14 @@ function _pfFor(code, ym, ag){ var key=code+'|'+ym; if(Object.prototype.hasOwnPr
             r.ss={pct:pct,key:EV.key,start:EV.start,end:EV.end,sales:sS,base:bS.p,price:pS,rate:rS,nSales:sN,nPrice:bN.p,nRate:bN.rate,edges:edges.map(function(e){ return {d:e.d,s:e.s,sd:e.sd}; })}; } } }catch(e){} }
     else r={none:true,reason:RT.reason};
   }catch(e){ r=null; }
+  /* ★v1.1762★ SKU別売上（⑧）がある月は、粗利・原価・送料を「価格別の売上」の合計（SKUごとの実績）から出す。
+     原価 ＝ Σ（SKUの個数 × SKUの原価）、送料 ＝ Σ（個数 × 送料）、粗利 ＝ Σ（売上 − 個数×（原価＋送料＋ボス）− 売上×手数料）。「1つ」は1個あたりの平均。
+     原価か送料がまだ無い SKU が売れているときは、今までどおり（平均単価に近い1つの価格）で出す */
+  try{ var tot2=(ag&&ag.totSales)||0; if(tot2>0&&_skuMonthHas(ym)){ var KX=_pfxCalc(code,ym); if(KX&&KX.one&&Math.abs(KX.tot-tot2)>1) KX=_pfxCalc(code,ym,'month');
+      if(KX&&KX.realDays>0&&KX.gpAll&&KX.tot>0&&Math.abs(KX.tot-tot2)<=Math.max(1,tot2*0.001)){ var cu=0,su=0,cn=0; KX.rows.forEach(function(b){ cu+=b.cu; su+=b.su; cn+=b.cn; });
+        var u2=(ag&&(ag.totUnits||ag.totOrders))||0; if(!r||r.none) r={price:null,avg:u2>0?tot2/u2:null,n:0,nAll:0};
+        delete r.ss; r.profit=KX.gp; r.rate=KX.gp/KX.tot*100; r.costT=cu; r.shipT=su; r.cost=cn>0?cu/cn:0; r.ship=cn>0?su/cn:0;
+        r.sku={units:KX.units,real:KX.realDays,est:KX.estDays,estS:KX.estS}; } } }catch(e){ console.warn('[ADcheck] SKU別売上からの粗利', e); }
   _pfCache[key]=(r&&!r.none)?r:null; if(r&&r.none) _pfCache[key+'|why']=r.reason; return _pfCache[key]; }
 /* ★v1.1695★ 広告費＝全広告実績＋CA実績（売上ROAS の分母と同じ） */
 function _pfAdCost(p, ym){ var ca=(typeof _caForRow==='function')?_caForRow(p.id,ym):null; return (p.spend||0)+((ca&&ca.spend>0)?ca.spend:0); }
@@ -22032,7 +22042,8 @@ function _pfCells(p, ym, ag){ var bg='background:#fdf4e7;', bgN='background:#fde
   var cell=function(st,tip,html){ return '<div class="cell r mono pf-col" style="'+st+'" title="'+_spEsc(tip)+'">'+html+'</div>'; };
   if(!v){ var why=_pfCache[p.id+'|'+ym+'|why']||'原価・送料がまだです', t0='予想利益を出せません：'+why; return cell(bg,t0,dash)+cell(bg,t0,dash)+(_pfbMode()?_pfAdCells(p,ym,ag,null):'')+cell(bgN,t0,dash)+cell(bgN+endB,t0,dash); }
   var r=v.r, tot=v.tot;
-  var t='粗利 ＝ 総売上 × 粗利率\n粗利率 '+r.rate.toFixed(1)+'%：平均単価 '+(r.avg!=null?_gpYen(r.avg):'—')+' に一番近い販売価格 '+_gpYen(r.price)+' の利益率（個別-粗利益確認）'+(r.n<r.nAll?'\n利益率が出ている価格 '+r.n+'／'+r.nAll:'')+_pfSsTip(r);   /* ★v1.1732★ */
+  var t=r.sku ? ('粗利 ＝ SKU別売上の実績から計算：Σ（SKUの売上 − 個数 ×（原価＋送料＋ボス）− 売上 × 手数料）\n粗利率 '+r.rate.toFixed(1)+'% ＝ 粗利 ÷ 総売上'+(r.sku.est>0?'\n（SKU別売上が無い '+r.sku.est+'日・売上 '+_gpYen(r.sku.estS)+' は、平均単価からの見積もり）':'')+'\n内わけは、商品名の左の ▸ で見られます')   /* ★v1.1762★ */
+    : '粗利 ＝ 総売上 × 粗利率\n粗利率 '+r.rate.toFixed(1)+'%：平均単価 '+(r.avg!=null?_gpYen(r.avg):'—')+' に一番近い販売価格 '+_gpYen(r.price)+' の利益率（個別-粗利益確認）'+(r.n<r.nAll?'\n利益率が出ている価格 '+r.n+'／'+r.nAll:'')+_pfSsTip(r);   /* ★v1.1732★ */
   var tn='純利益 ＝ 粗利 '+_gpYen(v.gp)+' − 広告実績 '+_gpYen(v.ad)+'（全広告実績＋CA実績）'+(v.nr!=null?'\n純利益率 ＝ 純利益 ÷ 総売上 ＝ '+v.nr.toFixed(1)+'%':'');
   var sp=function(k,val,txt){ return '<span class="c-'+_pfRk(k,val)+'">'+txt+'</span>'; };
   return cell(bg,t, tot>0?sp('g',v.gp,_gpYen(v.gp)):dash)
@@ -22061,13 +22072,13 @@ function _pfxSkuMeta(code){ var K=null, g=_gpGet(code), by={}, list=[]; try{ K=_
   (K||[]).forEach(function(k){ var cost=null; try{ if(_spSkuDone(k)) cost=_scSum(_spNeList(k).list).sum; }catch(e){} var r=(g.r||{})[k.p]||{}, ship=(r.ship!=null&&r.ship!=='')?+r.ship:((g.ship!=null&&g.ship!=='')?+g.ship:null);
     var m={p:k.p,cost:cost,ship:ship,lb:k.lb||'',y:k.y||''}; list.push(m); if(k.y) by[String(k.y).trim()]=m; });
   return {by:by,list:list}; }
-function _pfxCalc(code, ym){
-  var C=_gpConf(), f=(C.fee+C.pay+C.pt)/100, R=_gpRows(code);
-  var PR=R.map(function(o){ var k=_gpCalc(code,o,C); return {p:o.p,lbs:o.lbs||[],cost:k.cost,ship:k.ship}; });
-  var one=(typeof _dayMode!=='undefined'&&_dayMode&&_selectedDay)?_selectedDay:'', days=[];
+function _pfxCalc(code, ym, force){
+  var C=_gpConf(), f=(C.fee+C.pay+C.pt)/100, RC=_pfRates(code);   /* ★v1.1762★ 価格の一覧・SKUの原価は、商品ごとに1回だけ作って使い回す（全-月別データなどで何度も呼ばれるため） */
+  var PR=RC._pr||(RC._pr=_gpRows(code).map(function(o){ var k=_gpCalc(code,o,C); return {p:o.p,lbs:o.lbs||[],cost:k.cost,ship:k.ship}; }));
+  var one=(force!=='month'&&typeof _dayMode!=='undefined'&&_dayMode&&_selectedDay)?_selectedDay:'', days=[];
   if(one) days=[one]; else { var y=+ym.slice(0,4), m=+ym.slice(5,7), n=new Date(y,m,0).getDate(); for(var d=1;d<=n;d++) days.push(ym+'-'+String(d).padStart(2,'0')); }
   var EV=null, pct=null, kk=1, SP=null; try{ EV=_ssEvFor(ym); pct=EV?_ssPctGet(code,EV.key):null; if(pct!=null){ kk=1-pct/100; SP=_ssSplit(code,ym,EV,kk,null); } }catch(e){ pct=null; kk=1; }
-  var META=_pfxSkuMeta(code), B={}, out={rows:[],zero:[],tot:0,units:0,unkS:0,lowS:0,highS:0,realDays:0,estDays:0,realS:0,estS:0,mism:0,noMeta:0,pct:pct,ssUsed:false,gpAll:true,gp:0,one:one,nPrice:PR.length};
+  var META=RC._meta||(RC._meta=_pfxSkuMeta(code)), B={}, out={rows:[],zero:[],tot:0,units:0,unkS:0,lowS:0,highS:0,realDays:0,estDays:0,realS:0,estS:0,mism:0,noMeta:0,pct:pct,ssUsed:false,gpAll:true,gp:0,one:one,nPrice:PR.length};
   var bk=function(p){ var key=Math.round(p); return B[key]||(B[key]={p:key,u:0,s:0,ue:0,se:0,gp:0,ok:true,cu:0,su:0,cn:0,it:{},lbs:[]}); };
   var put=function(b,u,sv,cost,ship,est){ b.u+=u; b.s+=sv; if(est){ b.ue+=u; b.se+=sv; } if(cost!=null&&ship!=null){ b.gp+=sv-u*(cost+ship+C.boss)-sv*f; b.cu+=u*cost; b.su+=u*ship; b.cn+=u; } else if(sv>0) b.ok=false; };
   var nearPR=function(p){ var best=null; PR.forEach(function(x){ if(!best||Math.abs(x.p-p)<Math.abs(best.p-p)) best=x; }); return best; };
@@ -22104,18 +22115,19 @@ function _pfxHtml(code, ym){
   var head='<div class="pfx-h"><b>価格別の売上</b><span>'+per+'</span>'+badge+'<span class="pfx-lead">'+lead+'</span></div>';
   if(!K||K.none) return '<div class="pfx-box"><div class="pfx-h"><b>価格別の売上</b><span>'+per+'</span></div><div class="pfx-note">'+_spEsc((K&&K.none)||'')+'</div></div>';
   if(!(K.tot>0)) return '<div class="pfx-box"><div class="pfx-h"><b>価格別の売上</b><span>'+per+'</span></div><div class="pfx-note">この期間の売上がありません</div></div>';
-  var used=null; try{ var pf=_pfFor(code,ym,_aggFor(code,ym)); if(pf) used=Math.round(pf.price); }catch(e){}
+  var pfR=null; try{ pfR=_pfFor(code,ym,_aggFor(code,ym)); }catch(e){} var same=!!(pfR&&pfR.sku);   /* ★v1.1762★ 上の行が、この表の合計を使っているか */
   var dash='<span class="pfx-d">—</span>', nU=function(v){ return (v>0&&v<0.5)?'1未満':Math.round(v).toLocaleString(); }, anyEst=K.rows.some(function(b){ return b.se>0; });
   var body=K.rows.map(function(x){ var sh=K.tot>0?x.s/K.tot*100:0, er=(x.ok&&x.s>0)?x.gp/x.s*100:null;
     var its=Object.keys(x.it).map(function(nm){ return {nm:nm,u:x.it[nm].u,s:x.it[nm].s,no:x.it[nm].no}; }).sort(function(a,b){ return b.u-a.u; });
     var lb, tip;
     if(its.length){ lb=its.slice(0,2).map(function(t){ return _spEsc(t.nm)+'<em>'+Math.round(t.u).toLocaleString()+'個</em>'; }).join(' ／ ')+(its.length>2?' ほか'+(its.length-2)+'SKU':''); tip=its.map(function(t){ return t.nm+(t.no?'（'+t.no+'）':'')+'：'+Math.round(t.u).toLocaleString()+'個・'+_gpYen(t.s); }).join('\n'); }
     else { lb=x.lbs.slice(0,2).map(_spEsc).join(' ／ ')+(x.lbs.length>2?' ほか':''); tip=x.lbs.join('\n'); }
-    return '<tr><td class="pfx-p">'+_gpYen(x.p)+(used===x.p?'<i title="上の行の粗利は、この価格の利益率で計算しています（月の平均単価に一番近い価格）">行の計算</i>':'')+'</td><td class="pfx-l" title="'+_spEsc(tip)+'">'+(lb||dash)+'</td>'
+    return '<tr><td class="pfx-l" title="'+_spEsc(tip)+'">'+(lb||dash)+'</td><td class="pfx-p">'+_gpYen(x.p)+'</td>'
       +'<td class="pfx-u">'+nU(x.u)+'</td><td class="pfx-s">'+_gpYen(x.s)+'</td><td class="pfx-b"><span class="pfx-bar"><em style="width:'+Math.max(1,Math.round(sh))+'%"></em></span><b>'+sh.toFixed(1)+'%</b></td>'
       +'<td>'+(x.cn>0?_gpYen(x.cu/x.cn):dash)+'</td><td>'+(x.cn>0?_gpYen(x.su/x.cn):dash)+'</td><td style="color:'+_gpRateCol(er)+';font-weight:700">'+(er!=null?er.toFixed(1)+'%':dash)+'</td><td class="pfx-s">'+(x.ok?_gpYen(x.gp):dash)+'</td>'
       +(anyEst?'<td class="pfx-e">'+(x.se>0?_gpYen(x.se):'')+'</td>':'')+'</tr>'; }).join('');
-  var foot='<tr class="pfx-t"><td class="pfx-p">合計</td><td class="pfx-l"></td><td class="pfx-u">'+Math.round(K.units).toLocaleString()+'</td><td class="pfx-s">'+_gpYen(K.tot)+'</td><td class="pfx-b"></td><td></td><td></td><td>'+((K.gpAll&&K.tot>0)?(K.gp/K.tot*100).toFixed(1)+'%':dash)+'</td><td class="pfx-s">'+(K.gpAll?_gpYen(K.gp):dash)+'</td>'+(anyEst?'<td class="pfx-e">'+_gpYen(K.estS)+'</td>':'')+'</tr>';
+  var tcu=0,tsu=0,tcn=0; K.rows.forEach(function(b){ tcu+=b.cu; tsu+=b.su; tcn+=b.cn; });
+  var foot='<tr class="pfx-t"><td class="pfx-l" style="text-align:right">合計</td><td class="pfx-p">'+(K.units>0?'<span class="pfx-av">平均</span>'+_gpYen(K.tot/K.units):'')+'</td><td class="pfx-u">'+Math.round(K.units).toLocaleString()+'</td><td class="pfx-s">'+_gpYen(K.tot)+'</td><td class="pfx-b"></td><td>'+(tcn>0?'<span class="pfx-av">平均</span>'+_gpYen(tcu/tcn)+'<div class="pfx-sum">計 '+_gpYen(tcu)+'</div>':'')+'</td><td>'+(tcn>0?'<span class="pfx-av">平均</span>'+_gpYen(tsu/tcn)+'<div class="pfx-sum">計 '+_gpYen(tsu)+'</div>':'')+'</td><td>'+((K.gpAll&&K.tot>0)?(K.gp/K.tot*100).toFixed(1)+'%':dash)+'</td><td class="pfx-s">'+(K.gpAll?_gpYen(K.gp):dash)+'</td>'+(anyEst?'<td class="pfx-e">'+_gpYen(K.estS)+'</td>':'')+'</tr>';
   var notes=[];
   if(K.zero.length) notes.push('この期間に売れていない価格（'+K.zero.length+'件）：'+K.zero.slice(0,12).map(function(p){ return _gpYen(p); }).join('・')+(K.zero.length>12?' ほか'+(K.zero.length-12)+'件':''));
   if(K.mism>1) notes.push('SKU別売上の合計と、商品別売上の数字が合わない日があります（差の合計 '+_gpYen(K.mism)+'）。この表は SKU別売上の数字です。');
@@ -22126,17 +22138,20 @@ function _pfxHtml(code, ym){
   if(K.ssUsed&&K.pct!=null) notes.push('【見積もりの日】スーパーSALEの値引き（'+K.pct+'%）の日は、値引き後の価格で当てはめています。');
   if(!K.gpAll) notes.push('原価か送料がまだ無いものがあるので、その行の粗利と、粗利の合計は出せません。');
   if(K.estDays>0&&K.nPrice>=4) notes.push('【見積もりの日】価格の数が多い商品です（'+K.nPrice+'件）。平均単価からは、離れた価格どうしの組み合わせを見分けられないので、見積もりの行は目安として見てください。');
-  notes.push('上の行の粗利は、月の平均単価に近い1つの価格で計算しています。この表の粗利の合計（'+(allReal?'SKUごとの実績':'価格ごと')+'で計算）とは、少しずれます。');
-  return '<div class="pfx-box">'+head+'<table class="pfx-tbl"><thead><tr><th class="pfx-p">売れた価格</th><th class="pfx-l">内容（SKU）</th><th>個数'+(anyEst?'（一部 約）':'')+'</th><th>売上</th><th class="pfx-b">売上の割合</th><th>1つの原価</th><th>1つの送料</th><th>利益率</th><th>粗利</th>'+(anyEst?'<th>うち見積もり</th>':'')+'</tr></thead><tbody>'+body+foot+'</tbody></table>'
+  if(same) notes.push('上の行の 原価・送料・粗利・粗利率は、この表の合計です（「平均」＝1個あたり）。');
+  else notes.push('上の行の粗利は、月の平均単価に近い1つの価格で計算しています。この表の粗利の合計とは、少しずれます'+(K.realDays>0&&!K.gpAll?'（原価か送料が無い SKU があるので、上の行にはこの表の合計を使っていません）':'')+'。');
+  return '<div class="pfx-box">'+head+'<table class="pfx-tbl"><thead><tr><th class="pfx-l">内容（SKU）</th><th class="pfx-p">価格</th><th>個数'+(anyEst?'（一部 約）':'')+'</th><th>売上</th><th class="pfx-b">売上の割合</th><th>1つの原価</th><th>1つの送料</th><th>利益率</th><th>粗利</th>'+(anyEst?'<th>うち見積もり</th>':'')+'</tr></thead><tbody>'+body+foot+'</tbody></table>'
     +'<div class="pfx-note">'+notes.map(function(t){ return '・'+_spEsc(t); }).join('<br>')+'</div></div>'; }
 function _pfbCells(p, ym, ag){ var bg='background:#f6f3ff;', bgS='background:#eefbf6;',   /* ★v1.1718★ 原価・原価率＝うすい紫、送料＝うすい緑（別の色） */ dash='<span style="color:var(--text3)">—</span>', v=_pfVals(p,ym,ag);
   var cell=function(tip,html,ex,b2){ return '<div class="cell r mono pf-col pfb-col" style="'+(b2||bg)+(ex||'')+'" title="'+_spEsc(tip)+'">'+html+'</div>'; };
   if(!v){ var t0='出せません：'+(_pfCache[p.id+'|'+ym+'|why']||'原価・送料がまだです'); return cell(t0,dash)+cell(t0,dash,'border-right:2px solid #ddd6fe;')+cell(t0,dash,'border-right:2px solid #a7f3d0;',bgS); }
   var r=v.r, tip='使った販売価格 '+_gpYen(r.price)+'（平均単価 '+(r.avg!=null?_gpYen(r.avg):'—')+' に一番近い価格）\n1つの原価 '+_gpYen(r.cost)+'・1つの送料 '+_gpYen(r.ship)+'\n原価 ＝ 総売上 ÷ '+_gpYen(r.price)+' × '+_gpYen(r.cost)+_pfSsTip(r);   /* ★v1.1732★ */
   var crc=v.cr==null?'':(v.cr>=50?'#dc2626':(v.cr>=35?'#ea580c':'#15803d'));
-  return cell(tip, (v.tot>0?_gpYen(v.cost):dash)+'<span class="pfb-sub">1つ '+_gpYen(r.cost)+'</span>')   /* ★v1.1748★ 原価の合計の下に、1つあたりの原価（使った販売価格のセットの原価）。送料と同じ形 */
+  if(r.sku){ var _n=Math.round(r.sku.units).toLocaleString(); tip='SKU別売上の実績から計算'+(r.sku.est>0?'（SKU別売上が無い '+r.sku.est+'日・売上 '+_gpYen(r.sku.estS)+' は見積もり）':'')+'\n個数 '+_n+'個\n原価 ＝ Σ（SKUの個数 × SKUの原価）＝ '+_gpYen(v.cost)+'（1個あたり平均 '+_gpYen(r.cost)+'）\n送料 ＝ Σ（SKUの個数 × 送料）＝ '+_gpYen(v.ship)+'（1個あたり平均 '+_gpYen(r.ship)+'）\n内わけは、商品名の左の ▸ で見られます'; }   /* ★v1.1762★ */
+  var _one=r.sku?'平均 ':'1つ ';
+  return cell(tip, (v.tot>0?_gpYen(v.cost):dash)+'<span class="pfb-sub">'+_one+_gpYen(r.cost)+'</span>')   /* ★v1.1748★ 原価の合計の下に、1つあたりの原価（使った販売価格のセットの原価）。送料と同じ形 */
     +cell(tip+'\n色：原価率が低い順に、上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤（100%以上は赤）', v.cr!=null?'<span class="c-'+(v.cr>=100?'r':_pfRkL('cr',v.cr))+'">'+v.cr.toFixed(1)+'%</span>':dash,'border-right:2px solid #ddd6fe;')   /* ★v1.1744★ 決め打ちの色（50%・35%）をやめて、順位の5段階に */
-    +cell(tip.replace('原価 ＝','送料 ＝').replace(' × '+_gpYen(r.cost),' × '+_gpYen(r.ship)), (v.tot>0?_gpYen(v.ship):dash)+'<span class="pfb-sub">1つ '+_gpYen(v.ship1)+'</span>', 'border-right:2px solid #a7f3d0;', bgS); }
+    +cell(tip.replace('原価 ＝','送料 ＝').replace(' × '+_gpYen(r.cost),' × '+_gpYen(r.ship)), (v.tot>0?_gpYen(v.ship):dash)+'<span class="pfb-sub">'+_one+_gpYen(v.ship1)+'</span>', 'border-right:2px solid #a7f3d0;', bgS); }
 /* ★v1.1732★ SS％（スーパーSALEで実際に付ける値引き率）。商品ごと・SSごと（'2026-12' など）に productCache[商品].ssPct に持つ。
    値引き率を入れた商品は、カレンダーのスーパーSALEの期間の売上だけ、値引き後の販売価格の利益率で粗利を計算する（ほかの日は今までどおり） */
 function _ssEvFor(ym){ var out=null; try{ (calEvents||[]).forEach(function(ev){ if(!ev||!ev.start) return; var m=_calEvMeta(ev); if(!m||m.short!=='SS') return;
@@ -24476,7 +24491,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   _adcMark('analyze');
   try{ await _cpaFetch(); }catch(e){}
   _adcMark('cpa');
-  try{ _skuFetch().then(function(ch){ if(ch){ try{ if(typeof _pfxOn==='function'&&_pfxOn()&&Object.keys(_pfxOpen).length) renderPage(); }catch(e){} } }); }catch(e){}   /* ★v1.1761★ SKU別売上（待たない。読めたら、開いている「価格別の売上」を描き直す） */
+  try{ if(await _skuFetch()){ try{ _pfCache={}; _pfMonCache={}; }catch(e){} try{ if(_pfOn()||_pfSubOn()) renderPage(); else if(typeof _monthlyPf!=='undefined'&&_monthlyPf&&_currentTab==='monthly') _renderMonthlyTable(_monthlyLastRows||[]); }catch(e){} } }catch(e){}   /* ★v1.1762★ SKU別売上（粗利・原価・送料の計算に使うので、読めたら数字を出し直す） */
+  _adcMark('sku');
   try{ await _miColFetch(); }catch(e){}
   _adcMark('micol');
   try{ await _itTrendFetch(); }catch(e){}
