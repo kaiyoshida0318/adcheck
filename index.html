@@ -1260,7 +1260,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1757</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1758</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13854,7 +13854,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
     kws.forEach(function(kw){
       const rs=byKw[kw]; const rsH=_rng?(byKwH[kw]||rs):rs;   /* ★v1.1568★ 日別・期間指定は60日の履歴で */
       const dv=_kwiCarry(rsH,monthLast);
-      if(_isCur && !dv.has){ const _b=_kwBidNow(code,kw); if(_b) dv.act=_b; }   // ★v1.1477★ 最新日にクリックが無いKWは今の入札額
+      if(_isCur && (!dv.has || (_currentKwSnap && _currentKwSnap.date && monthLast && String(_currentKwSnap.date).slice(0,10)>monthLast))){ const _b=_kwBidNow(code,kw); if(_b) dv.act=_b; }   /* ★v1.1758★ 登録KWファイルがレポートの最新日より新しいときも、今の入札額（商品-当日データと同じ） */   // ★v1.1477★ 最新日にクリックが無いKWは今の入札額
       const streak=_kwiNoClickStreak(rsH,monthLast);
       const r3=_kwiRecent3(rsH,monthLast);
       let sp=0,sa=0,od=0,cl=0; rs.forEach(function(r){sp+=(r.spend||0);sa+=(r.sales||0);od+=(r.orders||0);cl+=(r.cl||0);});
@@ -14132,7 +14132,8 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
   let hasFix=false, hasFixX=false, hasYellow=false, _redCount=0, _probSpend=0;
   const _snapHas=Object.keys(_snapGuiMap).length>0;   // ★v1.1453★ 登録KWから削除済みのKWは「修正あり」等の判定に数えない
   // ★v1.1477★ 最新日にクリックが無いKWは、入札＝登録KWファイルの今の入札額（クリック0の日は入札の変更がレポートに出ないため）
-  const _effAct=function(kw,dv){ if(_snapHas && dv && (monthMode || !dv.has)){ const b=_kwBidNow(code,kw); if(b) dv.act=b; } return dv; };   /* ★v1.1634★ 前月(満了)でも、入札は今の入札額（登録KWファイル）。目安はもともと今の目安 */
+  const _snapNewer=!!(_currentKwSnap && _currentKwSnap.date && _latest && String(_currentKwSnap.date).slice(0,10)>_latest);   /* ★v1.1758★ 登録KWファイルが、KWレポートの最新日より新しいときは、入札＝登録KWファイルの今の入札額。レポートの「CPC実績」は1日の平均なので、その日の途中で入札を変えると前の額が混ざる（例：80円→75円に変えた日は79円と出ていた） */
+  const _effAct=function(kw,dv){ if(_snapHas && dv && (monthMode || !dv.has || _snapNewer)){ const b=_kwBidNow(code,kw); if(b) dv.act=b; } return dv; };   /* ★v1.1634★ 前月(満了)でも、入札は今の入札額（登録KWファイル）。目安はもともと今の目安 */
   kws.forEach((kw)=>{ if(_snapHas && !Object.prototype.hasOwnProperty.call(_snapGuiMap,kw)) return; const dv=_effAct(kw,_kwiCarry(byKw[kw],_latest)); dv.gui=_effGui(kw,dv.gui); const st=_kwiNoClickStreak(byKw[kw],_latest); const a=dv.act, g=dv.gui; const valid=(a!=null&&g!=null&&a>0&&g>0); const isD40=(a===40&&g===40); const share=_totVol>0?(_kwVol[kw]/_totVol*100):0; if(valid&&!isD40){ if(a>g){ _redCount++; hasFix=true; hasFixX=true; _probSpend+=(_kwSpend[kw]||0); } else if(a===g){ _redCount++; hasFix=true; _probSpend+=(_kwSpend[kw]||0); } else if(st>=3){ _redCount++; _probSpend+=(_kwSpend[kw]||0); if(share>=10) hasFix=true; } else if(g>=100){ _probSpend+=(_kwSpend[kw]||0); if(share>=10) hasYellow=true; } } });
   let _pastKws=[], _pastSet={}, _pastAgg={}, _rowKws=kws.slice();
   if(daily){
