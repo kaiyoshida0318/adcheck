@@ -1260,7 +1260,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1756</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1757</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -14296,7 +14296,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
       var agg=function(s,e){ var o={sp:0,sa:0,od:0,cl:0,ksp:0,ksa:0,kod:0,kcl:0,n:0}; for(var d in D){ if(d<s||d>e) continue; var x=D[d]||{}; o.n++; o.sp+=x.spend||0; o.sa+=x.sales||0; o.od+=x.orders||0; o.cl+=x.cl||0; o.ksp+=x.spendKw||0; o.ksa+=x.salesKw||0; o.kod+=x.ordersKw||0; o.kcl+=x.clKw||0; } return o; };
       var A=agg(S,E), K={sp:A.ksp,sa:A.ksa,od:A.kod,cl:A.kcl}, T={sp:Math.max(0,A.sp-A.ksp),sa:Math.max(0,A.sa-A.ksa),od:Math.max(0,A.od-A.kod),cl:Math.max(0,A.cl-A.kcl)};
       var yen=function(v){ return v>0?Math.round(v).toLocaleString():'\u2014'; }, cvr=function(o){ return o.cl>0?(o.od/o.cl*100).toFixed(2)+'%':'\u2014'; }, roas=function(o){ return o.sp>0?Math.round(o.sa/o.sp*100).toLocaleString()+'%':'\u2014'; };
-      var xrcTd=function(which,bg,top){ return _xrcKs.map(function(k){ var o=xrc[k], a=agg(o.s,o.e), sp=which==='k'?a.ksp:(which==='a'?a.sp:Math.max(0,a.sp-a.ksp)), sa=which==='k'?a.ksa:(which==='a'?a.sa:Math.max(0,a.sa-a.ksa)); return '<td style="'+_T+';font-size:11px;background:'+bg+';'+(top?'border-top:2px solid #94a3b8;':'')+'color:inherit">'+(sp>0?Math.round(sa/sp*100).toLocaleString()+'%':'\u2014')+'</td>'; }).join(''); };   /* ★v1.1753★ 太い横線は _T（border）のあとに書く。前に書くと _T に消されて、この列だけ線が切れていた */
+      var xrcTd=function(which,bg,top){ return _xrcKs.map(function(k){ var o=xrc[k], a=agg(o.s,o.e), sp=which==='k'?a.ksp:(which==='a'?a.sp:Math.max(0,a.sp-a.ksp)), sa=which==='k'?a.ksa:(which==='a'?a.sa:Math.max(0,a.sa-a.ksa)); return '<td style="'+_T+';font-size:11px;background:'+bg+';'+(top?'border-top:2px solid #94a3b8;':'')+'color:'+_kwTblRoasCell(sp,sa).c+';font-weight:'+_kwTblRoasCell(sp,sa).w+'">'+_kwTblRoasCell(sp,sa).t+'</td>'; }).join(''); };   /* ★v1.1757★ ＋直近30日・＋確定30日のROASも同じ色ルール */   /* ★v1.1753★ 太い横線は _T（border）のあとに書く。前に書くと _T に消されて、この列だけ線が切れていた */
       var adSa=K.sa+T.sa, share=adSa>0?(T.sa/adSa*100):null, note='', warn=(T.sa>0&&!(K.sa>0));
       if(share!=null){ var _p20=Math.round(share), _pkw=100-_p20, _pc=function(v){ return '<span style="color:'+_pctBandColor(v)+';font-weight:700">'+v+'％</span>'; };   /* ★v1.1754★ ％の色は、商品-売上データの KW実績・20円実績 の％と同じルール（_pctBandColor） */ if(warn) note='<b style="color:#b45309;font-weight:700">\u26a0 KW売上'+_pkw+'％：20円売上'+_p20+'％</b>'; }   /* ★v1.1755★ 比率は売上の数字の下へ。対応欄の文は、KW売上が0のときの ⚠ だけ残す */   /* ★v1.1752★ 「広告 合計」の行に出す */
       var _pctOf=function(which){ if(share==null||which==='a') return null; return which==='k'?_pkw:_p20; };
@@ -14304,7 +14304,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
         var saTd=function(){   /* ★v1.1756★ ％が下の線に付きそうだったので、行を少し高くして、％の下にすき間を空けた */ if(_pv==null) return c(yen(o.sa),'color:inherit;font-weight:700'); return '<td style="'+_T+';font-size:11px;background:'+bg+';'+(top?'border-top:2px solid #94a3b8;':'')+'color:inherit;font-weight:700;position:relative;padding-top:15px;padding-bottom:15px">'+yen(o.sa)+'<span style="position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:9.5px;font-weight:700;line-height:1;color:'+_pctBandColor(_pv)+'">'+_pv+'%</span></td>'; };
         var c=function(t,ex){ return '<td style="'+_T+';font-size:11px;background:'+bg+';'+(top?'border-top:2px solid #94a3b8;':'')+(ex||'color:inherit')+'">'+t+'</td>'; };   /* ★v1.1753★ 下3行の文字は、ほかの行と同じ黒に（前は少し灰色） */
         return '<tr class="kwt-sum" title="'+tip+'"><td style="'+_T+';background:'+bg+';'+(top?'border-top:2px solid #94a3b8;':'')+'font-weight:700;text-align:left;font-size:12px;color:inherit">'+lbl+'</td>'
-          +c('')+c('')+c('')+c('')+c('')+c(yen(o.sp))+saTd()+c(cvr(o))+c(roas(o),'color:inherit;font-weight:700')
+          +c('')+c('')+c('')+c('')+c('')+c(yen(o.sp))+saTd()+c(cvr(o))+(function(){ var q=_kwTblRoasCell(o.sp,o.sa); return c(q.t,'color:'+q.c+';font-weight:'+q.w); })()   /* ★v1.1757★ 下3行のROASも、上の行と同じ色ルール（500%以上＝緑、300%以上＝黄土、それ未満＝赤、広告費なし＝灰色の —） */
           +xrcTd(which,bg,top)
           +c(o.cl>0?Math.round(o.cl).toLocaleString():'0')+c('')+c('')
           +'<td style="'+_T+';font-size:11px;text-align:left;background:'+bg+';'+(top?'border-top:2px solid #94a3b8;':'')+_taiouTextStyle('black','normal')+';white-space:nowrap">'+nt+'</td>'+'</tr>'; };   /* ★v1.1753★ 文字の太さ・色を、ふつうの対応欄（太さ「標準」）と同じに */   /* ★v1.1752★ 停止・メモの列はセルを作らない */
