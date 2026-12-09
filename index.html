@@ -1271,7 +1271,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1774</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1775</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2346,7 +2346,7 @@ _adcMark('script');
             <div style="border:1px solid var(--border);border-radius:6px;padding:8px 12px;background:var(--surface)">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
                 <span style="font-size:16px">①</span>
-                <code style="font-family:'DM Mono',monospace;color:var(--accent);font-size:10px;background:var(--surface2);padding:2px 6px;border-radius:3px">*_Item_SalesList.csv</code>
+                <code style="font-family:'DM Mono',monospace;color:var(--accent);font-size:10px;background:var(--surface2);padding:2px 6px;border-radius:3px">Item_SalesList_*.csv</code><span style="font-size:10px;color:var(--text3)">（旧い名前 *_Item_SalesList.csv も読めます）</span>
               </div>
               <div style="font-weight:700;color:var(--text);margin-bottom:2px">商品別売上</div>
               <div style="color:var(--text3);font-size:10px">キー：<strong style="color:var(--text)">商品管理番号</strong> → 粗広告利益・引退済商品に反映</div>
@@ -2354,7 +2354,7 @@ _adcMark('script');
             <div style="border:1px solid var(--border);border-radius:6px;padding:8px 12px;background:var(--surface)"><!-- ★v1.1761★ -->
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
                 <span style="font-size:16px">②</span>
-                <code style="font-family:'DM Mono',monospace;color:var(--accent);font-size:10px;background:var(--surface2);padding:2px 6px;border-radius:3px">*_SKU_SalesList.csv</code>
+                <code style="font-family:'DM Mono',monospace;color:var(--accent);font-size:10px;background:var(--surface2);padding:2px 6px;border-radius:3px">SKU_SalesList_*.csv</code><span style="font-size:10px;color:var(--text3)">（旧い名前 *_SKU_SalesList.csv も読めます）</span>
               </div>
               <div style="font-weight:700;color:var(--text);margin-bottom:2px">SKU別売上（毎日・①と同じ日のもの）</div>
               <div style="color:var(--text3);font-size:10px">キー：<strong style="color:var(--text)">商品管理番号＋SKU管理番号</strong> → 粗利-基本データの「価格別の売上」（▸）に、価格ごとの実際の個数・売上を出す。1日ぶんずつダウンロードしたものを入れる</div>
@@ -6029,7 +6029,12 @@ function handleFiles(e) {
    ①〜⑧ のどの種類も同じ決まり。親ZIPを開く前と、開いた後の両方で見る */
 var _getDropped=[];
 function _getStamp(name){ var m=String(name||'').match(/_get(\d{8})-?(\d{4,6})?/i); return m?(m[1]+(m[2]||'')):''; }
-function _getBase(name){ return String(name||'').toLowerCase().replace(/_get\d{8}(?:-?\d{4,6})?/,''); }
+function _getBase(name){ const n=String(name||'').toLowerCase();
+  /* ★v1.1775★ 商品別売上・SKU別売上は、名前の形が2つある（旧：20261208_Item_SalesList…／新：Item_SalesList_yukaiya_20261208…）。
+     どちらも「種類＋対象日」が同じなら同じファイルとして、get の日時が新しいほうだけを取り込む */
+  let m=n.match(/^(item|sku)_saleslist_(?:[a-z0-9-]+_)?(\d{8})(?:-(\d{8}))?(?=[_.])/); if(m) return m[1]+'_saleslist|'+m[2]+(m[3]?'-'+m[3]:'');
+  m=n.match(/^(\d{8})_(?:[a-z0-9-]+_)?(item|sku)_saleslist/); if(m) return m[2]+'_saleslist|'+m[1];
+  return n.replace(/_get\d{8}(?:-?\d{4,6})?/,''); }
 function _getLabel(name){ var st=_getStamp(name); return st?(st.slice(0,4)+'/'+st.slice(4,6)+'/'+st.slice(6,8)+(st.length>=12?' '+st.slice(8,10)+':'+st.slice(10,12):'')):''; }
 function _dedupeByGet(files){ var best={}, order=[];
   files.forEach(function(f){ var b=_getBase(f.name), st=_getStamp(f.name), cur=best[b]; if(!cur){ best[b]={f:f,s:st}; order.push(b); return; }
@@ -8240,7 +8245,7 @@ function _nichFileType(name) {
   if (n.includes('rpp_item_reports_'))    return 'item';  // 商品別 → 商品別データ
   if (n.includes('rpp_reports_'))         return 'rpp';   // 全体集計 → 日別・月別データ
   if (n.includes('sku_saleslist'))        return 'skusales';  // ★v1.1761★ SKU別売上（_item_saleslist より先に見る）
-  if (n.includes('_item_saleslist'))      return 'saleslist'; // 売上リスト
+  if (n.includes('item_saleslist'))       return 'saleslist'; // 売上リスト（★v1.1775★ 新しい名前 Item_SalesList_ショップ_日付… は先頭に「_」が無いので、「_」なしで見る）
   return 'item'; // その他も商品別として試みる
 }
 
@@ -8401,6 +8406,8 @@ function _parseCsvLine(line) {
   return out;
 }
 
+/* ★v1.1775★ 商品別売上・SKU別売上の「表示期間」（○年○月○日から○年○月○日）。1日ぶんなら s と e が同じ */
+function _salesPeriodOf(text){ const L=String(text||'').split(/\r?\n/); for(let i=0;i<Math.min(12,L.length);i++){ const m=L[i].match(/(\d{4})年(\d{2})月(\d{2})日\s*(?:から|[\u301c\uff5e~\-])\s*(\d{4})年(\d{2})月(\d{2})日/); if(m) return {s:m[1]+'-'+m[2]+'-'+m[3],e:m[4]+'-'+m[5]+'-'+m[6]}; } return null; }
 function _parseSalesRows(text) {
   // Item_SalesList CSVから日別総売上を取得
   // ファイル名から日付を特定できないのでヘッダー行の「表示期間」から取得
@@ -8413,6 +8420,7 @@ function _parseSalesRows(text) {
     if (m) { dateStr = `${m[1]}-${m[2]}-${m[3]}`; break; }
   }
   if (!dateStr) return { error: '日付(表示期間)が見つかりません' };
+  { const _pr = _salesPeriodOf(text); if (_pr && _pr.s !== _pr.e) return { error: '期間でまとめたファイルです（' + _pr.s + '〜' + _pr.e + '）。1日ぶんずつのファイルを入れてください', date: dateStr }; }   /* ★v1.1775★ 期間のファイルを、最初の日1日ぶんとして入れてしまわないように */
   // ヘッダー行を探す
   let hi = -1;
   for (let i = 0; i < Math.min(10, lines.length); i++) {
@@ -20623,7 +20631,7 @@ function _calFileType(name) {
   if (n.includes('rpp_item_reports_'))    return 'item';
   if (n.includes('rpp_reports_'))         return 'rpp';
   if (n.includes('sku_saleslist'))        return 'sku';   // ★v1.1761★
-  if (n.includes('_item_saleslist'))      return 'sales';
+  if (n.includes('item_saleslist'))       return 'sales';   // ★v1.1775★
   return null;
 }
 // ファイル名から日付(YYYY-MM-DD)を抽出（先頭8桁の日付風トークン）
@@ -20830,6 +20838,9 @@ async function runDropZoneCheck() {
     // CouponAdvance_<shop>_item_ / CouponAdvance_<shop>_kw_
     const m5 = name.match(/^couponadvance_([^_]+(?:-[^_]+)*)_(?:item|kw)_/i);
     if (m5) return m5[1];
+    // ★v1.1775★ Item_SalesList_<shop>_YYYYMMDD… / SKU_SalesList_<shop>_YYYYMMDD…（ショップ名が無い形 Item_SalesList_YYYYMMDD… は対象外）
+    const m6 = name.match(/^(?:item|sku)_saleslist_([a-z0-9]+(?:-[a-z0-9]+)*)_\d{8}/i);
+    if (m6 && !/^\d+$/.test(m6[1])) return m6[1];
     // ★v1.1359★ 決まった形に当てはまらなくても、登録済みショップコードが
     //   ファイル名のどこかにトークンとして入っていれば採用する。
     //   例: 20260101_yukaiya_Item_SalesList.csv / kai-ry_20260101_Item_SalesList.csv
@@ -20952,7 +20963,7 @@ async function runDropZoneCheck() {
       continue;
     }
 
-    let dateInfo = null;
+    let dateInfo = null, _chkText = '';
     try {
       const buf = await f.arrayBuffer();
       let text = '';
@@ -20970,10 +20981,11 @@ async function runDropZoneCheck() {
         text = new TextDecoder('shift-jis').decode(bytes);
         if (!text.includes('日付') && !text.includes('集計')) text = new TextDecoder('utf-8').decode(bytes);
       }
-      dateInfo = _extractDateInfo(text);
+      dateInfo = _extractDateInfo(text); _chkText = text;
     } catch(e) { warnings.push(`⚠️ ${f.name}: 読み込みエラー`); continue; }
 
     if (!dateInfo) { warnings.push(`⚠️ ${f.name}: 日付を検出できません`); continue; }
+    { const _ty = _nichFileType(f.name); if (_ty === 'saleslist' || _ty === 'skusales') { const _pr = _salesPeriodOf(_chkText); if (_pr && _pr.s !== _pr.e) { warnings.push(`⚠️ ${f.name}: 期間でまとめたファイルです（${_pr.s}〜${_pr.e}）。${_ty === 'skusales' ? 'SKU別売上' : '商品別売上'}は、1日ぶんずつのファイルを入れてください`); continue; } } }   /* ★v1.1775★ */
     const key = dateInfo.start;
     if (!grouped[key]) grouped[key] = { rpp: [], kw: [], item: [], sales: [], sku: [], isPeriod: dateInfo.isPeriod };
 
