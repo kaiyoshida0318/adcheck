@@ -1271,7 +1271,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1772</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1773</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -8577,36 +8577,41 @@ function _roasCls(r) { return r >= 500 ? 'monthly-roas-g' : r >= 300 ? 'monthly-
    粗利率（その月）＝ 粗利益率が出せる商品（個別-価格入力の原価・個別-粗利益確認の送料が入っている商品）の、総売上で重みを付けた平均。
      商品ごとの粗利益率は、利益-売上データと同じ（その月の平均単価に一番近い販売価格の利益率）。
    粗利 ＝ その月の総売上 × 粗利率（まだ出せない商品も、同じ粗利率として見積もる。「実数○%」＝実際に出せた商品の売上の割合）
-   純利益 ＝ 粗利 − 広告費（実績額＋CA実績）／純利益率 ＝ 純利益 ÷ 総売上 */
+   純利益 ＝ 粗利 − 広告費（実績額＋CA実績）／純利益率 ＝ 純利益 ÷ 総売上
+   ★v1.1773★ 上の2行（粗利率の平均 × 総売上）はやめた。いまは 粗利 ＝ Σ 商品の粗利、原価 ＝ Σ 商品の原価（粗利-基本データの合計）。粗利率・原価率は、その合計 ÷ 総売上 */
 var _pfMonCache={};
 function _pfMonPick(arr, ex){ return [0,'c','cr','g','gr','n','nr',1,2,5,6,9,12,15].map(function(k){ return typeof k==='number'?arr[k]:ex[k]; }); }
 function _pfMonCa(ym, cut){ try{ if(typeof couponAdvanceRows==='undefined'||!couponAdvanceRows||!couponAdvanceRows.length){ try{ _cpaLoad(); }catch(e){} } var s=0; (couponAdvanceRows||[]).forEach(function(r){ if(!r||!r.date||r.date.slice(0,7)!==ym) return; if(cut&&+r.date.slice(8,10)>cut) return; s+=r.spend||0; }); return s; }catch(e){ return 0; } }
 function _pfMonCalc(r, tot, cut){ var c=String(r.code||''), ym=/^\d{6}/.test(c)?c.slice(0,4)+'-'+c.slice(4,6):''; var key=ym+'|'+(cut||0)+'|'+tot; if(_pfMonCache[key]) return _pfMonCache[key];
   var out={gp:null,rate:null,net:null,nr:null,cov:0,ad:0,cost:null,crate:null};   /* ★v1.1759★ cost＝原価、crate＝原価率 */
-  if(ym){ var agg=getMonthAgg(ym)||{}, cov=0, all=0, gs=0, cs=0; Object.keys(agg).forEach(function(code){ var a=agg[code], ts=a&&a.totSales||0; if(!(ts>0)) return; all+=ts; var pf=_pfFor(code,ym,a); if(pf){ cov+=ts; gs+=ts*pf.rate/100; cs+=(pf.costT!=null?pf.costT:(pf.price>0?ts/pf.price*pf.cost:0)); } });   /* ★v1.1759★ 商品の原価は、粗利-基本データと同じ（総売上 ÷ 使った販売価格 × 1つの原価） */
+  if(ym){ var agg=getMonthAgg(ym)||{}, cov=0, all=0, gs=0, cs=0; Object.keys(agg).forEach(function(code){ var a=agg[code], ts=a&&a.totSales||0; if(!(ts>0)) return; all+=ts; var pf=_pfFor(code,ym,a); if(pf){ cov+=ts; gs+=pf.profit; cs+=(pf.costT!=null?pf.costT:(pf.price>0?ts/pf.price*pf.cost:0)); } });   /* ★v1.1759★ 商品の原価は、粗利-基本データと同じ（総売上 ÷ 使った販売価格 × 1つの原価） */
     out.cov=all>0?cov/all:0; out.ad=(r.spend||0)+_pfMonCa(ym,cut);
-    if(cov>0&&tot>0){ out.rate=gs/cov*100; out.gp=tot*out.rate/100; out.net=out.gp-out.ad; out.nr=out.net/tot*100; out.crate=cs/cov*100; out.cost=tot*out.crate/100; } }
+    /* ★v1.1773★ 粗利・原価は、粗利-基本データの商品の数字をそのまま足した合計（前は「粗利率の平均 × 総売上」で、原価がまだ無い商品のぶんも同じ率で見積もっていた）。
+       粗利 ＝ Σ 商品の粗利、原価 ＝ Σ 商品の原価。粗利率 ＝ 粗利 ÷ 総売上、原価率 ＝ 原価 ÷ 総売上（総売上は、原価がまだ無い商品も入れた月の総売上）。
+       月の一部だけを見るとき（1〜N日にそろえる・日別のグラフ）は、その月の合計に「見ている売上 ÷ 月の総売上」を掛ける */
+    if(cov>0&&tot>0&&all>0){ var sc=(Math.abs(tot-all)<=Math.max(1,all*0.0005))?1:(tot/all); out.gp=gs*sc; out.cost=cs*sc; out.rate=out.gp/tot*100; out.crate=out.cost/tot*100; out.net=out.gp-out.ad; out.nr=out.net/tot*100; } }
   _pfMonCache[key]=out; return out; }
 /* ★v1.1707★ 全-月別データ：粗利・粗利率・純利益・純利益率の見出しの横に「?」。乗せる（押す）と計算式を出す */
 var _PFQ_KEYS={'原価':'c','原価率':'cr','粗利':'g','粗利率':'gr','純利益':'n','純利益率':'nr'};
 function _pfqIcon(h){ return '<span class="pfq" data-h="'+_PFQ_KEYS[h]+'" onmouseenter="_pfqShow(this)" onmouseleave="_pfqHide()" onclick="event.stopPropagation();_pfqShow(this,true)">?</span>'; }
 function _pfqHtml(k){ var C=_gpConf(), fee=(Math.round((C.fee+C.pay+C.pt)*100)/100);
   var L=function(a){ return '<div class="pfq-f">'+a+'</div>'; }, N=function(a){ return '<div class="pfq-n">'+a+'</div>'; };
-  var rate=L('<b>粗利率</b> ＝ Σ（商品の総売上 × 商品の粗利率）÷ Σ（粗利率が出せた商品の総売上）')
-    +N('その月の全商品を、売上の大きさで重みをつけて平均したもの。')
-    +L('<b>商品の粗利率</b> ＝ その月の平均単価（総売上 ÷ 売上個数）に一番近い販売価格の利益率')
+  var rate=L('<b>粗利</b> ＝ Σ（商品の粗利）＝ 粗利-基本データの粗利の合計')
+    +L('<b>粗利率</b> ＝ 粗利 ÷ 総売上')
+    +L('<b>商品の粗利</b>（SKU別売上が無い月）＝ 総売上 × その月の平均単価に一番近い販売価格の利益率')
     +L('<b>利益率</b> ＝ 利益 ÷ 販売価格<br><b>利益</b> ＝ 販売価格 − 原価 − 送料 − 販売価格×'+fee+'% − NE '+C.boss+'円')
     +N('販売価格・原価は 個別-価格入力、送料と 手数料など（楽天手数料 '+C.fee+'%＋楽天ペイ '+C.pay+'%＋ポイント '+C.pt+'%）は 個別-粗利益確認 のもの。')
-    +N('原価か送料が無い商品は入れない。粗利の下の「実数 ○%」＝ 粗利率が出せた商品の売上 ÷ その月の総売上。')
+    +N('原価か送料が無い商品の粗利は、入っていない（見積もりで足さない）。粗利の下の「実数 ○%」＝ 粗利が出せた商品の売上 ÷ その月の総売上。100% でない月は、そのぶん粗利が少なく出ます。')
     +N('SKU別売上（②）がある月は、商品の粗利・原価を、SKUごとの実績（売れた価格・個数・SKUの原価と送料）から出します。');   /* ★v1.1762★ */
-  var crate=L('<b>原価率</b> ＝ Σ（商品の原価）÷ Σ（原価が出せた商品の総売上）')
-    +L('<b>商品の原価</b> ＝ 総売上 ÷ 使った販売価格 × 1つの原価')
+  var crate=L('<b>原価</b> ＝ Σ（商品の原価）＝ 粗利-基本データの原価の合計')
+    +L('<b>原価率</b> ＝ 原価 ÷ 総売上')
+    +L('<b>商品の原価</b>（SKU別売上が無い月）＝ 総売上 ÷ 使った販売価格 × 1つの原価')
     +N('使った販売価格 ＝ その月の平均単価（総売上 ÷ 売上個数）に一番近い販売価格。粗利-基本データの原価と同じ。')
-    +N('原価か送料が無い商品は入れない。原価の下の「実数 ○%」＝ 原価が出せた商品の売上 ÷ その月の総売上。')
+    +N('原価か送料が無い商品の原価は、入っていない。原価の下の「実数 ○%」＝ 原価が出せた商品の売上 ÷ その月の総売上。')
     +N('粗利は、原価のほかに送料と手数料も引いているので、総売上 − 原価 ＝ 粗利 にはなりません。');   /* ★v1.1759★ */
   rate+=N('同梱分送料：1件の注文で同じ商品を2個以上買われたぶん（売上個数 − 売上件数）は、送料が1回ぶんで済むので、その送料を粗利に足しています。');   /* ★v1.1771★ */
-  var T={ c:['原価', L('<b>原価</b> ＝ 総売上 × 原価率')+N('総売上はこの行の総売上。原価率は下のとおり。')+'<div class="pfq-sep"></div>'+crate], cr:['原価率', crate],
-          g:['粗利', L('<b>粗利</b> ＝ 総売上 × 粗利率')+N('総売上はこの行の総売上。粗利率は下のとおり。')+'<div class="pfq-sep"></div>'+rate],
+  var T={ c:['原価', crate], cr:['原価率', crate],
+          g:['粗利', rate],
           gr:['粗利率', rate],
           n:['純利益', L('<b>純利益</b> ＝ 粗利 − 広告費')+L('<b>広告費</b> ＝ 実績額（全広告）＋ CA実績')+N('粗利は「粗利」の列の数字。')],
           nr:['純利益率', L('<b>純利益率</b> ＝ 純利益 ÷ 総売上')+N('純利益 ＝ 粗利 −（実績額 ＋ CA実績）。')] }[k];
@@ -8620,11 +8625,11 @@ function _pfqHide(){ if(_pfqPin) return; var p=document.getElementById('pfqPop')
 function _pfqOut(e){ var p=document.getElementById('pfqPop'); if(p&&(p.contains(e.target)||(p._el&&p._el.contains(e.target)))) return; _pfqPin=false; if(p) p.remove(); document.removeEventListener('mousedown',_pfqOut,true); }
 function _pfMonCells(r, tot, cut, rk){ var P=_pfMonCalc(r,tot,cut), dash='<span class="c-bk">—</span>'; rk=rk||{};
   if(P.gp==null){ var why=tot>0?'粗利益率が出せる商品がまだありません（個別-価格入力の原価・個別-粗利益確認の送料）':'総売上がありません'; var d='<span class="c-bk" title="'+_spEsc(why)+'">—</span>'; return {c:d,cr:d,g:d,gr:d,n:d,nr:d}; }
-  var covPct=Math.round(P.cov*100), tip='粗利率 '+P.rate.toFixed(1)+'%：粗利益率が出せる商品（売上の '+covPct+'%）の平均\n粗利 ＝ 総売上 '+_gpYen(tot)+' × '+P.rate.toFixed(1)+'%'+(covPct<100?'\n（まだ出せない商品の売上も、同じ粗利率で見積もっています）':'')+'\n純利益 ＝ 粗利 − 広告費 '+_gpYen(P.ad)+'（実績額＋CA実績）';
+  var covPct=Math.round(P.cov*100), tip='粗利 '+_gpYen(P.gp)+' ＝ 商品ごとの粗利の合計（粗利-基本データの合計）\n粗利率 '+P.rate.toFixed(1)+'% ＝ 粗利 ÷ 総売上 '+_gpYen(tot)+(covPct<100?'\n（粗利がまだ出せない商品＝売上の '+(100-covPct)+'% のぶんは、粗利に入っていません）':'')+'\n純利益 ＝ 粗利 − 広告費 '+_gpYen(P.ad)+'（実績額＋CA実績）';
   var low=covPct<50, sub=covPct<100?'<div style="font-size:9px;font-weight:700;color:'+(low?'#dc2626':'#b45309')+';line-height:1.1;margin-top:1px">実数 '+covPct+'%</div>':'';   /* 実数が半分未満のときは、見積もりが多いので数字をうすく */
   /* ★v1.1698★ 色は、ほかの列と同じ5段階（上位10%＝濃い緑…下位10%＝赤。最新の月は黒） */
   var c=function(k){ return 'c-'+(rk[k]||'bk'); };
-  var tipC='原価率 '+P.crate.toFixed(1)+'%：原価が出せる商品（売上の '+covPct+'%）の、原価の合計 ÷ 総売上の合計\n原価 ＝ 総売上 '+_gpYen(tot)+' × '+P.crate.toFixed(1)+'%'+(covPct<100?'\n（まだ出せない商品の売上も、同じ原価率で見積もっています）':'');   /* ★v1.1759★ */
+  var tipC='原価 '+_gpYen(P.cost)+' ＝ 商品ごとの原価の合計（粗利-基本データの合計）\n原価率 '+P.crate.toFixed(1)+'% ＝ 原価 ÷ 総売上 '+_gpYen(tot)+(covPct<100?'\n（原価がまだ出せない商品＝売上の '+(100-covPct)+'% のぶんは、原価に入っていません）':'');   /* ★v1.1759★ */
   return { c:'<span title="'+_spEsc(tipC)+'" class="c-bk">'+_gpYen(P.cost)+'</span>'+sub, cr:'<span title="'+_spEsc(tipC)+'" class="'+c('cr')+'">'+P.crate.toFixed(1)+'%</span>',
     g:'<span title="'+_spEsc(tip)+'" class="'+c('g')+'">'+_gpYen(P.gp)+'</span>'+sub,
     gr:'<span title="'+_spEsc(tip)+'" class="'+c('gr')+'">'+P.rate.toFixed(1)+'%</span>',
