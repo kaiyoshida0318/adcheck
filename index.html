@@ -1124,7 +1124,8 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 /* ★v1.1706★ 商品-当日データのメモ */
 .pfq{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:4px;border-radius:50%;background:#fff;border:1px solid #c08a52;color:#9a5b1e;font-size:9px;font-weight:800;line-height:1;cursor:help;vertical-align:1px;text-transform:none}
 .pfq:hover{background:#9a5b1e;color:#fff}
-.pfq-pop{position:fixed;z-index:10070;width:380px;max-width:calc(100vw - 16px);background:#fff;border:1px solid #e5c9a3;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:12px 14px;font-size:12px;line-height:1.6;color:#1f2937;text-transform:none;letter-spacing:0}
+.pfq-pop.is-pin{pointer-events:auto}
+.pfq-pop{position:fixed;z-index:10070;width:380px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;pointer-events:none;background:#fff;border:1px solid #e5c9a3;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:12px 14px;font-size:12px;line-height:1.6;color:#1f2937;text-transform:none;letter-spacing:0}
 .pfq-h{font-weight:800;color:#9a5b1e;margin-bottom:6px;font-size:12.5px}.pfq-f{background:#fdf4e7;border-radius:6px;padding:5px 8px;margin:4px 0;font-family:'Noto Sans JP',sans-serif}
 .pfq-f b{color:#7c2d12}.pfq-n{font-size:11px;color:#64748b;margin:2px 2px 6px}.pfq-sep{height:1px;background:#f1e4d3;margin:8px 0}.pfq-c{font-size:10.5px;color:#94a3b8;margin-top:6px;border-top:1px dashed #e5e7eb;padding-top:6px}
 /* ★v1.1707★ 全-月別データの「?」（計算式） */
@@ -1271,7 +1272,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1775</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1777</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -8625,11 +8626,22 @@ function _pfqHtml(k){ var C=_gpConf(), fee=(Math.round((C.fee+C.pay+C.pt)*100)/1
           nr:['純利益率', L('<b>純利益率</b> ＝ 純利益 ÷ 総売上')+N('純利益 ＝ 粗利 −（実績額 ＋ CA実績）。')] }[k];
   return '<div class="pfq-h">'+T[0]+'の計算</div>'+T[1]+'<div class="pfq-c">数字の色：ほかの月と比べて 上位10% 青・10〜20% 緑・下位20〜10% オレンジ・下位10% 赤</div>'; }
 var _pfqPin=false;
-function _pfqShow(el, pin){ var p=document.getElementById('pfqPop'); if(pin&&p&&p._el===el&&_pfqPin){ _pfqPin=false; p.remove(); return; } if(!pin&&_pfqPin) return;
-  if(p) p.remove(); p=document.createElement('div'); p.id='pfqPop'; p.className='pfq-pop'; p._el=el; p.innerHTML=_pfqHtml(el.getAttribute('data-h')); document.body.appendChild(p); _pfqPin=!!pin;
-  var r=el.getBoundingClientRect(); _popPlace(p,r.left+r.width/2,r.bottom+8,r.top-8,'center');   /* ★v1.1722★ */
+/* ★v1.1776★ 「?」の吹き出しが、出たり消えたり・位置が飛んだりしないように：
+   ・マウスを乗せただけのときは、吹き出しはマウスに反応しない（吹き出しが「?」の上にかぶっても、乗せた状態が切れない）
+   ・同じ「?」の上にいる間は、作り直さない・位置も変えない。離れても、すこし待ってから消す（すぐ戻れば消えない）
+   ・場所は「?」の下。下に入らなければ上。上下どちらにも入らなければ、「?」の右か左の横（「?」に重ねない）。画面より長いときは中をスクロール */
+var _pfqHideT=0;
+function _pfqPlace(p, el){ var Z=_pgZoom(), r=el.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight, w=p.offsetWidth*Z, h=p.offsetHeight*Z, G=8, L, T;
+  if(r.bottom+G+h<=vh-8){ T=r.bottom+G; L=r.left+r.width/2-w/2; }
+  else if(r.top-G-h>=8){ T=r.top-G-h; L=r.left+r.width/2-w/2; }
+  else { T=Math.max(8,Math.min(r.top-20,vh-h-8)); L=(r.right+G+w<=vw-8)?(r.right+G):(r.left-G-w); }
+  L=Math.max(8,Math.min(L,vw-w-8)); p.style.left=(L/Z)+'px'; p.style.top=(T/Z)+'px'; }
+function _pfqShow(el, pin){ clearTimeout(_pfqHideT); var p=document.getElementById('pfqPop'); if(pin&&p&&p._el===el&&_pfqPin){ _pfqPin=false; p.remove(); return; } if(!pin&&_pfqPin) return;
+  if(!pin&&p&&p._el===el) return;   /* 同じ「?」の上：そのまま */
+  if(p) p.remove(); p=document.createElement('div'); p.id='pfqPop'; p.className='pfq-pop'+(pin?' is-pin':''); p._el=el; p.innerHTML=_pfqHtml(el.getAttribute('data-h')); document.body.appendChild(p); _pfqPin=!!pin;
+  _pfqPlace(p, el);
   if(pin) setTimeout(function(){ document.addEventListener('mousedown',_pfqOut,true); },0); }
-function _pfqHide(){ if(_pfqPin) return; var p=document.getElementById('pfqPop'); if(p) p.remove(); }
+function _pfqHide(){ if(_pfqPin) return; clearTimeout(_pfqHideT); _pfqHideT=setTimeout(function(){ if(_pfqPin) return; var p=document.getElementById('pfqPop'); if(p) p.remove(); },140); }
 function _pfqOut(e){ var p=document.getElementById('pfqPop'); if(p&&(p.contains(e.target)||(p._el&&p._el.contains(e.target)))) return; _pfqPin=false; if(p) p.remove(); document.removeEventListener('mousedown',_pfqOut,true); }
 function _pfMonCells(r, tot, cut, rk){ var P=_pfMonCalc(r,tot,cut), dash='<span class="c-bk">—</span>'; rk=rk||{};
   if(P.gp==null){ var why=tot>0?'粗利益率が出せる商品がまだありません（個別-価格入力の原価・個別-粗利益確認の送料）':'総売上がありません'; var d='<span class="c-bk" title="'+_spEsc(why)+'">—</span>'; return {c:d,cr:d,g:d,gr:d,n:d,nr:d}; }
@@ -9143,6 +9155,14 @@ function _renderMonthlyFy(rows){
   var roas=function(o){ return (o&&o.ad>0&&o.tot>0)?o.tot/o.ad*100:null; };
   var val=function(o,k){ if(!o) return null; return k==='roas'?roas(o):o[k]; };
   var fmtV=function(v,k){ if(v==null) return '<span style="color:#cbd5e1">—</span>'; if(k==='roas') return Math.round(v).toLocaleString()+'%'; return (v<0?'−':'')+'¥'+Math.abs(Math.round(v)).toLocaleString(); };
+  /* ★v1.1777★ 月の数字の色：「通常」の表と同じ5段階（上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤）。
+     くらべる相手は、データのある全部の月（途中の月＝いちばん新しい月は入れない。その月の数字は黒）。広告実績だけは、少ないほうが良い。合計・平均の行は黒のまま */
+  var POOL={}; KEYS.forEach(function(K){ POOL[K[0]]=[]; });
+  yms.forEach(function(ym){ if(cut&&ym===latest) return; var o=M(ym,0); if(!o) return; KEYS.forEach(function(K){ var v=val(o,K[0]); if(v!=null&&isFinite(v)&&v!==0) POOL[K[0]].push(v); }); });
+  var rank=function(v,k){ var a=POOL[k]; if(v==null||!v||!a||a.length<5) return 'bk'; var hi=(k!=='ad'), sorted=a.slice().sort(function(x,y){ return hi?y-x:x-y; }), idx=sorted.indexOf(v);
+    if(idx<0){ var cl=sorted.reduce(function(x,y){ return Math.abs(y-v)<Math.abs(x-v)?y:x; }); idx=sorted.indexOf(cl); } var n=sorted.length;
+    if(idx<Math.ceil(n*0.10)) return 'g1'; if(idx<Math.ceil(n*0.20)) return 'g2'; if(idx>=Math.floor(n*0.90)) return 'r'; if(idx>=Math.floor(n*0.80)) return 'o'; return 'bk'; };
+  var fmtC=function(v,k,on){ var h=fmtV(v,k); if(!on||v==null) return h; var r=rank(v,k); return r==='bk'?h:'<span class="c-'+r+'">'+h+'</span>'; };
   /* 前年比の小さい字。広告実績だけは、増えても減っても色を付けない */
   var cmp=function(a,b,k){ if(a==null||b==null||!(Math.abs(b)>0)) return ''; var d; if(k==='roas'){ d=a-b; return '<span class="fy-c '+(d>=0?'up':'dn')+'">'+(d>=0?'+':'−')+Math.abs(Math.round(d)).toLocaleString()+'pt</span>'; }
     if(b<0||a<0){ d=a-b; return '<span class="fy-c '+(d>=0?'up':'dn')+'">'+(d>=0?'+':'−')+'¥'+Math.abs(Math.round(d)).toLocaleString()+'</span>'; }
@@ -9155,12 +9175,12 @@ function _renderMonthlyFy(rows){
   var compIdx=doneIdx.filter(function(i){ return !!L[i].B; }), useIdx=compIdx.length?compIdx:doneIdx;
   var dA=sum(useIdx.map(function(i){ return L[i].A; })), dB=sum(useIdx.map(function(i){ return L[i].B; })), fA=sum(L.map(function(x){ return x.A; })), fB=sum(L.map(function(x){ return x.B; }));
   var mlab=function(ym){ return (+ym.slice(4,6))+'月'; }, ylab=function(ym){ return ym.slice(0,4); };
-  var cellsA=function(A,B,cls){ return KEYS.map(function(K){ var k=K[0], v=val(A,k); return '<td class="fy-n'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtV(v,k)+cmp(v,val(B,k),k)+'</td>'; }).join(''); };
-  var cellsB=function(B,sub,cls){ return KEYS.map(function(K){ var k=K[0], v=val(B,k); return '<td class="fy-n fy-p'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtV(v,k)+(sub?'<span class="fy-c nu">'+(val(sub,k)!=null?fmtV(val(sub,k),k):'')+'</span>':'')+'</td>'; }).join(''); };
+  var cellsA=function(A,B,cls,col){ return KEYS.map(function(K){ var k=K[0], v=val(A,k); return '<td class="fy-n'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtC(v,k,col)+cmp(v,val(B,k),k)+'</td>'; }).join(''); };
+  var cellsB=function(B,sub,cls,col){ return KEYS.map(function(K){ var k=K[0], v=val(B,k); return '<td class="fy-n fy-p'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtC(v,k,col)+(sub?'<span class="fy-c nu">'+(val(sub,k)!=null?fmtV(val(sub,k),k):'')+'</span>':'')+'</td>'; }).join(''); };
   var body='';
   for(var j=11;j>=0;j--){ var x=L[j];
-    body+='<tr class="'+(x.fut?'fy-fut':'')+(x.part?' fy-part':'')+'"><td class="fy-m"><b>'+mlab(x.a)+'</b><span>'+ylab(x.a)+'</span>'+(x.part?'<i>途中 1〜'+cut+'日</i>':'')+'</td>'+cellsA(x.A, x.part?x.Bc:x.B)
-      +'<td class="fy-m fy-p fy-div"><b>'+mlab(x.b)+'</b><span>'+ylab(x.b)+'</span>'+(x.part?'<i>下の小さい字＝1〜'+cut+'日</i>':'')+'</td>'+cellsB(x.B, x.part?x.Bc:null)+'</tr>'; }
+    body+='<tr class="'+(x.fut?'fy-fut':'')+(x.part?' fy-part':'')+'"><td class="fy-m"><b>'+mlab(x.a)+'</b><span>'+ylab(x.a)+'</span>'+(x.part?'<i>途中 1〜'+cut+'日</i>':'')+'</td>'+cellsA(x.A, x.part?x.Bc:x.B, '', !x.part&&!x.fut)
+      +'<td class="fy-m fy-p fy-div"><b>'+mlab(x.b)+'</b><span>'+ylab(x.b)+'</span>'+(x.part?'<i>下の小さい字＝1〜'+cut+'日</i>':'')+'</td>'+cellsB(x.B, x.part?x.Bc:null, '', true)+'</tr>'; }
   var dl=useIdx.length?((useIdx[useIdx.length-1]-useIdx[0]+1===useIdx.length)?(mlab(mF[useIdx[0]])+'〜'+mlab(mF[useIdx[useIdx.length-1]])):(useIdx.length+'か月')):'';
   var foot='';
   if(useIdx.length&&useIdx.length<12) foot+='<tr class="fy-f fy-f1"><td class="fy-m"><b>合計</b><span>'+dl+'</span><i>同じ月どうし</i></td>'+cellsA(dA,dB)+'<td class="fy-m fy-p fy-div"><b>合計</b><span>'+dl+'</span></td>'+cellsB(dB)+'</tr>';
@@ -9169,7 +9189,7 @@ function _renderMonthlyFy(rows){
   var head=function(fy,cls){ return '<th class="fy-m'+cls+'">月</th>'+KEYS.map(function(K){ return '<th class="fy-n'+cls+'">'+K[1]+'</th>'; }).join(''); };
   var per=function(fy){ var m=_fyMonths(fy); return m[0].slice(0,4)+'年'+(+m[0].slice(4,6))+'月〜'+m[11].slice(0,4)+'年'+(+m[11].slice(4,6))+'月'; };
   var noCost=(!_zk.data), note=noCost?(_zk.needKey?'原価のキーが入っていないので、粗利・純利益は出せません（個別-価格入力の 🔑 から入れられます）':(_zk.loading?'原価を読んでいます…（読めたら粗利・純利益が出ます）':'原価が読めていないので、粗利・純利益は出せません')):'';
-  wrap.innerHTML='<div class="fy-bar"><b>年度別</b><span>年度は '+FY_START_MONTH+'月〜翌年'+(FY_START_MONTH-1)+'月</span><label>見る年度 <select onchange="setFySel(this.value)">'+fys.map(function(f){ return '<option value="'+f+'"'+(f===FY?' selected':'')+'>'+f+'年度</option>'; }).join('')+'</select></label><span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない</span>'+(note?'<span class="fy-note">'+note+'</span>':'')+'</div>'
+  wrap.innerHTML='<div class="fy-bar"><b>年度別</b><span>年度は '+FY_START_MONTH+'月〜翌年'+(FY_START_MONTH-1)+'月</span><label>見る年度 <select onchange="setFySel(this.value)">'+fys.map(function(f){ return '<option value="'+f+'"'+(f===FY?' selected':'')+'>'+f+'年度</option>'; }).join('')+'</select></label><span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない　｜　数字の色：<span class="c-g1">上位10%</span>・<span class="c-g2">上位20%</span>・<span class="c-o">下位20%</span>・<span class="c-r">下位10%</span></span>'+(note?'<span class="fy-note">'+note+'</span>':'')+'</div>'
     +'<table class="fy-tbl"><thead><tr><th colspan="'+(KEYS.length+1)+'" class="fy-h fy-ha">'+FY+'年度<span>'+per(FY)+'</span></th><th colspan="'+(KEYS.length+1)+'" class="fy-h fy-hp fy-div">'+PY+'年度<span>'+per(PY)+'（1つ前の年度）</span></th></tr><tr>'+head(FY,' fy-ha2')+head(PY,' fy-hp2').replace('fy-m fy-hp2','fy-m fy-hp2 fy-div')+'</tr></thead><tbody class="fy-sum">'+foot+'</tbody><tbody>'+body+'</tbody></table>'   /* ★v1.1746★ 合計2つと平均を、一番上（見出しのすぐ下）へ */
     +'<div class="fy-ft">・広告実績＝RPPの実績額＋CA実績。売上ROAS＝総売上 ÷ 広告実績。純利益＝粗利 − 広告実績。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。'+(cut?'<br>・'+(+latest.slice(4,6))+'月は 1〜'+cut+'日 までのデータです。この月の前年比だけ、1つ前の年の 1〜'+cut+'日 と比べています（右の表の小さい字）。':'')+'</div>'; }
 // ★v1.1467★ 月の途中なら、過去の月も同じ日数（1〜N日）にそろえて表示できる（初期は「月全体」）
@@ -24383,7 +24403,7 @@ function _cwRefresh(){
 }
 function _cwReq(ms){ clearTimeout(_cwRefT); _cwRefT = setTimeout(_cwRefresh, ms || 60); }
 /* 表が描き直されたら付け直す（自分で足した一番下の行・帯・つまみ・メニューの変化は数えない） */
-function _cwOwnNode(n){ return n && n.nodeType === 1 && n.className && typeof n.className === 'string' && /(^|\s)(cw-|colw-)/.test(n.className); }
+function _cwOwnNode(n){ return n && n.nodeType === 1 && n.className && typeof n.className === 'string' && /(^|\s)(cw-|colw-|pfq-pop)/.test(n.className); }   /* ★v1.1776★ 「?」の吹き出しの出し入れでは、表の幅を付け直さない */
 function _cwInit(){
   if (_cw || typeof createColWidth !== 'function') return;
   _cw = createColWidth({
