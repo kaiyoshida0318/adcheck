@@ -1260,7 +1260,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1747</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1749</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1409,7 +1409,7 @@ _adcMark('script');
       <div id="dataArea" style="display:none">
         <div class="table-card">
           <div id="products-scroll-area" style="overflow-y:auto;max-height:75vh;overflow-x:auto">
-          <div class="table-toolbar" style="position:sticky;top:0;z-index:30;background:var(--surface)">
+          <div class="table-toolbar" style="position:sticky;top:0;left:0;z-index:30;background:var(--surface)">   <!-- ★v1.1749★ left:0＝横にスクロールしても、上の段は画面に残す -->
             <select class="toolbar-month" id="monthSel" onchange="_onMonthChange()" style="transition:opacity 0.2s"></select>
             <select id="daySel" class="toolbar-month" onchange="onDaySelChange()" style="font-size:12px"></select>
             <input type="text" class="toolbar-search" id="searchBox" placeholder="商品名・商品番号・商品管理番号で検索..." oninput="renderTable()">
@@ -21914,7 +21914,7 @@ function _pfbCells(p, ym, ag){ var bg='background:#f6f3ff;', bgS='background:#ee
   if(!v){ var t0='出せません：'+(_pfCache[p.id+'|'+ym+'|why']||'原価・送料がまだです'); return cell(t0,dash)+cell(t0,dash,'border-right:2px solid #ddd6fe;')+cell(t0,dash,'border-right:2px solid #a7f3d0;',bgS); }
   var r=v.r, tip='使った販売価格 '+_gpYen(r.price)+'（平均単価 '+(r.avg!=null?_gpYen(r.avg):'—')+' に一番近い価格）\n1つの原価 '+_gpYen(r.cost)+'・1つの送料 '+_gpYen(r.ship)+'\n原価 ＝ 総売上 ÷ '+_gpYen(r.price)+' × '+_gpYen(r.cost)+_pfSsTip(r);   /* ★v1.1732★ */
   var crc=v.cr==null?'':(v.cr>=50?'#dc2626':(v.cr>=35?'#ea580c':'#15803d'));
-  return cell(tip, v.tot>0?_gpYen(v.cost):dash)
+  return cell(tip, (v.tot>0?_gpYen(v.cost):dash)+'<span class="pfb-sub">1つ '+_gpYen(r.cost)+'</span>')   /* ★v1.1748★ 原価の合計の下に、1つあたりの原価（使った販売価格のセットの原価）。送料と同じ形 */
     +cell(tip+'\n色：原価率が低い順に、上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤（100%以上は赤）', v.cr!=null?'<span class="c-'+(v.cr>=100?'r':_pfRkL('cr',v.cr))+'">'+v.cr.toFixed(1)+'%</span>':dash,'border-right:2px solid #ddd6fe;')   /* ★v1.1744★ 決め打ちの色（50%・35%）をやめて、順位の5段階に */
     +cell(tip.replace('原価 ＝','送料 ＝').replace(' × '+_gpYen(r.cost),' × '+_gpYen(r.ship)), (v.tot>0?_gpYen(v.ship):dash)+'<span class="pfb-sub">1つ '+_gpYen(v.ship1)+'</span>', 'border-right:2px solid #a7f3d0;', bgS); }
 /* ★v1.1732★ SS％（スーパーSALEで実際に付ける値引き率）。商品ごと・SSごと（'2026-12' など）に productCache[商品].ssPct に持つ。
@@ -21966,7 +21966,7 @@ function _pfSsTip(r){ var S=r&&r.ss; if(!S) return ''; return '\n【SS 値引き
 /* ★v1.1731★ 粗利の見出し（総売上の右に足す列）。basic＝粗利-基本データの並び（原価・原価率・送料 → 粗利の4列）。SS・候補・実施のタブでも同じものを使う */
 /* ★v1.1747★ 2段の見出し（上下それぞれ並べ替えできる）。商品番号／商品管理番号 と同じ作り（.ch-stack / .ch-sub） */
 function _pfHd2(k1,l1,t1,k2,l2,t2,bgc,ex){ var sub=function(k,l,t){ return '<span class="ch-sub'+(_sortKey===k?' sort-'+_sortDir:'')+'" id="ch-'+k+'" onclick="sortBy(\''+k+'\')" title="'+t+'">'+l+'<i class="ss-ic"></i></span>'; };
-  return '<div class="ch ch-stack r pf-col" style="align-items:flex-end;gap:0;padding:1px 8px;background:'+bgc+(ex||'')+'">'+sub(k1,l1,t1)+sub(k2,l2,t2).replace('class="ch-sub','class="ch-sub pf-hd2b')+'</div>'; }
+  return '<div class="ch ch-stack r pf-col" style="align-items:center;gap:0;padding:1px 8px;background:'+bgc+(ex||'')+'">'+sub(k1,l1,t1)+sub(k2,l2,t2).replace('class="ch-sub','class="ch-sub pf-hd2b')+'</div>'; }
 function _pfHeadHtml(basic){ var hd=function(k,lab,bgc,tip,ex){ return '<div class="ch r pf-col'+(_sortKey===k?' sort-'+_sortDir:'')+'" id="ch-'+k+'" onclick="sortBy(\''+k+'\')" style="cursor:pointer;background:'+bgc+(ex||'')+'" title="'+tip+'">'+lab+'</div>'; };
   return (basic ? hd('pfcost','原価','#e4dcff','総売上 ÷ 使った販売価格 × 1つの原価（使った販売価格＝平均単価に一番近い価格）').replace('pf-col','pf-col pfb-col')+hd('pfcostrate','原価率','#e4dcff','1つの原価 ÷ 販売価格',';border-right:2px solid #ddd6fe').replace('pf-col','pf-col pfb-col')+hd('pfship','送料','#c9f2e1','総売上 ÷ 使った販売価格 × 1つの送料（下は1つあたり）',';border-right:2px solid #a7f3d0').replace('pf-col','pf-col pfb-col') : '') + hd('profit','粗利','#f6dfbd','総売上 × 粗利率')+hd('profitrate','粗利率','#f6dfbd','個別-粗利益確認の利益率（平均単価に一番近い販売価格）')+(basic ? _pfHd2('pfad','広告実績','全広告実績＋CA実績（純利益を出すときに、粗利から引く広告費）で並べ替え','pfadgp','粗利の％','広告実績 ÷ 粗利（粗利のうち、広告が何％を使ったか。大きいほど効率が悪い）で並べ替え','#cfe9d8')+hd('pfadrate','広告実績率','#cfe9d8','広告実績 ÷ 総売上。粗利率 − 広告実績率 ＝ 純利益率') : '')+(basic ? _pfHd2('netprofit','純利益','粗利 − 広告実績（全広告実績＋CA実績）で並べ替え','pfnetgp','粗利の％','純利益 ÷ 粗利（粗利のうち、純利益として残った割合。大きいほど良い）で並べ替え','#f5cfdd') : hd('netprofit','純利益','#f5cfdd','粗利 − 広告実績（全広告実績＋CA実績）'))+hd('netrate','純利益率','#f5cfdd','純利益 ÷ 総売上',';border-right:2px solid #f0d9b5'); }
 /* ★v1.1731★ SS（3・6・9・12月）と、セール候補・マラソン実施のタブ：総売上〜値引き後ROAS の所を、粗利-基本データと同じ列・同じ数字にする */
@@ -22730,6 +22730,7 @@ function _applyColWidths(){
           const a=x.d?_colwAlignFor(COLW_KEY,COLW_DEFS,x.k):x.a; const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
           const un=PH[n]?'display:'+'block'+' !important;':'', unT=PH[n]?'display:flex !important;':'';   /* 粗利-マーケデータ用に隠した場所（並びがずれる）だけ、出し直す */
           css+=S+'{'+un+'text-align:'+(x.d?a:'center')+' !important}';
+          css+=S+'{align-self:stretch !important}'+S+':not(.ch-stack):not(:empty){display:flex !important;align-items:center !important;justify-content:'+(x.d?fp:'center')+' !important}';   /* ★v1.1748★ 見出しのセルを行の高さいっぱいにする（色のついた見出しの上下に、すき間＝へこみが出ていた）。字はたての真ん中 */
           if(PFB_LINE[x.k]){ css+=S+','+T+'{border-right:2px solid '+PFB_LINE[x.k]+' !important}'; }   /* ★v1.1731★ 色が変わる所に線 */
           if(x.d&&x.d.row){ css+=T+'{'+unT+'justify-content:'+fp+' !important}'; } else { css+=T+'{'+unT+'align-items:'+fp+' !important;text-align:'+a+' !important}'; } });
         /* ★v1.1733★ 粗利-基本データ（商品タブの中）だけ：区分・SS/マラソンを出さない。SS・候補・実施のタブは今までどおり出す */
@@ -22740,6 +22741,7 @@ function _applyColWidths(){
       L.forEach(function(x,i){ const n=i+1; if(HIDE[x.k]){ css+='.col-header.with-status.profit>div:nth-child('+n+'),.item-basic.with-status.profit>div:nth-child('+n+'){display:none !important}'; return; }
         if(x.k==='end') return; const a=x.d?_colwAlignFor(COLW_KEY,COLW_DEFS,x.k):x.a; const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
         css+='.col-header.with-status.profit>div:nth-child('+n+'){text-align:'+(x.d?a:'center')+' !important}';   /* ★v1.1701★ 利益の見出しは真ん中 */
+        css+='.col-header.with-status.profit:not(.pfb)>div:nth-child('+n+'){align-self:stretch !important}.col-header.with-status.profit:not(.pfb)>div:nth-child('+n+'):not(.ch-stack):not(:empty){display:flex !important;align-items:center !important;justify-content:'+(x.d?fp:'center')+' !important}';   /* ★v1.1748★ */
         if(x.d&&x.d.row){ css+='.item-basic.with-status.profit>div:nth-child('+n+'){justify-content:'+fp+' !important}'; } else { css+='.item-basic.with-status.profit>div:nth-child('+n+'){align-items:'+fp+' !important;text-align:'+a+' !important}'; } });
       /* ★v1.1733★ 粗利-マーケデータ：区分・SS/マラソンを出さない */
       { const MB='#tab-products .col-header.with-status.profit:not(.pfb)', MR='#tab-products .item-basic.with-status.profit:not(.pfb)';
@@ -22780,6 +22782,7 @@ function _applyColWidths(){
       if(HM[x.k]){ css+=S+','+T+'{display:none !important}'; return; } if(x.k==='end') return;
       const a=x.d?_colwAlignFor(COLW_KEY_MK,MK_COLW_DEFS,x.k):x.a; const fp=(a==='left')?'flex-start':(a==='right')?'flex-end':'center';
       css+=S+'{text-align:'+(x.d?a:'center')+' !important}';
+      css+=S+'{align-self:stretch !important}'+S+':not(.ch-stack):not(:empty){display:flex !important;align-items:center !important;justify-content:'+(x.d?fp:'center')+' !important}';   /* ★v1.1748★ */
       if(LN[x.k]){ css+=S+','+T+'{border-right:2px solid '+LN[x.k]+' !important}'; }
       if(x.d&&x.d.row){ css+=T+'{justify-content:'+fp+' !important}'; } else { css+=T+'{align-items:'+fp+' !important;text-align:'+a+' !important}'; } }); }
   // マーケ
@@ -22795,6 +22798,10 @@ function _applyColWidths(){
       else{ css+='.item-basic.marke>div:nth-child('+n+'){align-items:'+fp+' !important;text-align:'+a+' !important}'; }
     });
   }
+  /* ★v1.1749★ 画面が表より狭くて横スクロールになるとき、見出しと行の箱が「画面の幅」までしか無く、右はしの列で地の色・線が切れていた
+     （見出しの右はしのうしろに、下の行が透けて見えていた）。列の幅の合計を、見出し・行・行の外枠の最小の幅にする */
+  try{ css+=css.replace(/[^{}]*\{[^{}]*\}/g, function(rule){ var m=rule.match(/^([^{}]+)\{grid-template-columns:([^}!]+) !important\}$/); if(!m) return ''; var sum=0; m[2].trim().split(/\s+(?![^(]*\))/).forEach(function(t){ var a=t.match(/^minmax\(\s*([\d.]+)px/)||t.match(/^([\d.]+)px$/); if(a) sum+=parseFloat(a[1]); });
+      if(!(sum>0)) return ''; var sel=m[1], o=sel+'{min-width:'+Math.ceil(sum)+'px !important}'; if(/\.item-basic/.test(sel)) o+=sel.replace(/\.item-basic/,'.item-row:has(> .item-basic')+'){min-width:'+Math.ceil(sum)+'px !important}'; return o; }); }catch(e){}
   st.textContent=css;
 }
 function _renderColwModeTabs(){
