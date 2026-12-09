@@ -1274,7 +1274,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1764</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1765</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -22111,13 +22111,16 @@ function _pfxCalc(code, ym, force){
   var META=RC._meta||(RC._meta=_pfxSkuMeta(code)), B={}, out={rows:[],zero:[],tot:0,units:0,unkS:0,lowS:0,highS:0,realDays:0,estDays:0,realS:0,estS:0,mism:0,noMeta:0,pct:pct,ssUsed:false,gpAll:true,gp:0,one:one,nPrice:PR.length,ssU:0,ssS:0,ev:EV};
   var bk=function(p){ var key=Math.round(p); return B[key]||(B[key]={p:key,ss:false,ssU:0,ssS:0,u:0,s:0,ue:0,se:0,gp:0,ok:true,cu:0,su:0,cn:0,it:{},lbs:[]}); };   /* ★v1.1764★ 行は価格ごとに1つ。同じ価格を「SS」と「SS でない」の2行に分けない（SS の前に1個だけ売れた、などで行が割れて分かりにくかった）。売上の半分以上が SS なら「SS」の印 */
   /* ★v1.1763★ スーパーSALE（カレンダー設定の SS の期間）の値引きで売れたぶんを、ふつうの価格のぶんと分けて「SS」の印を付ける。
-     SS かどうかの決め方（SKU別売上の平均単価は、SS の日でも SS の価格のまま出るので、価格だけでは決められない）：
-       ・SS％（スーパーSALEで付ける値引き率）を入れてある商品 → SS の期間に売れたぶんは SS
+     SS かどうかの決め方：
+       ・SS％（スーパーSALEで付ける値引き率）を入れてある商品 → SS の期間に売れたぶんは SS。期間の外の日でも、SS の価格（その SKU が SS の期間に売れた価格）と同じ価格で売れていたら SS
        ・SS％ が無い商品 → SS の期間に、この月の SS 以外の日の価格（その SKU でいちばん多く売れた価格）より安く売れていたら SS
      SS の最初の日・最後の日は、ふつうの価格と SS の価格がまざることがあるので、SS の価格（SS の中の日にいちばん多く売れた価格。無ければ ふだんの価格 × SS％）と比べて個数を分ける */
+  var SSSET={}, PREV='';   /* ★v1.1765★ SSSET＝その SKU が SS の期間に売れた価格（＝SS の価格）。PREV＝SS が始まる前の日 */
   var REF={}, SSP={}, isEdge=function(dk){ return !!(EV&&(dk===EV.start||dk===EV.end)); }, inSS=function(dk){ return !!(EV&&EV.days.indexOf(dk)>=0); };
-  if(EV&&EV.days.length){ var cN={}, cS={}; days.forEach(function(dk){ var SK0=_skuRowsFor(code,dk); if(!SK0) return; SK0.forEach(function(r){ if(!(r.u>0)||!(r.s>0)) return; var pp=Math.round(r.s/r.u), T=inSS(dk)?(isEdge(dk)?null:cS):cN; if(!T) return; var o=T[r.mg]||(T[r.mg]={}); o[pp]=(o[pp]||0)+r.u; }); });
+  if(EV&&EV.days.length){ var cN={}, cS={}; days.forEach(function(dk){ var SK0=_skuRowsFor(code,dk); if(!SK0) return; SK0.forEach(function(r){ if(!(r.u>0)||!(r.s>0)) return; var pp=Math.round(r.s/r.u); if(inSS(dk)){ (SSSET[r.mg]||(SSSET[r.mg]={}))[pp]=1; } var T=inSS(dk)?(isEdge(dk)?null:cS):cN; if(!T) return; var o=T[r.mg]||(T[r.mg]={}); o[pp]=(o[pp]||0)+r.u; }); });
     var mode=function(o){ var best=null,bu=-1; Object.keys(o||{}).forEach(function(k){ if(o[k]>bu){ bu=o[k]; best=+k; } }); return best; };
+    try{ var _d0=new Date(EV.start+'T00:00:00'); _d0.setDate(_d0.getDate()-1); PREV=_d0.getFullYear()+'-'+String(_d0.getMonth()+1).padStart(2,'0')+'-'+String(_d0.getDate()).padStart(2,'0'); }catch(e){}
+    if(pct!=null){ Object.keys(cN).forEach(function(k){ var o=cN[k], st=SSSET[k]; if(st) Object.keys(o).forEach(function(pr){ if(st[pr]) delete o[pr]; }); }); }   /* SS％ のある商品：SS の価格と同じ価格は「ふだんの価格」に数えない */
     Object.keys(cN).forEach(function(k){ REF[k]=mode(cN[k]); }); Object.keys(cS).forEach(function(k){ SSP[k]=mode(cS[k]); }); }
   var put=function(b,u,sv,cost,ship,est){ b.u+=u; b.s+=sv; if(est){ b.ue+=u; b.se+=sv; } if(cost!=null&&ship!=null){ b.gp+=sv-u*(cost+ship+C.boss)-sv*f; b.cu+=u*cost; b.su+=u*ship; b.cn+=u; } else if(sv>0) b.ok=false; };
   var nearPR=function(p){ var best=null; PR.forEach(function(x){ if(!best||Math.abs(x.p-p)<Math.abs(best.p-p)) best=x; }); return best; };
@@ -22145,6 +22148,9 @@ function _pfxCalc(code, ym, force){
             split(N1,ps1); return; }
           if(N!=null&&p<N-0.5){ if(edge&&psK!=null&&psK<p-0.5&&psK<N) split(N,psK); else add1(r.u,r.s,true); return; }   /* SS％ が無い商品：ふだんより安く売れた */
           add1(r.u,r.s,false); return; }
+        /* ★v1.1765★ SS％ のある商品は、SS の期間の外の日でも、SS の価格で売れていたら SS（楽天のデータでは、SS が始まる前の日から SS の価格で売れた記録がある）。
+           SS の期間に1つも売れていない SKU は、SS の価格が分からないので、SS が始まる前の日に売れたぶんだけ SS とみなす */
+        if(pct!=null&&EV&&r.u>0){ var st=SSSET[r.mg]; if(st?!!st[Math.round(p)]:(dk===PREV)){ add1(r.u,r.s,true); return; } }
         add1(r.u,r.s,false); }); return; }
     if(!(sv>0)) return; out.nDay=(out.nDay||0)+1; out.estDays++; out.estS+=sv; out.tot+=sv; out.units+=u;
     if(pct!=null&&EV&&EV.days.indexOf(dk)>=0){ if(dk===EV.start||dk===EV.end){ var eg=SP&&SP.by[dk], sd=eg?Math.min(sv,eg.sd||0):0, ud=eg?Math.min(u,eg.ud||0):0; alloc(sd,ud,kk); alloc(sv-sd,u-ud,1); } else alloc(sv,u,kk); }
@@ -22179,7 +22185,7 @@ function _pfxHtml(code, ym){
   var tcu=0,tsu=0,tcn=0; K.rows.forEach(function(b){ tcu+=b.cu; tsu+=b.su; tcn+=b.cn; });
   var foot='<tr class="pfx-t"><td class="pfx-l" style="text-align:right">合計</td><td class="pfx-p">'+(K.units>0?'<span class="pfx-av">平均</span>'+_gpYen(K.tot/K.units):'')+'</td><td class="pfx-u">'+Math.round(K.units).toLocaleString()+'</td><td class="pfx-s">'+_gpYen(K.tot)+'</td><td class="pfx-b"></td><td>'+(tcn>0?'<span class="pfx-av">平均</span>'+_gpYen(tcu/tcn)+'<div class="pfx-sum">計 '+_gpYen(tcu)+'</div>':'')+'</td><td>'+(tcn>0?'<span class="pfx-av">平均</span>'+_gpYen(tsu/tcn)+'<div class="pfx-sum">計 '+_gpYen(tsu)+'</div>':'')+'</td><td>'+((K.gpAll&&K.tot>0)?(K.gp/K.tot*100).toFixed(1)+'%':dash)+'</td><td class="pfx-s">'+(K.gpAll?_gpYen(K.gp):dash)+'</td>'+(anyEst?'<td class="pfx-e">'+_gpYen(K.estS)+'</td>':'')+'</tr>';
   var notes=[];
-  if(K.ssS>0&&K.ev){ var _md=function(d){ return (+d.slice(5,7))+'/'+(+d.slice(8,10)); }; notes.push('「SS」の印の行＝スーパーSALE（'+_md(K.ev.start)+'〜'+_md(K.ev.end)+'）で売れたぶんが半分以上の価格。SS で売れたぶんの合計 '+Math.round(K.ssU).toLocaleString()+'個・'+_gpYen(K.ssS)+'（売上の '+(K.ssS/K.tot*100).toFixed(1)+'%）。'+(K.pct!=null?'この商品は SS％（'+K.pct+'%）を入れてあるので、SS の期間に売れたぶんを SS としています。':'SS の期間に、ふだんより安く売れたぶんを SS としています。')); }
+  if(K.ssS>0&&K.ev){ var _md=function(d){ return (+d.slice(5,7))+'/'+(+d.slice(8,10)); }; notes.push('「SS」の印の行＝スーパーSALE（'+_md(K.ev.start)+'〜'+_md(K.ev.end)+'）で売れたぶんが半分以上の価格。SS で売れたぶんの合計 '+Math.round(K.ssU).toLocaleString()+'個・'+_gpYen(K.ssS)+'（売上の '+(K.ssS/K.tot*100).toFixed(1)+'%）。'+(K.pct!=null?'この商品は SS％（'+K.pct+'%）を入れてあるので、SS の期間に売れたぶんと、SS の価格で売れたぶんを SS としています。':'SS の期間に、ふだんより安く売れたぶんを SS としています。')); }
   if(K.zero.length) notes.push('この期間に売れていない価格（'+K.zero.length+'件）：'+K.zero.slice(0,12).map(function(p){ return _gpYen(p); }).join('・')+(K.zero.length>12?' ほか'+(K.zero.length-12)+'件':''));
   if(K.mism>1) notes.push('SKU別売上の合計と、商品別売上の数字が合わない日があります（差の合計 '+_gpYen(K.mism)+'）。この表は SKU別売上の数字です。');
   if(K.noMeta>0) notes.push('個別-価格入力の SKU と結びつかなかった SKU の売上が '+_gpYen(K.noMeta)+' あります（SKU番号が違う・無い）。原価と送料は、いちばん近い販売価格のものを使っています。');
