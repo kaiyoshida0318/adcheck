@@ -1273,7 +1273,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1785</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1786</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -22110,7 +22110,7 @@ function _pfAdScoreCell(p, ym, ag, v){ var bgA='background:#eaf6ee;', dash='<spa
     +'\n売上ROAS '+S.roas.toFixed(0)+'%'+(S.be!=null?'／トントンになるROAS '+S.be.toFixed(0)+'%（＝100 ÷ 粗利率）':'')
     +'\nプラス＝広告が利益を足している。マイナス＝広告が利益をへらしている。\n金額で出すので、広告費が小さい商品は、ROASが悪くても0の近くになります（全体への影響の大きさで並びます）'
     +'\n色：高い順に、上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤。マイナスは赤';
-  return '<div class="cell r mono pf-col" style="'+bgA+'" title="'+_spEsc(tip)+'"><span class="c-'+(sc<0?'r':_pfRk('as',S.score))+'">'+txt+'</span><span class="pfb-sub" style="white-space:nowrap">ROAS '+S.roas.toFixed(0)+'%'+(S.be!=null?'／分岐 '+S.be.toFixed(0)+'%':'')+'</span></div>'; }
+  return '<div class="cell r mono pf-col" style="'+bgA+'" title="'+_spEsc(tip)+'"><span class="c-'+(sc<0?'r':_pfRk('as',S.score))+'">'+txt+'</span><span class="pfb-sub" style="white-space:nowrap">ROAS '+S.roas.toFixed(0)+'%</span></div>'   /* ★v1.1786★ 分岐は出さない（ROAS だけ） */; }
 function _pfAdCells(p, ym, ag, v){ var bgA='background:#eaf6ee;', dash='<span style="color:var(--text3)">—</span>', tot=ag.totSales||0, ad=v?v.ad:_pfAdCost(p,ym), rp=(p.spend||0), ca=Math.max(0,ad-rp), ar=tot>0?ad/tot*100:null;
   var t='広告実績 '+_gpYen(ad)+' ＝ 全広告実績 '+_gpYen(rp)+' ＋ CA実績 '+_gpYen(ca)+(ar!=null?'\n広告実績率 ＝ 広告実績 ÷ 総売上 ＝ '+ar.toFixed(1)+'%':'')+((v&&ar!=null&&v.nr!=null)?'\n粗利率 '+v.rate.toFixed(1)+'% − 広告実績率 '+ar.toFixed(1)+'% ＝ 純利益率 '+v.nr.toFixed(1)+'%':'');
   var over=(v&&ar!=null&&ar>v.rate), col=over?'#dc2626':'#166534';
@@ -23085,7 +23085,7 @@ function _colwKey(){ return _colwMode==='marathon'?COLW_KEY_MK:(_colwMode==='mar
    今までは幅と寄せが決め打ちで、「⇔ 幅」の調整の行も1つ右の別の列（売上ROAS など、この画面では出していない列）につながっていたので、
    幅を変えても・寄せを変えても何も起きなかった。ここに定義を置いて、ほかの列と同じように 幅・寄せ・ロック を保存できるようにする（保存先は同じ adcheck_colw／_marathon） */
 const COLW_PF_DEFS={ pcn:{label:'件数',def:66,al:'right'}, pc1:{label:'原価',def:90,al:'right'}, pc2:{label:'原価率',def:60,al:'right'}, pc3:{label:'送料',def:84,al:'right'}, pg0:{label:'同梱検討前粗利',def:94,al:'right'}, pc4:{label:'同梱分送料',def:84,al:'right'}, pf1:{label:'粗利（同梱検討後）',def:94,al:'right'}, pf2:{label:'粗利率',def:60,al:'right'},
-  pa1:{label:'広告実績',def:96,al:'right'}, pa2:{label:'広告実績率',def:74,al:'right'}, pa3:{label:'広告スコア',def:138,al:'right'}, pf3:{label:'純利益',def:98,al:'right'}, pf4:{label:'純利益率',def:66,al:'right'}, sspct:{label:'SS％',def:64,al:'center'}, ssper:{label:'SS期間',def:82,al:'center'} };
+  pa1:{label:'広告実績',def:96,al:'right'}, pa2:{label:'広告実績率',def:74,al:'right'}, pa3:{label:'広告スコア',def:96,al:'right'}, pf3:{label:'純利益',def:98,al:'right'}, pf4:{label:'純利益率',def:66,al:'right'}, sspct:{label:'SS％',def:64,al:'center'}, ssper:{label:'SS期間',def:82,al:'center'} };
 Object.keys(COLW_PF_DEFS).forEach(function(k){ COLW_PF_DEFS[k].k=k; COLW_PF_DEFS[k].pf=true; });
 /* 幅のCSSを作る並び（L・LB・LM）の、足した列に、保存してある幅・寄せを入れる。ua＝寄せを自分で決めた（見出しも同じ寄せにする） */
 function _colwPfApply(list, key){ const o=_colwGetK(key); list.forEach(function(x){ if(x.d||!COLW_PF_DEFS[x.k]) return; if(o[x.k]>0) x.w=o[x.k]; if(o['a_'+x.k]){ x.a=o['a_'+x.k]; x.ua=true; } }); }
@@ -23116,7 +23116,7 @@ function _applyColWidths(){
       css+='.col-header.with-status.profit{grid-template-columns:'+tpl+' !important}.item-basic.with-status.profit{grid-template-columns:'+tpl+' !important}';
       /* ★v1.1710★ 粗利-基本データ（.pfb）：総売上の右に 原価・原価率・送料 → 粗利の4列。KW・20円・CA の列は出さない */
       const PFB_LINE={tot:'#9db8de',pcn:'#f0a08c',pc2:'#b9a6f5',pc3:'#7fd3ae',pc4:'#b5cf7a',pf2:'#e3b47c',pa3:'#93c9ab',pf4:'#e39bb6'};   /* ★v1.1740★ 粗利率｜広告実績・広告実績率｜純利益 */   /* ★v1.1731★ 色が変わる所（総売上｜原価・原価率｜送料｜粗利・粗利率｜純利益・純利益率｜広告実績｜区分）の線 */
-      { const LB=[]; COLW_DEFS.forEach(function(d){ LB.push({k:d.k,d:d}); if(d.k==='tot'){ LB.push({k:'pcn',w:66,a:'right'});   /* ★v1.1767★ 件数 */ LB.push({k:'pc1',w:90,a:'right'}); LB.push({k:'pc2',w:60,a:'right'}); LB.push({k:'pc3',w:84,a:'right'}); LB.push({k:'pg0',w:94,a:'right'}); LB.push({k:'pc4',w:84,a:'right'});   /* ★v1.1771★ 同梱分送料 */ LB.push({k:'pf1',w:94,a:'right'}); LB.push({k:'pf2',w:60,a:'right'}); LB.push({k:'pa1',w:96,a:'right'}); LB.push({k:'pa2',w:74,a:'right'}); LB.push({k:'pa3',w:138,a:'right'});   /* ★v1.1740★ 広告実績・広告実績率 */ LB.push({k:'pf3',w:98,a:'right'}); LB.push({k:'pf4',w:66,a:'right'}); } if(d.k==='ss'){ LB.push({k:'sspct',w:64,a:'center'}); LB.push({k:'ssper',w:82,a:'center'});   /* ★v1.1737★ SS期間 */ }   /* ★v1.1732★ SS％ */ }); LB.push({k:'end',w:0}); _colwPfApply(LB,COLW_KEY);
+      { const LB=[]; COLW_DEFS.forEach(function(d){ LB.push({k:d.k,d:d}); if(d.k==='tot'){ LB.push({k:'pcn',w:66,a:'right'});   /* ★v1.1767★ 件数 */ LB.push({k:'pc1',w:90,a:'right'}); LB.push({k:'pc2',w:60,a:'right'}); LB.push({k:'pc3',w:84,a:'right'}); LB.push({k:'pg0',w:94,a:'right'}); LB.push({k:'pc4',w:84,a:'right'});   /* ★v1.1771★ 同梱分送料 */ LB.push({k:'pf1',w:94,a:'right'}); LB.push({k:'pf2',w:60,a:'right'}); LB.push({k:'pa1',w:96,a:'right'}); LB.push({k:'pa2',w:74,a:'right'}); LB.push({k:'pa3',w:96,a:'right'});   /* ★v1.1740★ 広告実績・広告実績率 */ LB.push({k:'pf3',w:98,a:'right'}); LB.push({k:'pf4',w:66,a:'right'}); } if(d.k==='ss'){ LB.push({k:'sspct',w:64,a:'center'}); LB.push({k:'ssper',w:82,a:'center'});   /* ★v1.1737★ SS期間 */ }   /* ★v1.1732★ SS％ */ }); LB.push({k:'end',w:0}); _colwPfApply(LB,COLW_KEY);
         const HB={sroas:1,seo:1,adsales:1,roas:1,kwspend:1,kwroas:1,sp20:1,roas20:1,gross:1,caroas:1,spend:1};   /* ★v1.1740★ もとの広告実績の列は出さない（粗利率の右に移した） */   /* ★v1.1718★ 売上ROAS・SEO売上・広告売上も出さない（広告実績・区分・SS/マラソンだけ残す） */
         const PH={}; L.forEach(function(x,i){ if(HIDE[x.k]) PH[i+1]=1; });
         const tb=LB.filter(x=>!HB[x.k]).map(x=>x.k==='name'?(Math.max(w('name'),170)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');
@@ -23169,7 +23169,7 @@ function _applyColWidths(){
   }
   /* ★v1.1731★ セール候補・マラソン実施（.marathon）の粗利-基本データの並び：ジャンルIDが入るぶん、列が1つ後ろへずれる */
   { const w=k=>_colwValFor(COLW_KEY_MK,MK_COLW_DEFS,k);
-    const LM=[]; MK_COLW_DEFS.forEach(function(d){ LM.push({k:d.k,d:d}); if(d.k==='tot'){ LM.push({k:'pcn',w:66,a:'right'});   /* ★v1.1767★ 件数 */ LM.push({k:'pc1',w:90,a:'right'}); LM.push({k:'pc2',w:60,a:'right'}); LM.push({k:'pc3',w:84,a:'right'}); LM.push({k:'pg0',w:94,a:'right'}); LM.push({k:'pc4',w:84,a:'right'});   /* ★v1.1771★ */ LM.push({k:'pf1',w:94,a:'right'}); LM.push({k:'pf2',w:60,a:'right'}); LM.push({k:'pa1',w:96,a:'right'}); LM.push({k:'pa2',w:74,a:'right'}); LM.push({k:'pa3',w:138,a:'right'});   /* ★v1.1740★ 広告実績・広告実績率 */ LM.push({k:'pf3',w:98,a:'right'}); LM.push({k:'pf4',w:66,a:'right'}); } if(d.k==='ss'){ LM.push({k:'sspct',w:64,a:'center'}); LM.push({k:'ssper',w:82,a:'center'});   /* ★v1.1737★ SS期間 */ }   /* ★v1.1732★ SS％ */ }); LM.push({k:'end',w:0}); _colwPfApply(LM,COLW_KEY_MK);
+    const LM=[]; MK_COLW_DEFS.forEach(function(d){ LM.push({k:d.k,d:d}); if(d.k==='tot'){ LM.push({k:'pcn',w:66,a:'right'});   /* ★v1.1767★ 件数 */ LM.push({k:'pc1',w:90,a:'right'}); LM.push({k:'pc2',w:60,a:'right'}); LM.push({k:'pc3',w:84,a:'right'}); LM.push({k:'pg0',w:94,a:'right'}); LM.push({k:'pc4',w:84,a:'right'});   /* ★v1.1771★ */ LM.push({k:'pf1',w:94,a:'right'}); LM.push({k:'pf2',w:60,a:'right'}); LM.push({k:'pa1',w:96,a:'right'}); LM.push({k:'pa2',w:74,a:'right'}); LM.push({k:'pa3',w:96,a:'right'});   /* ★v1.1740★ 広告実績・広告実績率 */ LM.push({k:'pf3',w:98,a:'right'}); LM.push({k:'pf4',w:66,a:'right'}); } if(d.k==='ss'){ LM.push({k:'sspct',w:64,a:'center'}); LM.push({k:'ssper',w:82,a:'center'});   /* ★v1.1737★ SS期間 */ }   /* ★v1.1732★ SS％ */ }); LM.push({k:'end',w:0}); _colwPfApply(LM,COLW_KEY_MK);
     const HM={sroas:1,seo:1,adsales:1,roas:1,kwspend:1,kwroas:1,sp20:1,roas20:1,spend:1};   /* ★v1.1740★ */
     const LN={tot:'#9db8de',pcn:'#f0a08c',pc2:'#b9a6f5',pc3:'#7fd3ae',pc4:'#b5cf7a',pf2:'#e3b47c',pa3:'#93c9ab',pf4:'#e39bb6'};
     const tm=LM.filter(x=>!HM[x.k]).map(x=>x.k==='name'?(Math.max(w('name'),170)+'px'):((x.w!=null?x.w:w(x.k))+'px')).join(' ');
