@@ -1273,7 +1273,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1786</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1787</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -6039,7 +6039,13 @@ function _getBase(name){ const n=String(name||'').toLowerCase();
   return n.replace(/_get\d{8}(?:-?\d{4,6})?/,''); }
 function _getLabel(name){ var st=_getStamp(name); return st?(st.slice(0,4)+'/'+st.slice(4,6)+'/'+st.slice(6,8)+(st.length>=12?' '+st.slice(8,10)+':'+st.slice(10,12):'')):''; }
 function _dedupeByGet(files){ var best={}, order=[];
-  files.forEach(function(f){ var b=_getBase(f.name), st=_getStamp(f.name), cur=best[b]; if(!cur){ best[b]={f:f,s:st}; order.push(b); return; }
+  var _nq=0;
+  files.forEach(function(f){ var b=_getBase(f.name), st=_getStamp(f.name), cur;
+    /* ★v1.1787★ 名前に _get が無いファイルは、重なりの判定をしない（そのまま全部のこす）。
+       クーポンの ZIP は、広げると中の CSV がどの日も同じ名前（CouponAdvance_PerformanceReport_…_s.csv）になる。
+       それを「同じファイル」とみなして1日ぶんだけ残してしまい、ほかの日がぜんぶ skip になっていた */
+    if(!st) b='\u0000nostamp'+(_nq++);
+    cur=best[b]; if(!cur){ best[b]={f:f,s:st}; order.push(b); return; }
     if(st>=cur.s){ _getDropped.push({name:cur.f.name,by:f.name}); best[b]={f:f,s:st}; } else _getDropped.push({name:f.name,by:cur.f.name}); });
   return order.map(function(b){ return best[b].f; }); }
 async function _expandBundleFiles(filesArr) {
