@@ -1280,7 +1280,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1796</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1797</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -10153,7 +10153,10 @@ function _cpaLoadKw(){ if(_cpaMemK && typeof couponAdvanceKwRows!=='undefined' &
 function _cpaSaveKw(){ try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; } try{ _cpaPublishDebounced(); }catch(e){} }
 function _cpaGhFile(){ return `${_shopDataDir()}/coupon_advance.json`; }
 let _cpaPubTimer=null;
-function _cpaPublishDebounced(){ _cpaDirty=true; if(_cpaPubTimer) clearTimeout(_cpaPubTimer); _cpaPubTimer=setTimeout(function(){ try{ _cpaPublish(); }catch(e){} }, 1500); }
+/* ★v1.1797★ クーポンを取り込んだ・読み直したら、今見ている表（全-月別データ・粗利の表）の数字を出し直す。前は、クーポンだけを取り込んだときに表がそのままで、「＋CA」が出なかった */
+var _cpaRefT=null;
+function _cpaRefreshSoon(){ if(_cpaRefT) clearTimeout(_cpaRefT); _cpaRefT=setTimeout(function(){ _cpaRefT=null; try{ _caMonthCache={}; }catch(e){} try{ _pfCache={}; _pfMonCache={}; }catch(e){} try{ if(_pfOn()||_pfSubOn()) renderPage(); else if(typeof _monthlyPf!=='undefined'&&_monthlyPf&&_currentTab==='monthly') _renderMonthlyTable(_monthlyLastRows||[]); }catch(e){} }, 900); }
+function _cpaPublishDebounced(){ _cpaDirty=true; try{ _cpaRefreshSoon(); }catch(e){} if(_cpaPubTimer) clearTimeout(_cpaPubTimer); _cpaPubTimer=setTimeout(function(){ try{ _cpaPublish(); }catch(e){} }, 1500); }
 async function _cpaFetch(){
   if(_cpaDirty||_cpaPubBusy) return false;   /* ★v1.1796★ まだ送れていないデータがある間は、GitHub の古いデータで上書きしない */
   try{
@@ -24756,7 +24759,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   try{ setTimeout(_checkKwDailySync, 300); }catch(e){}
   try{ await _analyzeFetch(); }catch(e){}
   _adcMark('analyze');
-  try{ await _cpaFetch(); }catch(e){}
+  try{ if(await _cpaFetch()) _cpaRefreshSoon(); }catch(e){}   /* ★v1.1797★ 読めたら数字を出し直す */
   _adcMark('cpa');
   try{ if(await _skuFetch()){ try{ _pfCache={}; _pfMonCache={}; }catch(e){} try{ if(_pfOn()||_pfSubOn()) renderPage(); else if(typeof _monthlyPf!=='undefined'&&_monthlyPf&&_currentTab==='monthly') _renderMonthlyTable(_monthlyLastRows||[]); }catch(e){} } }catch(e){}   /* ★v1.1762★ SKU別売上（粗利・原価・送料の計算に使うので、読めたら数字を出し直す） */
   _adcMark('sku');
