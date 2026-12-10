@@ -1280,7 +1280,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1795</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1796</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -10153,13 +10153,15 @@ function _cpaLoadKw(){ if(_cpaMemK && typeof couponAdvanceKwRows!=='undefined' &
 function _cpaSaveKw(){ try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; } try{ _cpaPublishDebounced(); }catch(e){} }
 function _cpaGhFile(){ return `${_shopDataDir()}/coupon_advance.json`; }
 let _cpaPubTimer=null;
-function _cpaPublishDebounced(){ if(_cpaPubTimer) clearTimeout(_cpaPubTimer); _cpaPubTimer=setTimeout(function(){ try{ _cpaPublish(); }catch(e){} }, 1500); }
+function _cpaPublishDebounced(){ _cpaDirty=true; if(_cpaPubTimer) clearTimeout(_cpaPubTimer); _cpaPubTimer=setTimeout(function(){ try{ _cpaPublish(); }catch(e){} }, 1500); }
 async function _cpaFetch(){
+  if(_cpaDirty||_cpaPubBusy) return false;   /* ★v1.1796★ まだ送れていないデータがある間は、GitHub の古いデータで上書きしない */
   try{
     var pat=localStorage.getItem('github_pat'); var obj=null; var file=_cpaGhFile();
     try{ var h={'Accept':'application/vnd.github.v3.raw'}; if(pat) h['Authorization']='token '+pat;
       var r=await fetch('https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO+'/contents/'+file+'?t='+Date.now(),{headers:h,cache:'no-store'}); if(r.ok){ obj=JSON.parse(await r.text()); } }catch(e){}
     if(!obj){ var rr=await fetch('https://raw.githubusercontent.com/'+GH_OWNER+'/'+GH_REPO+'/main/'+file+'?t='+Date.now(),{cache:'no-store'}); if(rr.ok) obj=JSON.parse(await rr.text()); }
+    if(_cpaDirty||_cpaPubBusy) return false;   /* ★v1.1796★ 読んでいる間に取り込みが始まったら、上書きしない */
     if(obj && (Array.isArray(obj.item)||Array.isArray(obj.kw))){
       couponAdvanceRows = Array.isArray(obj.item)?obj.item:[];
       couponAdvanceKwRows = Array.isArray(obj.kw)?obj.kw:[];
@@ -10171,19 +10173,44 @@ async function _cpaFetch(){
   }catch(e){}
   return false;
 }
+/* ★v1.1796★ クーポンの GitHub 保存を、失敗してもやり直すようにした。
+   GitHub は「同じ時に2つのファイルを保存する」とぶつかって片方を断る（409）。取り込みのあとは rpp_data などの保存と重なり、
+   クーポンのデータが大きい（数MB）と送るのに時間がかかって、いつも負けていた。やり直しが無かったので、そのまま保存されず、
+   画面を開き直すと取り込んだクーポンが消えていた。
+   ・失敗したら間をあけて最大10回やり直す（毎回、最新の sha を取り直す）
+   ・同時に2本は送らない。送っている間にデータが変わったら、終わったあとにもう1回送る
+   ・_cpaDirty＝まだ GitHub に送れていない。その間は GitHub から読み直さない（古いデータで上書きしない） */
+var _cpaDirty=false, _cpaPubBusy=false, _cpaPubAgain=false;
+function _cpaPubMsg(t,bad){ try{ var el=document.getElementById('cpaPubMsg'); if(!t){ if(el) el.remove(); return; } if(!el){ el=document.createElement('div'); el.id='cpaPubMsg'; el.style.cssText='position:fixed;right:16px;bottom:16px;z-index:10080;max-width:420px;padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.2)'; document.body.appendChild(el); } el.style.background=bad?'#fef2f2':'#eff6ff'; el.style.border='1.5px solid '+(bad?'#dc2626':'#3b82f6'); el.style.color=bad?'#991b1b':'#1e40af'; el.innerHTML=t; }catch(e){} }
 async function _cpaPublish(){
   var pat=localStorage.getItem('github_pat'); if(!pat) return false;
+  if(_cpaPubBusy){ _cpaPubAgain=true; return false; }
+  _cpaPubBusy=true; var ok=false;
   try{
-    _cpaLoad(); _cpaLoadKw();
-    var file=_cpaGhFile();
-    var headers={'Authorization':'token '+pat,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'};
-    var url='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO+'/contents/'+file;
-    var getRes=await fetch(url,{headers,cache:'no-store'}); var sha=getRes.ok?(await getRes.json()).sha:null;
-    var base64=btoa(unescape(encodeURIComponent(JSON.stringify({item:couponAdvanceRows,kw:couponAdvanceKwRows,updatedAt:Date.now()}))));
-    var body={message:'Update coupon advance data',content:base64}; if(sha) body.sha=sha;
-    var putRes=await fetch(url,{method:'PUT',headers,body:JSON.stringify(body)}); return putRes.ok;
-  }catch(e){ return false; }
+    do{ _cpaPubAgain=false; ok=false;
+      _cpaLoad(); _cpaLoadKw();
+      var file=_cpaGhFile();
+      var headers={'Authorization':'token '+pat,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'};
+      var url='https://api.github.com/repos/'+GH_OWNER+'/'+GH_REPO+'/contents/'+file;
+      for(var i=0;i<10&&!ok;i++){
+        try{
+          if(i>0) _cpaPubMsg('クーポンのデータを GitHub に保存しています…（やり直し '+i+'回目）<br><span style="font-weight:400">終わるまで、このページを閉じないでください</span>',false);
+          var getRes=await fetch(url+'?t='+Date.now(),{headers:headers,cache:'no-store'}); var sha=getRes.ok?(await getRes.json()).sha:null;
+          var base64=btoa(unescape(encodeURIComponent(JSON.stringify({item:couponAdvanceRows,kw:couponAdvanceKwRows,updatedAt:Date.now()}))));
+          var body={message:'Update coupon advance data',content:base64}; if(sha) body.sha=sha;
+          var putRes=await fetch(url,{method:'PUT',headers:headers,body:JSON.stringify(body)}); ok=!!putRes.ok;
+          if(!ok) console.warn('[ADcheck] クーポンの GitHub 保存に失敗（'+putRes.status+'）。やり直します '+(i+1)+'/10');
+        }catch(e){ console.warn('[ADcheck] クーポンの GitHub 保存でエラー。やり直します '+(i+1)+'/10', e); }
+        if(!ok) await new Promise(function(res){ setTimeout(res, 1500+i*1500); });
+      }
+    }while(ok&&_cpaPubAgain);
+  }catch(e){ ok=false; }
+  _cpaPubBusy=false;
+  if(ok){ _cpaDirty=false; _cpaPubMsg('',false); }
+  else { _cpaPubMsg('⚠ クーポンのデータを GitHub に保存できませんでした。<br><span style="font-weight:400">このページを閉じると、取り込んだクーポンが消えます。<button onclick="_cpaPublish()" style="margin-left:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:6px;border:1px solid #dc2626;background:#fff;color:#dc2626;cursor:pointer">もう一度保存する</button></span>',true); }
+  return ok;
 }
+window.addEventListener('beforeunload',function(e){ if(_cpaDirty||_cpaPubBusy){ e.preventDefault(); e.returnValue='クーポンのデータを GitHub に保存中です'; return e.returnValue; } });
 function _cpaParseKwInto(text, map){ const rows=_cpaParseCsv(text); if(rows.length<2) return 0; const head=rows[0].map(h=>String(h).trim()); const f=(t)=>head.findIndex(t); const iDate=f(h=>h.includes('日付')), iCode=f(h=>h.includes('商品管理番号')), iKw=f(h=>h==='キーワード'); if(iDate<0||iCode<0||iKw<0) return 0; const iBid=f(h=>h.includes('キーワード入札単価')), iSpend=f(h=>h.includes('実績額')), iSales=f(h=>h==='売上金額'), iCvr=f(h=>h.includes('CVR')), iRoas=f(h=>h.includes('ROAS')&&!h.includes('値引')), iRoasD=f(h=>h.includes('ROAS')&&h.includes('値引')), iCpa=f(h=>h.includes('注文獲得単価')); const num=v=>{ if(v==null) return 0; v=String(v).replace(/,/g,'').trim(); if(v===''||v==='-') return 0; const n=parseFloat(v); return isNaN(n)?0:n; }; let cnt=0; for(let r=1;r<rows.length;r++){ const row=rows[r]; if(!row||row.length<3) continue; const dm=String(row[iDate]||'').match(/(\d{4})年(\d{2})月(\d{2})日/); if(!dm) continue; const date=dm[1]+'-'+dm[2]+'-'+dm[3]; const code=String(row[iCode]||'').trim(); const kw=String(row[iKw]||'').trim(); if(!code||!kw) continue; map[date+'|'+code+'|'+kw]={ date:date, itemCode:code, kw:kw, bid:num(row[iBid]), spend:num(row[iSpend]), sales:num(row[iSales]), cvr:num(row[iCvr]), roas:num(row[iRoas]), roasD:num(row[iRoasD]), cpa:num(row[iCpa]) }; cnt++; } return cnt; }
 function _cpaIngest(text){ const first=_cpaParseCsv(text)[0]; if(!first) return; const head=first.map(h=>String(h).trim()); const isKw=head.some(h=>h==='キーワード'); if(isKw){ _cpaLoadKw(); const map={}; couponAdvanceKwRows.forEach(r=>map[r.date+'|'+r.itemCode+'|'+r.kw]=r); _cpaParseKwInto(text, map); couponAdvanceKwRows=Object.values(map); _cpaSaveKw(); } else { _cpaLoad(); const map={}; couponAdvanceRows.forEach(r=>map[r.date+'|'+r.itemCode]=r); _cpaParseInto(text, map); couponAdvanceRows=Object.values(map); _cpaSave(); } }
 function _toggleMissingCheck(el){ const d=el.nextElementSibling; const open=d.style.display!=='none'; d.style.display=open?'none':'block'; const ar=el.querySelector('.acc-arrow'); if(ar) ar.textContent=open?'▶':'▼'; if(!open){ try{ _checkMissingDays(); }catch(e){ console.error('missingcheck',e); } } }
