@@ -1280,7 +1280,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1798</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1799</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -20825,7 +20825,7 @@ function _calBuildHtml() {
   return `<div id="dropZoneCalWrap" style="text-align:left;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;background:var(--surface)">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
       <select id="dropZoneCalMonth" onchange="_calRenderMonth(this.value)" style="font-family:'DM Mono',monospace;font-size:13px;font-weight:700;padding:4px 10px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer">${opts}</select>
-      <span style="font-size:11px;color:var(--text3)">◯=取込予定の日 ／ <span style="color:var(--amber);font-weight:700">◯skip</span>=実施したがファイル/データ無し（クーポンは他レポートがある日を自動補完） ／ <span style="background:#7c3aed;color:#fff;border-radius:8px;padding:0 5px;font-size:9px;font-weight:800">最新</span>=⑤で実際に反映されるスナップショット ／ <span style="color:#dc2626;font-weight:800">✕</span>=あるはずなのに無い日（今回入れたファイルの最初の日〜最後の日のあいだで抜けている日）</span>
+      <span style="font-size:11px;color:var(--text3)">◯=取込予定の日 ／ <span style="color:var(--amber);font-weight:700">◯skip</span>=実施したがファイル/データ無し（クーポンは他レポートがある日を自動補完） ／ <span style="background:#7c3aed;color:#fff;border-radius:8px;padding:0 5px;font-size:9px;font-weight:800">最新</span>=⑤で実際に反映されるスナップショット ／ <span style="color:#dc2626;font-weight:800">✕</span>=あるはずなのに無い日（今回入れたファイルの最初の日〜最後の日のあいだで抜けている日） ／ <span style="color:#94a3b8;font-weight:700;background:#f1f5f9;padding:0 4px;border-radius:3px">なし</span>=クーポンの対象データなし（今回入れたクーポンの最初の日〜最後の日のあいだで、ファイルが無い日） ／ <span style="color:#b45309;font-weight:700;background:#fff7ed;padding:0 4px;border-radius:3px">まだ？</span>=昨日・今日のクーポンでファイルが無い日（楽天の集計がまだのことがある。あとで取り直す）</span>
     </div>
     <div id="dropZoneCalMiss"></div>
     <div id="dropZoneCalGrid" style="overflow-x:auto"></div>
@@ -20842,6 +20842,10 @@ function _calRenderMonth(ym) {
   const todayDay = (ym === nowYm) ? new Date().getDate() : -1;
   const data = _calMonthData[ym] || {};
   const _xr = _calExpectRange();   /* ★v1.1595★ */
+  /* ★v1.1799★ クーポン（④-1・④-2）：今回入れたクーポンのファイルの「最初の日〜最後の日」のあいだで、ファイルが無い日は、空欄ではなく灰色の「なし」と出す。
+     クーポンが1枚も取られなかった日は、楽天がファイルを出さない（ダウンローダーのログでは「⚪ 対象データなし」）。空欄だと、取っていない日なのか分からなかった */
+  const _cpr = (function(){ let lo='', hi=''; Object.keys(_calMonthData).forEach(m => { const md=_calMonthData[m]||{}; ['coupon_item','coupon_kw'].forEach(t => { Object.keys(md[t]||{}).forEach(d => { const c=md[t][d]; if(!c||c.synthetic) return; const ds=m+'-'+String(d).padStart(2,'0'); if(!lo||ds<lo) lo=ds; if(!hi||ds>hi) hi=ds; }); }); }); return {lo,hi}; })();
+  const _cprEarly = (function(){ const t=new Date(); t.setDate(t.getDate()-1); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); })();   /* 昨日の日付。これ以後の「ファイルなし」は「まだ？」 */
   { const mw = document.getElementById('dropZoneCalMiss'); if (mw) { const mc = _calMissingCounts(); const ks = _CAL_ROWS_DAILY.filter(r => (mc[r.k] || []).length);
       const md = s => (+s.slice(5,7)) + '/' + (+s.slice(8,10));
       mw.innerHTML = ks.length ? ('<div style="margin:0 0 8px;padding:6px 10px;border:1px solid #fecaca;background:#fef2f2;border-radius:6px;font-size:11px;color:#991b1b;line-height:1.7"><b style="color:#dc2626">✕ 抜けている日があります</b>（' + md(_xr.lo) + '〜' + md(_xr.hi) + ' のあいだ）：'
@@ -20878,12 +20882,17 @@ function _calRenderMonth(ym) {
       let mark = '';
       const _ds = ym + '-' + String(d).padStart(2,'0');
       if (!cell && _xr.lo && _ds >= _xr.lo && _ds <= _xr.hi && !(row.k === 'sku' && _ds < SKU_SALES_FROM)) mark = `<span title="${row.badge}${row.label}：${+ym.slice(5,7)}/${d} のファイルがありません（今回入れたファイルからすると、あるはずの日）" style="color:#dc2626;font-size:13px;font-weight:800">✕</span>`;   /* ★v1.1595★ */
+      let _nashi = false;
+      if (!cell && !mark && (row.k === 'coupon_item' || row.k === 'coupon_kw') && _cpr.lo && _ds >= _cpr.lo && _ds <= _cpr.hi) { _nashi = true;
+        /* 昨日・今日のぶんは、楽天の集計がまだ終わっていないだけのことがある（ダウンローダーのログでは「⏰ 集計未完了」）。「対象データなし」と見分けがつかないので、別の印「まだ？」にする */
+        if (_ds >= _cprEarly) { _nashi = 'early'; mark = `<span title="${row.badge} ${row.label}：${+ym.slice(5,7)}/${d} のファイルはありません。\n昨日・今日のぶんは、楽天の集計がまだ終わっていないだけのことがあります（ダウンローダーのログで「⏰ 集計未完了」）。\n時間をおいて、もう一度ダウンロードしてください。それでも無ければ「対象データなし」です。" style="color:#b45309;font-size:9.5px;font-weight:700;white-space:nowrap">まだ？</span>`; }
+        else mark = `<span title="${row.badge} ${row.label}：${+ym.slice(5,7)}/${d} のファイルはありません（対象データなし）。\nクーポンが1枚も取られなかった日は、楽天がファイルを出しません。ダウンローダーのログで「⚪ 対象データなし」なら、これで正しいです。\nログで失敗していた日なら、もう一度ダウンロードしてください。" style="color:#94a3b8;font-size:9.5px;font-weight:700;white-space:nowrap">なし</span>`; }   /* ★v1.1799★ */
       if (cell) {
         const title = cell.synthetic ? 'クーポンファイル無し（実施済み・データ無し）' : (cell.files || []).join(', ');
         if (cell.status === 'skip') mark = `<span title="${title}" style="color:var(--amber);font-size:10px;font-weight:700;white-space:nowrap">◯<span style="font-size:8px">skip</span></span>`;
         else mark = `<span title="${title}" style="color:var(--green);font-size:14px;font-weight:700">◯</span>`;
       }
-      body += `<td style="border:1px solid var(--border);text-align:center;height:26px;${hlcol}${(!cell && mark) ? ';background:#fef2f2' : ''}">${mark}</td>`;
+      body += `<td style="border:1px solid var(--border);text-align:center;height:26px;${hlcol}${_nashi === 'early' ? ';background:#fff7ed' : _nashi ? ';background:#f1f5f9' : ((!cell && mark) ? ';background:#fef2f2' : '')}">${mark}</td>`;
     }
     body += `</tr>`;
   });
