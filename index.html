@@ -1124,6 +1124,7 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 /* ★v1.1706★ 商品-当日データのメモ */
 .pfq{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:4px;border-radius:50%;background:#fff;border:1px solid #c08a52;color:#9a5b1e;font-size:9px;font-weight:800;line-height:1;cursor:help;vertical-align:1px;text-transform:none}
 .pfq:hover{background:#9a5b1e;color:#fff}
+.pfq-nm{cursor:help;display:inline-block;padding:2px 3px;margin:-2px -3px;border-radius:4px}.pfq-nm:hover{background:rgba(154,91,30,.16);color:#7c2d12}
 .pfq-pop.is-pin{pointer-events:auto}
 .pfq-pop{position:fixed;z-index:10070;width:380px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;pointer-events:none;background:#fff;border:1px solid #e5c9a3;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:12px 14px;font-size:12px;line-height:1.6;color:#1f2937;text-transform:none;letter-spacing:0}
 .pfq-h{font-weight:800;color:#9a5b1e;margin-bottom:6px;font-size:12.5px}.pfq-f{background:#fdf4e7;border-radius:6px;padding:5px 8px;margin:4px 0;font-family:'Noto Sans JP',sans-serif}
@@ -1272,7 +1273,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1783</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1784</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -8602,6 +8603,7 @@ function _pfMonCalc(r, tot, cut){ var c=String(r.code||''), ym=/^\d{6}/.test(c)?
   _pfMonCache[key]=out; return out; }
 /* ★v1.1707★ 全-月別データ：粗利・粗利率・純利益・純利益率の見出しの横に「?」。乗せる（押す）と計算式を出す */
 var _PFQ_KEYS={'原価':'c','原価率':'cr','送料':'s','同梱検討前粗利':'g0','同梱分送料':'b','同梱検討後粗利':'g','粗利率':'gr','純利益':'n','純利益率':'nr'};
+function _pfqName(h){ return '<span class="pfq-nm" data-h="'+_PFQ_KEYS[h]+'" onmouseenter="_pfqShow(this)" onmouseleave="_pfqHide()" onclick="event.stopPropagation();_pfqShow(this,true)">'+h+'</span>'; }   /* ★v1.1784★ 「?」をやめて、列の名前にカーソルを載せると計算の説明が出る（押すと出したままにできる） */
 function _pfqIcon(h){ return '<span class="pfq" data-h="'+_PFQ_KEYS[h]+'" onmouseenter="_pfqShow(this)" onmouseleave="_pfqHide()" onclick="event.stopPropagation();_pfqShow(this,true)">?</span>'; }
 function _pfqHtml(k){ var C=_gpConf(), fee=(Math.round((C.fee+C.pay+C.pt)*100)/100);
   var L=function(a){ return '<div class="pfq-f">'+a+'</div>'; }, N=function(a){ return '<div class="pfq-n">'+a+'</div>'; };
@@ -8804,7 +8806,7 @@ function _renderTable(mode, rows) {
   let html = `<table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:auto">
     <thead><tr style="background:var(--surface2);position:sticky;top:0;z-index:3">
       <th style="padding:8px 6px;${_igS(dateLabel,'left')}font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:4;background:var(--surface2)">${dateLabel}${(mode === 'monthly' && typeof _monthlyDayCut !== 'undefined' && _monthlyDayCut) ? '<br><span style="display:inline-block;margin-top:3px;background:#0f766e;color:#fff;font-size:10px;font-weight:800;text-transform:none;letter-spacing:0;padding:1px 6px;border-radius:4px">1〜' + _monthlyDayCut + '日</span>' : ''}</th>
-      ${HEADS.map((h,i) => `<th style="padding:8px 6px;${_igS(h,'right')}font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:3;background:${HBG[i]}">${h}${(_pfMon && _PFQ_KEYS[h]) ? _pfqIcon(h) : ''}</th>`).join('')}
+      ${HEADS.map((h,i) => `<th style="padding:8px 6px;${_igS(h,'right')}font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:3;background:${HBG[i]}">${(_pfMon && _PFQ_KEYS[h]) ? _pfqName(h) : h}</th>`).join('')}
     </tr></thead><tbody>`;
 
   const _latestRow = (mode === 'monthly' && rows.length > 0) ? rows[0] : null;
