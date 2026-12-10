@@ -1272,7 +1272,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1782</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1783</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -22108,7 +22108,7 @@ function _pfAdCells(p, ym, ag, v){ var bgA='background:#eaf6ee;', dash='<span st
   var gcell=gs!=null?'<span class="c-'+(gs>100?'r':_pfRkL('agp',gs))+'">'+gs.toFixed(1)+'%</span>':(red?'<span class="c-r">赤字</span>':dash);   /* ★v1.1744★ 順位の5段階（低いほど良い。100%をこえたら赤） */
   var tg=t+(red?'\n粗利が 0 以下なので、％は出せません（広告実績 '+_gpYen(ad)+' は、まるごと赤字を広げています）':'')+'\n粗利の％ ＝ 広告実績 ÷ 粗利。大きいほど、粗利を広告が食っています（100%をこえると、広告費が粗利より大きい）\n色：低い順に、上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤';
   /* ★v1.1747★ 「粗利の％」は、広告実績の金額の下に、点線で区切って2段で出す（別の列にすると広告実績率と並んで分かりにくいため）。見出しも2段で、上下それぞれ並べ替えできる */
-  return '<div class="cell r mono pf-col pf-stk" style="'+bgA+'" title="'+_spEsc(tg)+'">'+(ad>0?'<span class="c-bk">'+_gpYen(ad)+'</span>':dash)+((gs!=null||red)?'<span class="pf-stk-b">'+gcell+'</span>':'')+'</div>'
+  return '<div class="cell r mono pf-col" style="'+bgA+'" title="'+_spEsc(t)+'">'+(ad>0?'<span class="c-bk">'+_gpYen(ad)+'</span>':dash)+'</div>'
     +'<div class="cell r mono pf-col" style="'+bgA+'" title="'+_spEsc(t+(over?'\n⚠ 広告実績率が粗利率より大きい（広告費が粗利を上回っています）':''))+'">'+((ar!=null&&ad>0)?'<span class="c-'+(over?'r':_pfRkL('ar',ar))+'">'+ar.toFixed(1)+'%</span>':dash)+'</div>'; }   /* ★v1.1744★ */
 function _pfCells(p, ym, ag){ var bg='background:#fdf4e7;', bgN='background:#fdeff4;', endB='border-right:2px solid #f0d9b5;';
   var dash='<span style="color:var(--text3)">—</span>', v=_pfVals(p,ym,ag);
@@ -22123,8 +22123,7 @@ function _pfCells(p, ym, ag){ var bg='background:#fdf4e7;', bgN='background:#fde
     +cell(bg,t, sp('gr',v.rate,v.rate.toFixed(1)+'%'))
     +(_pfbMode()?_pfAdCells(p,ym,ag,v):'')   /* ★v1.1740★ */
     +(_pfbMode()
-      ? '<div class="cell r mono pf-col pf-stk" style="'+bgN+'" title="'+_spEsc(tn+((tot>0&&v.gp>0)?'\n粗利の％ ＝ 純利益 ÷ 粗利。粗利 '+_gpYen(v.gp)+' のうち、純利益が '+(v.net/v.gp*100).toFixed(1)+'%・広告実績が '+(v.ad/v.gp*100).toFixed(1)+'%':((tot>0)?'\n粗利が 0 以下なので、粗利の％は出せません':''))+'\n下の段の色：広告を使っている商品の中で、高い順に、上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤')+'">'+((tot>0||v.ad>0)?sp('n',v.net,_gpYen(v.net)):dash)
-          +((tot>0)?'<span class="pf-stk-b">'+(v.gp>0?(v.ad>0?sp('ngp',v.net/v.gp*100,(v.net/v.gp*100).toFixed(1)+'%'):'<span class="c-bk">100.0%</span>'):'<span class="c-r">赤字</span>')+'</span>':'')+'</div>'   /* ★v1.1747★ 純利益の金額の下に、点線で区切って 粗利の％ */
+      ? cell(bgN,tn, (tot>0||v.ad>0)?sp('n',v.net,_gpYen(v.net)):dash)   /* ★v1.1783★ 粗利の％（下の段）は出さない */
       : cell(bgN,tn, (tot>0||v.ad>0)?sp('n',v.net,_gpYen(v.net)):dash))
     +cell(bgN+endB,tn, v.nr!=null?sp('nr',v.nr,v.nr.toFixed(1)+'%'):dash); }
 /* ★v1.1710★ 粗利-基本データ：総売上の右に 原価・原価率・送料（粗利の前）。
@@ -22336,13 +22335,14 @@ function _ssPctKeydown(e,inp){ if(e.key==='Enter'||e.key==='ArrowDown'||e.key===
 function _pfSsTip(r){ var S=r&&r.ss; if(!S) return ''; return '\n【SS 値引き '+S.pct+'%】'+S.start.slice(5).replace('-','/')+'〜'+S.end.slice(5).replace('-','/')+' の値引きの売上 '+_gpYen(S.sales)+'：販売価格 '+_gpYen(S.base)+' → '+_gpYen(S.price)+'・粗利率 '+S.rate.toFixed(1)+'%'+(S.nSales>0?'\nふつうの値段の売上 '+_gpYen(S.nSales)+'：販売価格 '+_gpYen(S.nPrice)+'・粗利率 '+S.nRate.toFixed(1)+'%':'')+((S.edges&&S.edges.length)?'\n最初の日・最後の日は、1日の中に値引きとふつうの値段がまじるので、平均単価から分けています：'+S.edges.map(function(e){ return e.d.slice(5).replace('-','/')+' の '+_gpYen(e.s)+' のうち値引き '+_gpYen(e.sd); }).join('、'):''); }   /* ★v1.1738★ */
 /* ★v1.1731★ 粗利の見出し（総売上の右に足す列）。basic＝粗利-基本データの並び（原価・原価率・送料 → 粗利の4列）。SS・候補・実施のタブでも同じものを使う */
 /* ★v1.1747★ 2段の見出し（上下それぞれ並べ替えできる）。商品番号／商品管理番号 と同じ作り（.ch-stack / .ch-sub） */
+function _pfSortFix(){ if(_sortKey==='pfadgp') _sortKey='pfad'; else if(_sortKey==='pfnetgp') _sortKey='netprofit'; }   /* ★v1.1783★ */
 function _pfHd2(k1,l1,t1,k2,l2,t2,bgc,ex){ var sub=function(k,l,t){ return '<span class="ch-sub'+(_sortKey===k?' sort-'+_sortDir:'')+'" id="ch-'+k+'" onclick="sortBy(\''+k+'\')" title="'+t+'">'+l+'<i class="ss-ic"></i></span>'; };
   return '<div class="ch ch-stack r pf-col" style="align-items:center;gap:0;padding:1px 8px;background:'+bgc+(ex||'')+'">'+sub(k1,l1,t1)+sub(k2,l2,t2).replace('class="ch-sub','class="ch-sub pf-hd2b')+'</div>'; }
-function _pfHeadHtml(basic){ var hd=function(k,lab,bgc,tip,ex){ return '<div class="ch r pf-col'+(_sortKey===k?' sort-'+_sortDir:'')+'" id="ch-'+k+'" onclick="sortBy(\''+k+'\')" style="cursor:pointer;background:'+bgc+(ex||'')+'" title="'+tip+'">'+lab+'</div>'; };
+function _pfHeadHtml(basic){ _pfSortFix(); var hd=function(k,lab,bgc,tip,ex){ return '<div class="ch r pf-col'+(_sortKey===k?' sort-'+_sortDir:'')+'" id="ch-'+k+'" onclick="sortBy(\''+k+'\')" style="cursor:pointer;background:'+bgc+(ex||'')+'" title="'+tip+'">'+lab+'</div>'; };
   return (basic ? hd('pfcnt','件数','#ffd6cc','売上件数（注文の数）で並べ替え。下の小さい字は、売上個数').replace('pf-col','pf-col pfb-col')   /* ★v1.1767★ 総売上の右に 件数 */
     + hd('pfcost','原価','#e4dcff','総売上 ÷ 使った販売価格 × 1つの原価（使った販売価格＝平均単価に一番近い価格）').replace('pf-col','pf-col pfb-col')+hd('pfcostrate','原価率','#e4dcff','1つの原価 ÷ 販売価格',';border-right:2px solid #ddd6fe').replace('pf-col','pf-col pfb-col')+hd('pfship','送料','#c9f2e1','総売上 ÷ 使った販売価格 × 1つの送料（下は1つあたり）',';border-right:2px solid #a7f3d0').replace('pf-col','pf-col pfb-col')
     +hd('pfgp0','同梱検討前<br>粗利','#dcebb5','同梱分送料を足す前の粗利（送料を「個数 × 1個の送料」でそのまま引いた粗利）').replace('pf-col','pf-col pfb-col')   /* ★v1.1778★ 同梱検討前粗利 ＋ 同梱分送料 ＝ 同梱検討後粗利 の並び */
-    +hd('pfbundle','同梱分<br>送料','#dcebb5','まとめて送れたぶんの送料（粗利に足す）＝（売上個数 − 売上件数）× 1個あたりの送料。1件の注文で同じ商品を2個以上買われると、送料は1回ぶんで済むため').replace('pf-col','pf-col pfb-col')   /* ★v1.1771★ */ : '') + hd('profit',basic?'同梱検討後<br>粗利':'粗利','#f6dfbd',basic?'同梱検討前粗利 ＋ 同梱分送料。粗利率・純利益は、この粗利から出します':'総売上 × 粗利率')+hd('profitrate','粗利率','#f6dfbd','個別-粗利益確認の利益率（平均単価に一番近い販売価格）')+(basic ? _pfHd2('pfad','広告実績','全広告実績＋CA実績（純利益を出すときに、粗利から引く広告費）で並べ替え','pfadgp','粗利の％','広告実績 ÷ 粗利（粗利のうち、広告が何％を使ったか。大きいほど効率が悪い）で並べ替え','#cfe9d8')+hd('pfadrate','広告実績率','#cfe9d8','広告実績 ÷ 総売上。粗利率 − 広告実績率 ＝ 純利益率') : '')+(basic ? _pfHd2('netprofit','純利益','粗利 − 広告実績（全広告実績＋CA実績）で並べ替え','pfnetgp','粗利の％','純利益 ÷ 粗利（粗利のうち、純利益として残った割合。大きいほど良い）で並べ替え','#f5cfdd') : hd('netprofit','純利益','#f5cfdd','粗利 − 広告実績（全広告実績＋CA実績）'))+hd('netrate','純利益率','#f5cfdd','純利益 ÷ 総売上',';border-right:2px solid #f0d9b5'); }
+    +hd('pfbundle','同梱分<br>送料','#dcebb5','まとめて送れたぶんの送料（粗利に足す）＝（売上個数 − 売上件数）× 1個あたりの送料。1件の注文で同じ商品を2個以上買われると、送料は1回ぶんで済むため').replace('pf-col','pf-col pfb-col')   /* ★v1.1771★ */ : '') + hd('profit',basic?'同梱検討後<br>粗利':'粗利','#f6dfbd',basic?'同梱検討前粗利 ＋ 同梱分送料。粗利率・純利益は、この粗利から出します':'総売上 × 粗利率')+hd('profitrate','粗利率','#f6dfbd','個別-粗利益確認の利益率（平均単価に一番近い販売価格）')+(basic ? hd('pfad','広告実績','#cfe9d8','全広告実績＋CA実績（純利益を出すときに、粗利から引く広告費）')+hd('pfadrate','広告実績率','#cfe9d8','広告実績 ÷ 総売上。粗利率 − 広告実績率 ＝ 純利益率') : '')+hd('netprofit','純利益','#f5cfdd','粗利 − 広告実績（全広告実績＋CA実績）')   /* ★v1.1783★ 広告実績・純利益の下の「粗利の％」をやめて、1行に */+hd('netrate','純利益率','#f5cfdd','純利益 ÷ 総売上',';border-right:2px solid #f0d9b5'); }
 /* ★v1.1731★ SS（3・6・9・12月）と、セール候補・マラソン実施のタブ：総売上〜値引き後ROAS の所を、粗利-基本データと同じ列・同じ数字にする */
 function _pfSubOn(){ try{ return typeof _currentTab!=='undefined' && !!_currentTab && ((_currentTab in SS_TABS) || (_currentTab in MARATHON_TABS)); }catch(e){ return false; } }
 function _pfHeaderSync(){ var h=document.querySelector('#tab-products .col-header'); if(!h) return; var on=_pfOn();
