@@ -1273,7 +1273,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1787</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1788</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -9731,8 +9731,13 @@ async function _skuPublish(){
   }catch(e){}
   return false; }
 function _cpaKey(){ return 'adcheck_coupon_advance_'+(_shopScope()||'yukaiya'); }
-function _cpaLoad(){ try{ const s=localStorage.getItem(_cpaKey()); couponAdvanceRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceRows=[]; } }
-function _cpaSave(){ try{ localStorage.setItem(_cpaKey(), JSON.stringify(couponAdvanceRows)); }catch(e){} try{ _caMonthCache={}; }catch(e){} try{ _cpaPublishDebounced(); }catch(e){} }
+/* ★v1.1788★ クーポンのデータは「メモリの上」を正とする。
+   ブラウザの保存場所（localStorage）がいっぱいだと、保存に失敗しても何も言わずに進み、
+   次のファイルを読むときに古い保存から読み直して、取り込んだ日が消えていた（241日ぶん入れても数日しか入らない）。
+   保存に失敗したら _cpaMemI／_cpaMemK を立てて、それ以後は古い保存から読み直さない。GitHub へはメモリの上のデータを送る */
+var _cpaMemI=false, _cpaMemK=false;
+function _cpaLoad(){ if(_cpaMemI && typeof couponAdvanceRows!=='undefined' && couponAdvanceRows && couponAdvanceRows.length) return; try{ const s=localStorage.getItem(_cpaKey()); couponAdvanceRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceRows=[]; } }
+function _cpaSave(){ try{ localStorage.setItem(_cpaKey(), JSON.stringify(couponAdvanceRows)); _cpaMemI=false; }catch(e){ _cpaMemI=true; } try{ _caMonthCache={}; }catch(e){} try{ _cpaPublishDebounced(); }catch(e){} }
 // \u2500\u2500 \u00A73 \u767B\u9332\u6E08\u307FKW\uFF08\u73FE\u5728\u30BB\u30C3\u30C8\u3055\u308C\u3066\u3044\u308B\u5168KW\uFF09\u30B9\u30CA\u30C3\u30D7\u30B7\u30E7\u30C3\u30C8 \u2500\u2500
 // rpp_item_keyword_*.csv \u3092\u53D6\u308A\u8FBC\u307F\u3001\u5546\u54C1\u3054\u3068\u306E\u73FE\u5728\u30BB\u30C3\u30C8KW\u3092\u4FDD\u6301\u3002\u51FA\u7A3F\u4E2D/\u505C\u6B62 \u5224\u5B9A\u306B\u4F7F\u7528\uFF08\u6700\u65B0\u6708\u306E\u307F\uFF09\u3002
 var _currentKwSnap = { date:'', byCode:{} };
@@ -10137,8 +10142,8 @@ function renderCpa(){
 }
 let couponAdvanceKwRows = [];
 function _cpaKwKey(){ return 'adcheck_coupon_advance_kw_'+(_shopScope()||'yukaiya'); }
-function _cpaLoadKw(){ try{ const s=localStorage.getItem(_cpaKwKey()); couponAdvanceKwRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceKwRows=[]; } }
-function _cpaSaveKw(){ try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); }catch(e){} try{ _cpaPublishDebounced(); }catch(e){} }
+function _cpaLoadKw(){ if(_cpaMemK && typeof couponAdvanceKwRows!=='undefined' && couponAdvanceKwRows && couponAdvanceKwRows.length) return; try{ const s=localStorage.getItem(_cpaKwKey()); couponAdvanceKwRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceKwRows=[]; } }
+function _cpaSaveKw(){ try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; } try{ _cpaPublishDebounced(); }catch(e){} }
 function _cpaGhFile(){ return `${_shopDataDir()}/coupon_advance.json`; }
 let _cpaPubTimer=null;
 function _cpaPublishDebounced(){ if(_cpaPubTimer) clearTimeout(_cpaPubTimer); _cpaPubTimer=setTimeout(function(){ try{ _cpaPublish(); }catch(e){} }, 1500); }
@@ -10151,8 +10156,8 @@ async function _cpaFetch(){
     if(obj && (Array.isArray(obj.item)||Array.isArray(obj.kw))){
       couponAdvanceRows = Array.isArray(obj.item)?obj.item:[];
       couponAdvanceKwRows = Array.isArray(obj.kw)?obj.kw:[];
-      try{ localStorage.setItem(_cpaKey(), JSON.stringify(couponAdvanceRows)); }catch(e){}
-      try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); }catch(e){}
+      try{ localStorage.setItem(_cpaKey(), JSON.stringify(couponAdvanceRows)); _cpaMemI=false; }catch(e){ _cpaMemI=true; }   /* ★v1.1788★ */
+      try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; }
       try{ _caMonthCache={}; }catch(e){}
       return true;
     }
