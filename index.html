@@ -1114,7 +1114,7 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 .spi-bad{margin-bottom:10px;padding:10px 12px;border-radius:8px;background:#fef2f2;border:2px solid #f87171;font-size:12px;color:#7f1d1d;line-height:1.6}.spi-bad-h{font-size:13px;font-weight:800;color:#b91c1c;margin-bottom:2px}.spi-bad-l{font-family:'DM Mono',monospace;font-size:11px;color:#991b1b;margin-top:4px}.spi-bad-ok{display:block;margin-top:6px;font-size:11.5px;color:#475569;cursor:pointer}.sp-ok:disabled{background:#cbd5e1;border-color:#cbd5e1;cursor:not-allowed}
 .sc-sy{font-family:'DM Mono',monospace;font-size:10px;color:#94a3b8;padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-folded .sc-sy{display:none}.sc-sy-k{font-family:'Noto Sans JP',sans-serif;font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border-radius:3px;padding:0 4px;margin-right:5px}   /* ★v1.1656★ システム連携用SKU番号は「セット商品コード」と呼ぶ */   /* ★v1.1654★ 件数チェック・システム連携用SKU番号 */
 .kwm-td{cursor:pointer;max-width:150px;min-width:46px;padding:2px 6px!important;text-align:left!important;border-left:1px solid #e5e7eb}
-.kwm-td:hover{background:#fefce8!important}#tab-mar-watch .kwm-td{max-width:96px;min-width:28px;text-align:center!important}#tab-mar-watch .kwm-td.kwm-on{text-align:left!important}#tab-mar-watch .kwm-t{max-width:96px}/* ★v1.1795★ 注視分-KW一覧のメモはせまく */.kwm-ic{color:#cbd5e1;font-size:13px}.kwm-td:hover .kwm-ic{color:#a16207}
+.kwm-td:hover{background:#fefce8!important}#tab-mar-watch .kwm-td,#tab-kw-all .kwm-td{max-width:96px;min-width:28px;text-align:center!important}#tab-mar-watch .kwm-td.kwm-on,#tab-kw-all .kwm-td.kwm-on{text-align:left!important}#tab-mar-watch .kwm-t,#tab-kw-all .kwm-t{max-width:96px}/* ★v1.1795★ 注視分-KW一覧のメモはせまく */.kwm-ic{color:#cbd5e1;font-size:13px}.kwm-td:hover .kwm-ic{color:#a16207}
 .kwm-td.kwm-on{background:#fef9c3!important}.kwm-t{display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:600;color:#713f12}
 .kwm-pop{position:fixed;z-index:10060;width:300px;background:#fff;border:1px solid #facc15;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px}
 .kwm-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.kwm-h b{color:#a16207;font-size:12px}.kwm-kw{font-size:11px;color:#475569;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1280,7 +1280,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1799</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1800</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13430,6 +13430,7 @@ var _kwAllSort='spend';
 var _kwAllSortDir='desc';   // ★v1.1494★ 見出しの並べ替え（商品番号・商品管理番号・初回販売日・リニュ日）の向き
 function _kwAllSortBy(k,w){ if(_kwAllSort===k){ _kwAllSortDir=(_kwAllSortDir==='desc')?'asc':'desc'; } else { _kwAllSort=k; _kwAllSortDir='desc'; } if(w) renderKwWatch(); else renderKwAllData(); }
 var _kwAllExclMaru=true;
+var _kwAllMemoOnly=false, _kwWatchMemoOnly=false;   /* ★v1.1800★ ［メモあり］：メモを書いた KW だけを出す（KW-全体データ／注視分-KW一覧）。入れている間は ◎ も隠さない */
 var _kwAllSearch=''; // KW-全体データの検索語（入力時のみ実績0の登録KWも表示）
 var _kwAllPeriod='day'; // （v1.1567まで）'day'=当日(最新月) / 'month'=前月(満了)。★v1.1568★ からは _kwAllPer を使う
 /* ★v1.1568★ KW-全体データの期間：日別（1日）／月別（1か月）／期間指定（開始日〜終了日）。''＝最新。保存しない（開いたときは今月）
@@ -14095,6 +14096,8 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   });
   const _key=_kwAllSort;
   var _exM=_tw?_kwWatchExclMaru:_kwAllExclMaru, _srch=_tw?_kwWatchSearch:_kwAllSearch;   /* ★v1.1575★ */
+  var _mo=_tw?_kwWatchMemoOnly:_kwAllMemoOnly;   /* ★v1.1800★ */
+  if(_mo) _exM=false;
   if(_exM && !cfg.watchOnly){ rows=rows.filter(function(o){ return o.kind!=='maru40'; }); }
   if(cfg.watchOnly){
     rows=rows.filter(function(o){ return _isWatched(o.code,o.kw); });
@@ -14113,6 +14116,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
     });
     if(_exM){ rows=rows.filter(function(o){ return o.kind!=='maru40'; }); }   /* ★v1.1575★ 注視の ◎以外 */
   }
+  if(_mo){ rows=rows.filter(function(o){ return !!_kmGet(o.code,o.kw); }); }   /* ★v1.1800★ メモあり */
   if(_srch){ var _sq=_srch.toLowerCase(); rows=rows.filter(function(o){ var _in=(productCache[o.code]&&productCache[o.code].itemNumber)||''; return (((o.kw||'')+' '+(o.name||'')+' '+(o.code||'')+' '+_in).toLowerCase()).indexOf(_sq)>=0; }); }
   var _txtSort={itemnum:1,code:1,firstsale:1,renewal:1};
   if(_txtSort[_key]){
@@ -14154,7 +14158,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   _xrKs.forEach(function(k){ var C=XR_COL[k], o2=_xrc[k]; var _kk=(k==='l30'?'roasl30':'roass30'), _on2=(_kwAllSort===_kk); h+='<th class="kwh-th'+(_on2?(' sort-'+_kwAllSortDir):'')+'" onclick="_kwAllSortBy(\''+_kk+'\','+_tw+')" style="'+_H+';background:'+C.bg+';box-shadow:inset 0 -2px 0 '+C.c+'" title="'+XR_NAME[k]+'：'+_xrYmd(o2.s)+'〜'+_xrYmd(o2.e)+'\n'+XR_TIP[k]+'\n（押すと並べ替え）">ROAS'+_si+'<div style="font-size:9px;font-weight:700;color:'+C.t+'">'+XR_NAME[k]+'</div></th>'; });   /* ★v1.1568★ */
   h+='<th'+_st('pshare','当商品内で占める割合')+' style="'+_H+';background:#f8dcb8;color:#b45309">当商品内で<br>占める割合'+_si+'</th>';
   h+='<th'+_st('mclick',(_rng?'CL合計':'月CL合計'))+' style="'+_H+';background:#e4eefb">'+(_rng?'CL合計':'月CL合計')+_si+'</th>';   /* ★v1.1578★ CP→CL */   /* ★v1.1575★ 名前を変えた */
-  var _ck=['num','code','prodkw','kwvol','spend','sales','salesroas','cvr','roas'].concat(_xrKs.map(function(k){ return k==='l30'?'roasl30':'roass30'; })).concat(['share','mclick','recent3','gui','act','pred','mark','sale']).concat(cfg.watchOnly?['memo']:[]).concat(['watch']);   /* ★v1.1795★ 注視分-KW一覧だけ、注視の左にメモの列 */
+  var _ck=['num','code','prodkw','kwvol','spend','sales','salesroas','cvr','roas'].concat(_xrKs.map(function(k){ return k==='l30'?'roasl30':'roass30'; })).concat(['share','mclick','recent3','gui','act','pred','mark','sale','memo','watch']);   /* ★v1.1795★ 注視分-KW一覧だけ、注視の左にメモの列 */
   window._kwColKeysBy=window._kwColKeysBy||{}; window._kwColKeysBy[cfg.containerId]=_ck; if(!cfg.watchOnly) window._kwAllColKeys=_ck;   /* ★v1.1575★ 表ごとの列の並び */
   h+='<th'+_st('recent3','直近3日CL数')+' style="'+_H+';background:#e4eefb">直近3日<br>CL数'+_si+'</th>';
   h+='<th'+_st('gui','目安')+' style="'+_H+';background:#ede4fb;color:#7c3aed">目安'+_si+'</th>';
@@ -14162,7 +14166,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   h+='<th style="'+_H+';background:#eef2ff;color:#1d4ed8;width:1%" title="［予測］目安CPCの予測　［詳細］このKWの KW-個別推移 を開く">確認</th>';   /* ★v1.1587★ 詳細→KW-個別推移モーダル */   /* ★v1.1584★ 見出し 目安CP→確認 */   /* ★v1.1575★ 予測・詳細はここへ */
   h+='<th style="'+_H+';background:var(--surface)">判定</th>';   /* ★v1.1575★ 判定は注視のすぐ左 */
   h+='<th style="'+_H+';background:var(--surface);width:52px" title="マラソン/SS の「候補」が押されている商品は「候補」">セール</th>';   /* ★v1.1626★ 注視の左 */
-  if(cfg.watchOnly) h+='<th style="'+_H+';background:#fef9c3;color:#854d0e;width:1%" title="KWごとのメモ。押すと書ける（商品-当日データ・KW-個別推移のメモと同じもの）">メモ</th>';   /* ★v1.1795★ */
+  h+='<th style="'+_H+';background:#fef9c3;color:#854d0e;width:1%" title="KWごとのメモ。押すと書ける（商品-当日データ・KW-個別推移のメモと同じもの）">メモ</th>';   /* ★v1.1795★ */
   h+='<th style="'+_H+';background:var(--surface);color:#dc2626">注視</th>';
   h+='</tr></thead><tbody>';
   rows.forEach(function(o){
@@ -14187,7 +14191,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
         +'<button title="このKWの KW-個別推移 を開く（Ctrlを押しながらで、商品-当日データを別のタブで開く）" data-code="'+_kwEsc(o.code)+'" data-kw="'+_kwEsc(o.kw)+'" onauxclick="if(event.button===1){event.preventDefault();_kwOpenTodayTab(this.dataset.code);}" onclick="if(event.ctrlKey||event.metaKey){_kwOpenTodayTab(this.dataset.code);return;} _kwOpenTrendExt(this,'+_tw+')" style="width:38px;height:22px;padding:0;border-radius:4px;border:none;background:#ea580c;color:#fff;font-weight:700;font-size:10px;cursor:pointer;flex:none">詳細</button></div></td>'   /* ★v1.1579★ 予測・詳細を小さく（50×30 → 38×22） */
       +'<td style="'+_T+';font-family:\'DM Mono\',monospace">'+(o.stop?'<span style="font-family:\'Noto Sans JP\',sans-serif;font-size:10px">'+(o.stopPl?'停止予定':'停止済')+'</span>':o.zero?_taiouMarkGlyph(o.kind):_kwiMkM(o.act,o.gui,o.streak))+'</td>'   /* ★v1.1604★ 止めたKWは 停止済 */   /* ★v1.1577★ 判定のマークは前の字体のまま（大きさが変わらないように） */
       +'<td style="'+_T+'">'+_saleChip(o.code)+'</td>'   /* ★v1.1626★ セール（注視の左） */
-      +(cfg.watchOnly?_kmTd(o.code,o.kw):'')   /* ★v1.1795★ メモ（注視の左） */
+      +_kmTd(o.code,o.kw)   /* ★v1.1795★ メモ（注視の左）。★v1.1800★ KW-全体データにも出す */
       +'<td style="'+_T+'"><input type="checkbox" data-code="'+_kwEsc(o.code)+'" data-kw="'+_kwEsc(o.kw)+'" onchange="_toggleWatchEl(this)"'+(_isWatched(o.code,o.kw)?' checked':'')+(o.stop?(' disabled title="'+(o.stopPl?'停止予定のKWなので注視できません':'止めたKWなので注視できません')+'"'):'')+' style="width:16px;height:16px;cursor:'+(o.stop?'not-allowed':'pointer')+'"></td>'
       +'</tr>';
   });
@@ -14196,10 +14200,12 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _onSt='font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;border:1px solid #00897B;background:#00897B;color:#fff;white-space:nowrap';
   var _offSt='font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text3);white-space:nowrap';
   var _mv=_tw?'_kwWatchExclMaru':'_kwAllExclMaru';
+  var _mov=_tw?'_kwWatchMemoOnly':'_kwAllMemoOnly';
   /* ★v1.1603★ ［◎以外｜全KW］をくっつけた切り替えにした（旧：◎以外・◎含み の離れた2つ） */
   var _segL=';border-radius:6px 0 0 6px', _segR=';border-radius:0 6px 6px 0;margin-left:-1px';
   var _mSt=';height:26px;box-sizing:border-box;font-size:11.5px;font-weight:700;padding:0 12px;font-family:inherit';   /* ★v1.1793★ 字の大きさ・太さ・高さを、上の行の「期間指定」ボタン（.kp-btn）と同じに */
   var _maruToggle='<div style="display:inline-flex;margin-right:12px"><button onclick="'+_mv+'=true; '+_reRender+';" title="判定が◎のKWを隠して出す" style="'+(_exM?_onSt:_offSt)+_mSt+_segL+'">◎以外</button><button onclick="'+_mv+'=false; '+_reRender+';" title="◎のKWも含めて全部出す" style="'+(_exM?_offSt:_onSt)+_mSt+_segR+'">全KW</button></div>';
+  var _memoBtn='<button onclick="'+_mov+'=!'+_mov+'; '+_reRender+';" title="'+(_mo?'メモありの絞りこみを外す':'メモを書いた KW だけを出す（◎のKWも出ます）')+'" style="'+(_mo?'background:#facc15;color:#713f12;border:1px solid #eab308':_offSt)+_mSt+';border-radius:6px;margin-right:12px;white-space:nowrap">📝 メモあり</button>';   /* ★v1.1800★ */
   /* ★v1.1568★ 期間：［日別 ▾］［月別 ▾］［期間指定］ と ［ROASの列：直近30日・確定30日］ */
   var _periodToggle='', _roasBlk2='';
   if(_P){
@@ -14239,7 +14245,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _row1, _row2;
   if(true){   /* ★v1.1568★ ★v1.1575★ 注視も同じ並び。1段目：件数・期間・ROASの列（右に項目調整）／2段目：検索・◎・並べ替え（右に色の説明） */
     _row1='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+_countLbl+_periodToggle+'</div>'+_colBtn+'</div>';
-    _row2='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:0;flex-wrap:wrap">'+_maruToggle+_searchBox+'<span style="font-size:11px;color:var(--text3);margin-right:6px">並べ替え</span>'+sortSel+_roasBlk2+'</div><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+_roasLeg+_shareLeg+'</div></div>';
+    _row2='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:0;flex-wrap:wrap">'+_maruToggle+_memoBtn+_searchBox+'<span style="font-size:11px;color:var(--text3);margin-right:6px">並べ替え</span>'+sortSel+_roasBlk2+'</div><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'+_roasLeg+_shareLeg+'</div></div>';
   } else {
   _row1='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+_countLbl+_periodToggle+_searchBox+_maruToggle+'<span style="font-size:11px;color:var(--text3)">並べ替え</span>'+sortSel+'</div>'+_colBtn+'</div>';
   // 2段目：配色の凡例
