@@ -1280,7 +1280,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1800</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1801</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -9174,10 +9174,10 @@ function _renderMonthlyFy(rows){
   /* 1か月ぶんの数字。c＝1〜N日だけ（今月が途中のとき）*/
   var M=function(ym,c){ var tot=(c?totC[ym]:totF[ym])||0, r=(c?rowCut[ym]:rowBy[ym])||null; if(!(tot>0)&&!r) return null; var rr=r||{code:ym,spend:0,sales:0}, P={gp:null,net:null,ad:(rr.spend||0)}; try{ P=_pfMonCalc(rr,tot,c||0); }catch(e){}
     return {tot:tot, as:rr.sales||0, ad:P.ad||0, gp:P.gp, net:P.net}; };
-  var KEYS=[['tot','総売上'],['as','広告売上'],['ad','広告実績'],['roas','売上ROAS'],['gp','粗利'],['net','純利益']];
+  var KEYS=[['tot','総売上'],['as','広告売上'],['ad','広告実績'],['roas','売上ROAS'],['gp','粗利'],['net','純利益'],['nr','純利益率']];   /* ★v1.1801★ いちばん右に 純利益率（純利益 ÷ 総売上） */
   var roas=function(o){ return (o&&o.ad>0&&o.tot>0)?o.tot/o.ad*100:null; };
-  var val=function(o,k){ if(!o) return null; return k==='roas'?roas(o):o[k]; };
-  var fmtV=function(v,k){ if(v==null) return '<span style="color:#cbd5e1">—</span>'; if(k==='roas') return Math.round(v).toLocaleString()+'%'; return (v<0?'−':'')+'¥'+Math.abs(Math.round(v)).toLocaleString(); };
+  var val=function(o,k){ if(!o) return null; if(k==='nr') return (o.net!=null&&o.tot>0)?o.net/o.tot*100:null; return k==='roas'?roas(o):o[k]; };
+  var fmtV=function(v,k){ if(v==null) return '<span style="color:#cbd5e1">—</span>'; if(k==='roas') return Math.round(v).toLocaleString()+'%'; if(k==='nr') return (v<0?'−':'')+Math.abs(v).toFixed(1)+'%'; return (v<0?'−':'')+'¥'+Math.abs(Math.round(v)).toLocaleString(); };
   /* ★v1.1777★ 月の数字の色：「通常」の表と同じ5段階（上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤）。
      くらべる相手は、データのある全部の月（途中の月＝いちばん新しい月は入れない。その月の数字は黒）。広告実績だけは、少ないほうが良い。合計・平均の行は黒のまま */
   var POOL={}; KEYS.forEach(function(K){ POOL[K[0]]=[]; });
@@ -9187,7 +9187,7 @@ function _renderMonthlyFy(rows){
     if(idx<Math.ceil(n*0.10)) return 'g1'; if(idx<Math.ceil(n*0.20)) return 'g2'; if(idx>=Math.floor(n*0.90)) return 'r'; if(idx>=Math.floor(n*0.80)) return 'o'; return 'bk'; };
   var fmtC=function(v,k,on){ var h=fmtV(v,k); if(!on||v==null) return h; var r=rank(v,k); return r==='bk'?h:'<span class="c-'+r+'">'+h+'</span>'; };
   /* 前年比の小さい字。広告実績だけは、増えても減っても色を付けない */
-  var cmp=function(a,b,k){ if(a==null||b==null||!(Math.abs(b)>0)) return ''; var d; if(k==='roas'){ d=a-b; return '<span class="fy-c '+(d>=0?'up':'dn')+'">'+(d>=0?'+':'−')+Math.abs(Math.round(d)).toLocaleString()+'pt</span>'; }
+  var cmp=function(a,b,k){ if(a==null||b==null||!(Math.abs(b)>0)) return ''; var d; if(k==='nr'){ d=a-b; return '<span class="fy-c '+(d>=0?'up':'dn')+'">'+(d>=0?'+':'−')+Math.abs(d).toFixed(1)+'pt</span>'; } if(k==='roas'){ d=a-b; return '<span class="fy-c '+(d>=0?'up':'dn')+'">'+(d>=0?'+':'−')+Math.abs(Math.round(d)).toLocaleString()+'pt</span>'; }
     if(b<0||a<0){ d=a-b; return '<span class="fy-c '+(d>=0?'up':'dn')+'">'+(d>=0?'+':'−')+'¥'+Math.abs(Math.round(d)).toLocaleString()+'</span>'; }
     d=(a/b-1)*100; return '<span class="fy-c '+(k==='ad'?'nu':(d>=0?'up':'dn'))+'">'+(d>=0?'+':'−')+Math.abs(d).toFixed(1)+'%</span>'; };
   var mF=_fyMonths(FY), mP=_fyMonths(PY), L=[], doneIdx=[];
@@ -9198,8 +9198,8 @@ function _renderMonthlyFy(rows){
   var compIdx=doneIdx.filter(function(i){ return !!L[i].B; }), useIdx=compIdx.length?compIdx:doneIdx;
   var dA=sum(useIdx.map(function(i){ return L[i].A; })), dB=sum(useIdx.map(function(i){ return L[i].B; })), fA=sum(L.map(function(x){ return x.A; })), fB=sum(L.map(function(x){ return x.B; }));
   var mlab=function(ym){ return (+ym.slice(4,6))+'月'; }, ylab=function(ym){ return ym.slice(0,4); };
-  var cellsA=function(A,B,cls,col){ return KEYS.map(function(K){ var k=K[0], v=val(A,k); return '<td class="fy-n'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtC(v,k,col)+cmp(v,val(B,k),k)+'</td>'; }).join(''); };
-  var cellsB=function(B,sub,cls,col){ return KEYS.map(function(K){ var k=K[0], v=val(B,k); return '<td class="fy-n fy-p'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtC(v,k,col)+(sub?'<span class="fy-c nu">'+(val(sub,k)!=null?fmtV(val(sub,k),k):'')+'</span>':'')+'</td>'; }).join(''); };
+  var cellsA=function(A,B,cls,col){ return KEYS.map(function(K){ var k=K[0], v=val(A,k); return '<td class="fy-n'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net'||k==='nr')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtC(v,k,col)+cmp(v,val(B,k),k)+'</td>'; }).join(''); };
+  var cellsB=function(B,sub,cls,col){ return KEYS.map(function(K){ var k=K[0], v=val(B,k); return '<td class="fy-n fy-p'+(cls||'')+(k==='tot'?' fy-tot':'')+((k==='gp'||k==='net'||k==='nr')&&v!=null&&v<0?' fy-neg':'')+'">'+fmtC(v,k,col)+(sub?'<span class="fy-c nu">'+(val(sub,k)!=null?fmtV(val(sub,k),k):'')+'</span>':'')+'</td>'; }).join(''); };
   var body='';
   for(var j=11;j>=0;j--){ var x=L[j];
     body+='<tr class="'+(x.fut?'fy-fut':'')+(x.part?' fy-part':'')+'"><td class="fy-m"><b>'+mlab(x.a)+'</b><span>'+ylab(x.a)+'</span>'+(x.part?'<i>途中 1〜'+cut+'日</i>':'')+'</td>'+cellsA(x.A, x.part?x.Bc:x.B, '', !x.part&&!x.fut)
@@ -9214,7 +9214,7 @@ function _renderMonthlyFy(rows){
   var noCost=(!_zk.data), note=noCost?(_zk.needKey?'原価のキーが入っていないので、粗利・純利益は出せません（個別-価格入力の 🔑 から入れられます）':(_zk.loading?'原価を読んでいます…（読めたら粗利・純利益が出ます）':'原価が読めていないので、粗利・純利益は出せません')):'';
   wrap.innerHTML='<div class="fy-bar"><b>年度別</b><span>年度は '+FY_START_MONTH+'月〜翌年'+(FY_START_MONTH-1)+'月</span><label>見る年度 <select onchange="setFySel(this.value)">'+fys.map(function(f){ return '<option value="'+f+'"'+(f===FY?' selected':'')+'>'+f+'年度</option>'; }).join('')+'</select></label><span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない　｜　数字の色：<span class="c-g1">上位10%</span>・<span class="c-g2">上位20%</span>・<span class="c-o">下位20%</span>・<span class="c-r">下位10%</span></span>'+(note?'<span class="fy-note">'+note+'</span>':'')+'</div>'
     +'<table class="fy-tbl"><thead><tr><th colspan="'+(KEYS.length+1)+'" class="fy-h fy-ha">'+FY+'年度<span>'+per(FY)+'</span></th><th colspan="'+(KEYS.length+1)+'" class="fy-h fy-hp fy-div">'+PY+'年度<span>'+per(PY)+'（1つ前の年度）</span></th></tr><tr>'+head(FY,' fy-ha2')+head(PY,' fy-hp2').replace('fy-m fy-hp2','fy-m fy-hp2 fy-div')+'</tr></thead><tbody class="fy-sum">'+foot+'</tbody><tbody>'+body+'</tbody></table>'   /* ★v1.1746★ 合計2つと平均を、一番上（見出しのすぐ下）へ */
-    +'<div class="fy-ft">・広告実績＝RPPの実績額＋CA実績。売上ROAS＝総売上 ÷ 広告実績。純利益＝粗利 − 広告実績。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。'+(cut?'<br>・'+(+latest.slice(4,6))+'月は 1〜'+cut+'日 までのデータです。この月の前年比だけ、1つ前の年の 1〜'+cut+'日 と比べています（右の表の小さい字）。':'')+'</div>'; }
+    +'<div class="fy-ft">・広告実績＝RPPの実績額＋CA実績。売上ROAS＝総売上 ÷ 広告実績。純利益＝粗利 − 広告実績。純利益率＝純利益 ÷ 総売上。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。'+(cut?'<br>・'+(+latest.slice(4,6))+'月は 1〜'+cut+'日 までのデータです。この月の前年比だけ、1つ前の年の 1〜'+cut+'日 と比べています（右の表の小さい字）。':'')+'</div>'; }
 // ★v1.1467★ 月の途中なら、過去の月も同じ日数（1〜N日）にそろえて表示できる（初期は「月全体」）
 let _monthlyDayMode = 'full', _monthlyDayCut = 0;
 function _monthlyLatestCut(){ let mx = ''; (dailyRows || []).forEach(r => { if (!r.isPeriod && /^\d{8}$/.test(String(r.code)) && r.code > mx) mx = String(r.code); }); if (!mx) return 0;
