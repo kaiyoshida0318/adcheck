@@ -1280,7 +1280,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1804</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1805</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1936,7 +1936,7 @@ _adcMark('script');
           <button class="kt-act main" onclick="_openDailyWorkPages()" title="当日の広告調整に使う 楽天市場/RMS/ADcheck の各ページを新しいタブで一括オープン">↗ 必要ページ一括オープン</button>
         </div>
         <div class="kt-row">
-          <div class="kt-seg" title="表の数字の期間"><span class="kt-lbl">期間</span><button id="kwTblPeriodD1" class="kt-btn" onclick="setKwTblPeriod('d1')">当日</button><button id="kwTblPeriodDay" class="kt-btn" onclick="setKwTblPeriod('day')">当月</button><button id="kwTblPeriodMonth" class="kt-btn" onclick="setKwTblPeriod('month')">前月(満了)</button></div>
+          <div class="kt-seg" title="表の数字の期間"><span class="kt-lbl">期間</span><button id="kwTblPeriodD1" class="kt-btn" onclick="setKwTblPeriod('d1')">当日</button><button id="kwTblPeriodDay" class="kt-btn" onclick="setKwTblPeriod('day')">当月</button><button id="kwTblPeriodMonth" class="kt-btn" onclick="setKwTblPeriod('month')">前月(満了)</button><button id="kwTblPeriodRange" class="kt-btn kt-rng-btn" onclick="_kwTblRangeOpen(this)">期間指定</button></div>
           <div id="kwTblXrGrp" class="kt-seg" title="ROASの列を足して出します（ほかの列は変わりません）"><span class="kt-lbl">ROASの列</span><button id="kwTblXrL30" class="kt-btn" onclick="_kwTblXrToggle('l30')"></button><button id="kwTblXrS30" class="kt-btn" onclick="_kwTblXrToggle('s30')"></button></div>
           <span id="kwTblPeriodInfo" class="kt-info" style="display:none"></span>
           <span class="kt-sp"></span>
@@ -13119,7 +13119,7 @@ function _kwiXrOf(P,gL){ if(!P) return null; if(P.k==='dd') return {k:'dd',s:P.d
 function _kwiSyncMonth(){ var code=_kwIndivCode; if(!code) return; if(_kwiPerCode!==code){ _kwiPer=null; _kwiPerCode=code; }
   _syncKwIndivMonths(); var g=document.getElementById('kwIndivMonth'), gl=document.getElementById('kwIndivMonthLbl'); if(g) g.style.display='none'; if(gl) gl.style.display='none';   /* 月は表の「月を選ぶ」で選ぶので、上の欄は隠す */
   var ms=_kwIndivMonths(code); if(!g||!ms.length) return; var gL=_kwIdxGet().L, gYm=_kwiYmOf(gL), t;
-  if(_kwiPer) t=(_kwiPer.k==='om')?_kwiPer.ym:_kwiYmOf(_kwiPer.d);
+  if(_kwTblPeriodMode==='range'&&_kwTblRange) t=_kwiYmOf(_kwTblRange.e>gL&&gL?gL:_kwTblRange.e);   /* ★v1.1805★ 下のグラフの月は、期間指定の終わりの日の月 */
   else if(_kwTblPeriodMode==='month'){ var y=+gYm.slice(0,4), mo=+gYm.slice(4,6)-1; if(mo<1){ mo=12; y--; } t=y+String(mo).padStart(2,'0'); }
   else t=gYm;
   g.value=(ms.indexOf(t)>=0)?t:ms[0]; }
@@ -13128,8 +13128,8 @@ function _kwiPickHtml(code){ var ms=_kwIndivMonths(code), P=_kwiPer, L=_kwIdxGet
   var mo='<select class="kt-in kwi-pick'+(P&&P.k==='om'?' on':'')+'" onchange="_kwiPickMonth(this.value)" title="ほかの月の表を見る（その月の1日〜月末）"><option value="">月を選ぶ</option>'+ms.map(function(y){ return '<option value="'+y+'"'+(P&&P.k==='om'&&P.ym===y?' selected':'')+'>'+y.slice(0,4)+'/'+y.slice(4,6)+'</option>'; }).join('')+'</select>';
   var dy='<input type="date" class="kt-in kwi-pick'+(P&&P.k==='dd'?' on':'')+'" value="'+(P&&P.k==='dd'?P.d:'')+'" min="'+d0+'" max="'+(d1||L||'')+'" onchange="_kwiPickDay(this.value)" title="1日だけの表を見る（日別のグラフの棒を押しても選べます）">';
   return '<div class="kt-seg" title="この画面だけの期間（商品-当日データは変わりません）"><span class="kt-lbl">ほかの期間</span>'+mo+dy+(P?'<button class="kt-btn" onclick="_kwiPickMonth(\'\')" title="選んだ月・日をやめる">✕</button>':'')+'</div>'; }
-function _kwiPickMonth(ym){ _kwiPer=ym?{k:'om',ym:ym}:null; _kwiPerCode=_kwIndivCode; renderKwIndiv(); }
-function _kwiPickDay(d){ _kwiPer=d?{k:'dd',d:d}:null; _kwiPerCode=_kwIndivCode; renderKwIndiv(); }
+function _kwiPickMonth(ym){ if(!ym){ _kwTblRangeOff(); return; } var y=+ym.slice(0,4), m=+ym.slice(4,6), last=new Date(y,m,0).getDate(); _kwTblRangeSet(ym.slice(0,4)+'-'+ym.slice(4,6)+'-01', ym.slice(0,4)+'-'+ym.slice(4,6)+'-'+String(last).padStart(2,'0')); }   /* ★v1.1805★ 期間指定に置きかえ */
+function _kwiPickDay(d){ if(!d){ _kwTblRangeOff(); return; } _kwTblRangeSet(d,d); }
 /* ★v1.1720★ 商品-個別データ：KWごとのグラフの上に「日別｜月別」 */
 function _kwiGraphBar(daily, rows){ var sel=document.getElementById('kwIndivMonth'), ym=(sel&&sel.value)||'', ml=ym?(+ym.slice(4,6))+'月':'';
   var B=function(on,t,v){ return '<button class="kt-btn'+(on?' on':'')+'" style="'+(on?'background:#00897B;':'')+'" onclick="setKwIndivPeriod(\''+v+'\')">'+t+'</button>'; };
@@ -13248,11 +13248,10 @@ function renderKwIndiv(){
       /* ★v1.1585★ 最新の月を見ているときは、表を 商品-当日データ と同じもの（_buildKwTableBlock）にする。マークの意味は右に残す。下のKW別の棒グラフは今までどおり */
       try{ const _ms=_kwIndivMonths(code); const _selYm=(document.getElementById('kwIndivMonth'+_S)||{}).value||_ms[0]||''; const _gL0=_kwIdxGet().L, _gYm=_gL0?_gL0.slice(0,4)+_gL0.slice(5,7):''; if(_S===''||(_selYm && _selYm===_ms[0] && (!_gYm || _selYm===_gYm))){ if(!_kwTblPeriodTouched) _kwTblPeriodMode=_kwTblAutoPeriod(); const _gL=_kwIdxGet().L;   /* ★v1.1721★ 商品-個別データは、いつも 商品-当日データと同じ表（月・日も選べる） */   /* ★v1.1720★ 期間ボタン（当日・当月・前月）は、選んだ月が店の最新の月のときだけ。広告が前の月で終わった商品は、その月の表 */ const _bx=_kwTblXrBuild(_gL);
         /* ★v1.1592★ 期間（当日／当月／前月）と ROASの列 のボタンを、商品-当日データと同じものにする（設定も共通） */
-        const _kx=(_S===''&&_kwiPer)?_kwiXrOf(_kwiPer,_gL):null; const _blk=_buildKwTableBlock(code,true,0,'kwi'+_S,(!_kx&&_kwTblPeriodMode==='month'),_kx||((_kwTblPeriodMode==='d1'&&_gL)?{k:'d1',s:_gL,e:_gL,keepVol:true}:null),_bx);
+        const _blk=_buildKwTableBlock(code,true,0,'kwi'+_S,(_kwTblPeriodMode==='month'),_kwTblXrNow(_gL),_bx);
         const _perRow='<div class="kt-row"'+(_S===''?' id="kwiPerRow"':'')+' style="margin:0 0 4px">'
-          +'<div class="kt-seg'+((_S===''&&_kwiPer)?' kwi-off':'')+'" title="表の数字の期間（商品-当日データと共通）"><span class="kt-lbl">期間</span><button class="kt-btn" data-kwclone="kwTblPeriodD1" onclick="_kwiSetPer(\'d1\')"></button><button class="kt-btn" data-kwclone="kwTblPeriodDay" onclick="_kwiSetPer(\'day\')"></button><button class="kt-btn" data-kwclone="kwTblPeriodMonth" onclick="_kwiSetPer(\'month\')"></button></div>'
+          +'<div class="kt-seg" title="表の数字の期間（商品-当日データと共通）"><span class="kt-lbl">期間</span><button class="kt-btn" data-kwclone="kwTblPeriodD1" onclick="_kwiSetPer(\'d1\')"></button><button class="kt-btn" data-kwclone="kwTblPeriodDay" onclick="_kwiSetPer(\'day\')"></button><button class="kt-btn" data-kwclone="kwTblPeriodMonth" onclick="_kwiSetPer(\'month\')"></button><button class="kt-btn kt-rng-btn" data-kwclone="kwTblPeriodRange" onclick="_kwTblRangeOpen(this)"></button></div>'
           +'<div class="kt-seg" title="ROASの列を足して出します（商品-当日データと共通）"><span class="kt-lbl">ROASの列</span><button class="kt-btn" data-kwclone="kwTblXrL30" onclick="_kwiXr(\'l30\')"></button><button class="kt-btn" data-kwclone="kwTblXrS30" onclick="_kwiXr(\'s30\')"></button></div>'
-          +(_S===''?_kwiPickHtml(code):'')
           +'<span class="kt-info" data-kwclone="kwTblPeriodInfo" style="display:none"></span>'
           +(_S===''?'<span class="kt-sp"></span><div class="kt-help"><button class="kt-link" onclick="_toggleKwFixCond()">ⓘ 修正あり～黄色ありの意味</button><button class="kt-link" onclick="_toggleKwTableLegend()">ⓘ マークの意味</button><button class="kt-link" onclick="_toggleTaiouEditor()">✎ 対応の編集</button><button class="kt-link" onclick="_toggleKwCalc()" title="KWvol（予測検索vol）の計算式">ⓘ 計算式</button></div>':'')   /* ★v1.1726★ 商品-当日データと同じ説明ボタン（右はし） */
           +'</div>';
@@ -13334,10 +13333,10 @@ function _xrAdd(ds,n){ var d=new Date(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(
 function _xrRange(k,L){ if(!L) L=_xrLastDay(); if(!L){ var t=new Date(); L=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); } return k==='l30'?[_xrAdd(L,-29),L]:[_xrAdd(L,-59),_xrAdd(L,-30)]; }
 function _xrMd(d){ return (+d.slice(5,7))+'/'+(+d.slice(8,10)); }
 function _xrYmd(d){ return d.replace(/-/g,'/'); }
-var XR_NAME={ l30:'直近30日', s30:'確定30日', d1:'当日', cm:'当月', om:'選んだ月', dd:'選んだ日' };   /* ★v1.1721★ om・dd＝商品-個別データで選んだ月・日 */   /* ★v1.1600★ cm＝今月のデータがまだ無い商品の「当月」 */   /* ★v1.1583★ d1＝商品-当日データの「当日」 */
-var XR_COL={ l30:{c:'#3b82f6',bg:'#eff6ff',t:'#1d4ed8'}, s30:{c:'#8b5cf6',bg:'#f5f3ff',t:'#6d28d9'}, d1:{c:'#0ea5e9',bg:'#f0f9ff',t:'#0369a1'}, cm:{c:'#00897B',bg:'#e0f2f1',t:'#00796b'}, om:{c:'#b45309',bg:'#fff7ed',t:'#9a3412'}, dd:{c:'#0ea5e9',bg:'#f0f9ff',t:'#0369a1'} };
+var XR_NAME={ l30:'直近30日', s30:'確定30日', d1:'当日', cm:'当月', om:'選んだ月', dd:'選んだ日', rg:'期間指定' };   /* ★v1.1805★ rg＝期間指定（開始日〜終了日） */   /* ★v1.1721★ om・dd＝商品-個別データで選んだ月・日 */   /* ★v1.1600★ cm＝今月のデータがまだ無い商品の「当月」 */   /* ★v1.1583★ d1＝商品-当日データの「当日」 */
+var XR_COL={ l30:{c:'#3b82f6',bg:'#eff6ff',t:'#1d4ed8'}, s30:{c:'#8b5cf6',bg:'#f5f3ff',t:'#6d28d9'}, d1:{c:'#0ea5e9',bg:'#f0f9ff',t:'#0369a1'}, cm:{c:'#00897B',bg:'#e0f2f1',t:'#00796b'}, om:{c:'#b45309',bg:'#fff7ed',t:'#9a3412'}, dd:{c:'#0ea5e9',bg:'#f0f9ff',t:'#0369a1'}, rg:{c:'#ea580c',bg:'#fff7ed',t:'#c2410c'} };
 var XR_TIP={ l30:'KWデータの最終日までの30日間。楽天の広告売上はクリックから最大30日（720時間）あとまで増えるので、直近の日は売上がまだ増える途中で、少し低めに出ることがあります',
-  s30:'直近30日のすぐ前の30日間（KWデータの最終日の30日前まで）。30日以上たった日だけなので、広告の売上（クリックから最大30日＝720時間あとまで増える）が出そろった数字で見られます' };
+  s30:'直近30日のすぐ前の30日間（KWデータの最終日の30日前まで）。30日以上たった日だけなので、広告の売上（クリックから最大30日＝720時間あとまで増える）が出そろった数字で見られます', rg:'期間指定で決めた開始日〜終了日の合計' };
 XR_TIP.cm='今月（1日〜最新日）の数字。この商品は今月まだ広告のデータが無いので、空になります';   /* ★v1.1600★ */
 var _xrDDc={n:-1,d:[]};
 function _xrDataDays(s,e){ if(_xrDDc.n!==kwRows.length){ var m={}; for(var i=0;i<kwRows.length;i++){ m[kwRows[i].date]=1; } _xrDDc={n:kwRows.length,d:Object.keys(m)}; } return _xrDDc.d.filter(function(d){ return d>=s&&d<=e; }).length; }   // データのある日数（どの商品でもKWの行がある日）
@@ -13356,6 +13355,25 @@ function _kwTblRoasCell(sp,sa){ if(!(sp>0)) return {t:'\u2014', c:'#999', w:400}
 function _kwTblXrBuild(L, F){ F=F||_kwTblXr; var out=null; ['l30','s30'].forEach(function(k){ if(!F[k]) return;   /* ★v1.1568★ F＝どのスイッチを見るか（KW-全体データは _kwAllXr） */ var r=_xrRange(k,L); (out||(out={}))[k]={s:r[0], e:r[1], m:{}}; }); if(!out) return null; var ks=Object.keys(out);
   for(var i=0;i<kwRows.length;i++){ var w=kwRows[i], d=w.date; for(var j=0;j<ks.length;j++){ var o=out[ks[j]]; if(d<o.s||d>o.e) continue; var mc=o.m[w.itemCode]||(o.m[w.itemCode]={}); var kk=w.kw||'(空)'; var a=mc[kk]||(mc[kk]=[0,0]); a[0]+=(w.spend||0); a[1]+=(w.sales||0); } }
   return out; }
+/* ★v1.1805★ 期間指定（開始日〜終了日）。商品-当日データ・商品-個別データ・注視分-商品個別で共通。
+   _kwTblPeriodMode==='range' のとき、表の実績の列を _kwTblRange の期間で出す（選んだ月・日と同じ出し方。KWvol・目安・入札などは今までどおり）。
+   当日・当月・前月(満了)を押すか、✕ を押すと、期間指定をやめる。商品-個別データの「ほかの期間（月を選ぶ・日を選ぶ）」は、これに置きかえた */
+var _kwTblRange=null;
+function _kwTblXrNow(gL){ if(_kwTblPeriodMode==='d1'&&gL) return {k:'d1',s:gL,e:gL,keepVol:true}; if(_kwTblPeriodMode==='range'&&_kwTblRange){ var e=_kwTblRange.e; if(gL&&e>gL) e=gL; var s0=_kwTblRange.s; if(s0>e) s0=e; return {k:'rg',s:s0,e:e,keepVol:false}; } return null; }
+function _kwTblRerender(){ _setKwTblPeriodUI(); try{ if(typeof _currentTab!=='undefined'&&_currentTab==='kw-indiv-table'){ if(typeof renderKwIndivTableAll==='function') renderKwIndivTableAll(); } else renderKwIndiv(); }catch(e){} }
+function _kwTblRangeSet(s0,e0){ if(!s0||!e0) return; if(s0>e0){ var t=s0; s0=e0; e0=t; } _kwTblRange={s:s0,e:e0}; _kwTblPeriodMode='range'; _kwTblPeriodTouched=true; _kwTblRangeClose(); _kwTblRerender(); }
+function _kwTblRangeOff(){ _kwTblRangeClose(); if(_kwTblPeriodMode==='range'){ _kwTblPeriodMode='day'; _kwTblPeriodTouched=true; } _kwTblRerender(); }
+function _kwTblRangeClose(){ var p=document.getElementById('kwTblRngPop'); if(p) p.remove(); document.removeEventListener('mousedown',_kwTblRangeOut,true); }
+function _kwTblRangeOut(e){ var p=document.getElementById('kwTblRngPop'); if(p&&!p.contains(e.target)&&!(e.target.closest&&e.target.closest('.kt-rng-btn'))) _kwTblRangeClose(); }
+function _kwTblRangeOpen(btn){ if(document.getElementById('kwTblRngPop')){ _kwTblRangeClose(); return; }
+  var L=_kwIdxGet().L||'', d0=''; try{ kwRows.forEach(function(r){ if(r.date&&(!d0||r.date<d0)) d0=r.date; }); }catch(e){}
+  var s0=(_kwTblRange&&_kwTblRange.s)||(L?L.slice(0,8)+'01':''), e0=(_kwTblRange&&_kwTblRange.e)||L;
+  var r=btn.getBoundingClientRect(), p=document.createElement('div'); p.id='kwTblRngPop';
+  p.style.cssText='position:fixed;left:'+Math.max(8,Math.min(r.left,window.innerWidth-470))+'px;top:'+(r.bottom+6)+'px;z-index:10050;background:#fff;border:1.5px solid #ea580c;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:12px';
+  p.innerHTML='<input type="date" id="kwTblRngS" class="kt-in" value="'+s0+'" min="'+d0+'" max="'+L+'" style="height:28px"><span style="color:#6b7280;font-weight:700">〜</span><input type="date" id="kwTblRngE" class="kt-in" value="'+e0+'" min="'+d0+'" max="'+L+'" style="height:28px">'
+    +'<button onclick="_kwTblRangeSet(document.getElementById(\'kwTblRngS\').value,document.getElementById(\'kwTblRngE\').value)" style="height:28px;padding:0 14px;border-radius:7px;border:1px solid #ea580c;background:#ea580c;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">この期間で見る</button>'
+    +'<button onclick="_kwTblRangeClose()" style="height:28px;padding:0 10px;border-radius:7px;border:1px solid #d1d5db;background:#fff;color:#6b7280;font-size:12px;cursor:pointer;font-family:inherit">やめる</button>';
+  document.body.appendChild(p); setTimeout(function(){ document.addEventListener('mousedown',_kwTblRangeOut,true); },0); }
 function setKwTblPeriod(m){ _kwTblPeriodTouched=true; _kwTblPeriodMode=(m==='month'||m==='d1')?m:'day';   /* ★v1.1583★ 'd1'＝当日（最新日1日だけ） */   /* ★v1.1561★ 直近30日／確定30日は期間ではなく「ROASの列」のスイッチに移した */ _setKwTblPeriodUI(); if(typeof renderKwIndivTableAll==='function') renderKwIndivTableAll(); }
 function _setKwTblPeriodUI(){ var d=document.getElementById('kwTblPeriodDay'), m=document.getElementById('kwTblPeriodMonth'); var _st=function(el,on){ el.className='kt-btn'+(on?' on':''); el.style.background=on?'#00897B':''; el.style.borderColor=on?'#00897B':''; };   /* ★v1.1566★ */ if(d){ _st(d,_kwTblPeriodMode==='day'); var _L=_xrLastDay(); d.textContent='当月'+(_L?'('+'1日〜'+(+_L.slice(8,10))+'日)':''); d.title=_L?('当月 '+_L.slice(0,4)+'/'+_L.slice(5,7)+'/01〜'+_L.slice(5,7)+'/'+_L.slice(8,10)+'（KWデータの最終日まで）の数字'):''; }   /* ★v1.1561★ 「当日」→「当月(1日〜◯日)」 */ if(m)_st(m,_kwTblPeriodMode==='month'); var d1=document.getElementById('kwTblPeriodD1'); if(d1){ _st(d1,_kwTblPeriodMode==='d1'); var _L1=_xrLastDay(); d1.textContent='当日'+(_L1?'('+(+_L1.slice(5,7))+'/'+(+_L1.slice(8,10))+')':''); d1.title=_L1?('当日 '+_L1.slice(0,4)+'/'+_L1.slice(5,7)+'/'+_L1.slice(8,10)+'（KWデータの最終日）1日だけの数字。KWvol・KW割合・目安・入札・判定は当月と同じ'):''; }   /* ★v1.1583★ */
   /* ★v1.1561★ 直近30日ROAS（青）・確定30日ROAS（紫）のスイッチ。ONはその色の地に白い字と ✓、OFFは ＋。右にONの期間を文字で */
@@ -13363,9 +13381,12 @@ function _setKwTblPeriodUI(){ var d=document.getElementById('kwTblPeriodDay'), m
     b.className='kt-btn'+(on?' on':''); b.style.background=on?C.c:''; b.style.borderColor=on?C.c:'';   /* ★v1.1566★ 「ROASの列」のまとまりの中なので、名前は 直近30日／確定30日 だけ */
     b.innerHTML=(on?'<span>\u2713</span>':'<span style="color:#9ca3af">\uFF0B</span>')+XR_NAME[k];
     b.title=XR_NAME[k]+'のROASの列を'+(on?'消す':'出す')+'（'+_xrYmd(r[0])+'〜'+_xrYmd(r[1])+'）\n'+XR_TIP[k]; });
-  var inf=document.getElementById('kwTblPeriodInfo'); if(inf){ var t=''; ['l30','s30'].forEach(function(k){ if(!_kwTblXr[k]) return; var r=_xrRange(k), C=XR_COL[k]; t+='<span style="margin-right:12px" title="'+XR_TIP[k]+'"><b style="color:'+C.t+'">'+XR_NAME[k]+'</b> '+_xrMd(r[0])+'〜'+_xrMd(r[1])+'</span>'; }); inf.style.display=t?'':'none'; inf.innerHTML=t; }
+  var inf=document.getElementById('kwTblPeriodInfo'); if(inf){ var t=''; ['l30','s30'].forEach(function(k){ if(!_kwTblXr[k]) return; var r=_xrRange(k), C=XR_COL[k]; t+='<span style="white-space:nowrap" title="'+XR_TIP[k]+'"><b style="color:'+C.t+'">'+XR_NAME[k]+'</b> '+_xrMd(r[0])+'〜'+_xrMd(r[1])+'</span>'; }); inf.style.cssText=t?'display:inline-flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.25':'display:none'; inf.innerHTML=t; }   /* ★v1.1805★ 直近30日・確定30日の期間は、上下2行にまとめる */
+  var rb=document.getElementById('kwTblPeriodRange'); if(rb){ var ron=(_kwTblPeriodMode==='range'&&!!_kwTblRange); rb.className='kt-btn kt-rng-btn'+(ron?' on':''); rb.style.background=ron?'#ea580c':''; rb.style.borderColor=ron?'#ea580c':'';
+    rb.innerHTML=ron?('期間指定\u3000'+_xrMd(_kwTblRange.s)+(_kwTblRange.s===_kwTblRange.e?'':'〜'+_xrMd(_kwTblRange.e))+'<span onclick="event.stopPropagation();_kwTblRangeOff()" title="期間指定をやめる" style="margin-left:8px;font-weight:800;cursor:pointer">\u2715</span>'):'期間指定';
+    rb.title=ron?('期間指定：'+_xrYmd(_kwTblRange.s)+'〜'+_xrYmd(_kwTblRange.e)+'（押すと日付を変えられます）'):'開始日〜終了日を決めて、その期間の数字を見る'; }
   /* ★v1.1592★ 商品-個別データ／注視分-商品個別 にある同じボタン（data-kwclone）を、商品-当日データのボタンと同じ見た目にする */
-  document.querySelectorAll('[data-kwclone]').forEach(function(el){ var m=document.getElementById(el.getAttribute('data-kwclone')); if(!m) return; el.className=m.className; el.style.cssText=m.style.cssText; el.innerHTML=m.innerHTML; el.title=m.title; });
+  document.querySelectorAll('[data-kwclone]').forEach(function(el){ var m=document.getElementById(el.getAttribute('data-kwclone')); if(!m) return; el.className=m.className; el.style.cssText=m.style.cssText; el.innerHTML=m.innerHTML; el.title=m.title; if(el.getAttribute('data-kwclone')==='kwTblPeriodInfo'&&!m.innerHTML) el.style.display='none'; });
 }
 /* ★v1.1592★ 商品-個別データ／注視分-商品個別 から期間・ROASの列を変える（設定は商品-当日データと共通。商品-当日データは開いたときに描き直される） */
 function _kwiSetPer(m){ _kwiPer=null;   /* ★v1.1721★ 当日・当月・前月を押したら、選んだ月・日はやめる */ _kwTblPeriodTouched=true; _kwTblPeriodMode=(m==='month'||m==='d1')?m:'day'; _setKwTblPeriodUI(); try{ renderKwIndiv(); }catch(e){} }
@@ -14472,7 +14493,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
       +'<th style="'+_H+';background:#e6f4ea">KW割合</th>'
       +'<th style="'+_H+';background:#fbe7cf;color:#c2410c">前月</th>'+'<th style="'+_H+';background:#ede4fb;color:#7c3aed">目安</th>'+'<th style="'+_H+';background:#dcefca;color:#00897B">入札</th>'   /* ★v1.1572★ 前月・目安・入札は KW割合 の右 */
       +'<th style="'+_H+';background:#fcf2d8">実績額</th>'+'<th style="'+_H+';background:#fcf2d8">売上</th>'+'<th style="'+_H+';background:#fbe4ec" title="CTR ＝ クリック ÷ 表示回数（広告が出た回数のうち、押された割合）。期間はこの表と同じ。\nうすい灰色＝参考にならない数字（実際より高く出ています）。黒＝参考になる数字（期間の日数の8割以上にクリックがあり、クリックが30回以上）">CTR</th>'+'<th style="'+_H+';background:#fbe4ec">CVR</th>'+'<th style="'+_H+';background:#fbe4ec">ROAS'+(xrc?('<div style="font-size:9px;font-weight:600;color:#888">'+(monthMode?(_prevYm6?(+_prevYm6.slice(4,6))+'月':'前月'):(xr&&xr.k==='d1')?_xrMd(xr.e):(xr&&xr.k==='cm')?(+xr.e.slice(5,7))+'月':(+_latest.slice(5,7))+'月')+'</div>'):'')+'</th>'+_xrcTh()
-      +'<th style="'+_H+';background:#e4eefb">'+(xr?(xr.k==='d1'?'当日クリック':xr.k==='dd'?'その日のクリック':(xr.k==='cm'||xr.k==='om')?'月クリック合計':'30日クリック合計'):'月クリック合計')+'</th>'
+      +'<th style="'+_H+';background:#e4eefb">'+(xr?(xr.k==='d1'?'当日クリック':xr.k==='dd'?'その日のクリック':(xr.k==='cm'||xr.k==='om')?'月クリック合計':xr.k==='rg'?(xr.s===xr.e?'その日のクリック':'期間クリック合計'):'30日クリック合計'):'月クリック合計')+'</th>'
       +'<th style="'+_H+';background:#e4eefb"'+(xr&&!xr.keepVol?' title="'+XR_NAME[xr.k]+'の最後の3日（'+_xrMd(_xrAdd(xr.e,-2))+'〜'+_xrMd(xr.e)+'）"':'')+'>直近3日クリック</th>'
       +'<th style="'+_H+'">判定</th>'+'<th style="'+_H+';background:#eef9f0"'+(_t30?(' title="対応は、表の期間にかかわらず直近30日（'+_xrMd(_t30.s)+'〜'+_xrMd(_t30.e)+'）の数字と、今の目安・入札で決めています"'):'')+'>対応'+(_t30?('<div style="font-size:9px;font-weight:600;color:#2e7d32">直近30日で判定</div>'):'')+'</th>'+'<th style="'+_H+';background:#fff7ed;color:#c2410c" title="出稿を止めると決めたら押して理由を入れる。止めたKWは「停止済」">停止</th>'+(pfx==='tbl'?'<th style="'+_H+';background:#fee2e2;color:#dc2626" title="チェックすると注視（注視分-KW一覧に出ます）。KW-全体データのチェックと同じもの">注視</th>':'')+(pfx==='tbl'?'<th style="'+_H+';background:#fef9c3;color:#854d0e" title="KWごとのメモ。押すと書ける（この表だけ）">メモ</th>':'')   /* ★v1.1545★ 停止列 */
       +'</tr></thead><tbody>';
@@ -14650,7 +14671,7 @@ function renderKwIndivTableAll(){
   if(_kwIndivTableMode==='idle') _kwIndivTableMode='fix';   /* ★v1.1561★ 放置中は廃止 */
   _kwIdx=null;   /* ★v1.1561★ 索引は描くたびに作り直す（取り込み直しても古い索引を使わない） */
   const _xrc=_kwTblXrBuild(_gLatest);   /* ★v1.1561★ 直近30日／確定30日の ROAS の列（ONのときだけ。kwRows を1回だけ回す） */
-  codes.forEach(code=>{ const blk=_buildKwTableBlock(code,daily,_kwTblCodes['tbl'].length,'tbl',(_kwTblPeriodMode==='month'),(_kwTblPeriodMode==='d1'&&_gLatest)?{k:'d1',s:_gLatest,e:_gLatest,keepVol:true}:null,_xrc);   /* ★v1.1583★ 当日：実績の列だけ最新日1日分。KWvol・KW割合・直近3日・目安・入札・判定・修正ありの数は当月と同じ */ if(!blk) return; _cnt.all++; if(blk.hasFix)_cnt.fix++; if(blk.hasFixX)_cnt.fixx++; if(blk.hasYellow)_cnt.yellow++; if(_q){ /* ★v1.1539★ 検索しているときは「修正あり」などの絞り込みに関係なく、当てはまる商品をすべて出す */ } else if(_kwIndivTableMode==='fix'){ if(!blk.hasFix) return; } else if(_kwIndivTableMode==='fixx'){ if(!blk.hasFixX) return; } else if(_kwIndivTableMode==='yellow'){ if(!blk.hasYellow) return; } _kwTblCodes['tbl'].push(code); _items.push({code:code, html:blk.html, redCount:blk.redCount||0, problemSpend:blk.problemSpend||0}); });
+  codes.forEach(code=>{ const blk=_buildKwTableBlock(code,daily,_kwTblCodes['tbl'].length,'tbl',(_kwTblPeriodMode==='month'),_kwTblXrNow(_gLatest),_xrc);   /* ★v1.1583★ 当日：実績の列だけ最新日1日分。KWvol・KW割合・直近3日・目安・入札・判定・修正ありの数は当月と同じ */ if(!blk) return; _cnt.all++; if(blk.hasFix)_cnt.fix++; if(blk.hasFixX)_cnt.fixx++; if(blk.hasYellow)_cnt.yellow++; if(_q){ /* ★v1.1539★ 検索しているときは「修正あり」などの絞り込みに関係なく、当てはまる商品をすべて出す */ } else if(_kwIndivTableMode==='fix'){ if(!blk.hasFix) return; } else if(_kwIndivTableMode==='fixx'){ if(!blk.hasFixX) return; } else if(_kwIndivTableMode==='yellow'){ if(!blk.hasYellow) return; } _kwTblCodes['tbl'].push(code); _items.push({code:code, html:blk.html, redCount:blk.redCount||0, problemSpend:blk.problemSpend||0}); });
   const _sort=_kwIndivTableSort||'problem';
   _items.sort(function(a,b){
     if(_sort==='itemno'){ var an=(productCache[a.code]&&productCache[a.code].itemNumber)||'', bn=(productCache[b.code]&&productCache[b.code].itemNumber)||''; if(an&&!bn)return -1; if(!an&&bn)return 1; return an.localeCompare(bn,'ja',{numeric:true})||((spend[b.code]||0)-(spend[a.code]||0)); }
