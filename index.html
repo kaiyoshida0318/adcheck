@@ -1282,7 +1282,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1807</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1808</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -6107,7 +6107,16 @@ async function readFiles(files) {
     const _salesListResults = []; // { name, date, hasOrdersCol, rowCount, error }
 
     // フォルダZIP（中にrpp_等のファイルが入っているZIP）を展開してフラット化
-    const expandedFiles = await _expandBundleFiles(Array.from(files));
+    let expandedFiles = await _expandBundleFiles(Array.from(files));
+    /* ★v1.1808★ ⑤ 登録済みKW が何日ぶんも入っていたとき：日付の古い順に並べて読み、いちばん新しい日のものを「今の登録状態」として残す。
+       前は「読んだ順の最後」が残るだけで、順番しだいで古い日のものが残ることがあった。
+       ・途中の日のファイルは、入札額の変化の記録（履歴）にだけ使う（GitHub への保存は最後の1回だけ）
+       ・今すでに入っている登録状態より古い日付のファイルは、読まない（新しい状態を古いもので上書きしない） */
+    const _ikDate = f => (_calFilenameDate(f.name) || '') + ' ' + (typeof _getStamp === 'function' ? (_getStamp(f.name) || '') : '');
+    const _ikAll = expandedFiles.filter(f => (f.name || '').toLowerCase().includes('rpp_item_keyword_')).sort((a, b) => _ikDate(a) < _ikDate(b) ? -1 : _ikDate(a) > _ikDate(b) ? 1 : 0);
+    const _ikLastF = _ikAll.length ? _ikAll[_ikAll.length - 1] : null;
+    const _ikSnap0 = (typeof _currentKwSnap !== 'undefined' && _currentKwSnap && _currentKwSnap.date) ? _currentKwSnap.date : '';
+    if (_ikAll.length > 1) expandedFiles = expandedFiles.filter(f => _ikAll.indexOf(f) < 0).concat(_ikAll);
 
     const _totalFiles = expandedFiles.length;
     let _curFile = 0;
@@ -6132,8 +6141,15 @@ async function readFiles(files) {
       // ⑤ 登録済みKW（rpp_item_keyword_*.csv）→ 現在KWスナップショットに取込（出稿中/停止 判定用）
       if (fname.includes('rpp_item_keyword_')) {
         try {
+          const _ikFd = _calFilenameDate(f.name) || '';
+          if (_ikFd && _ikSnap0 && _ikFd < _ikSnap0) {   /* ★v1.1808★ 今の登録状態より古い → 読まない */
+            console.log('[ADcheck] 登録済みKW：今の登録状態（' + _ikSnap0 + '）より古いので読みません', f.name); hasItemKwFile = true;
+            if (f === _ikLastF) { const _st0 = document.getElementById('dropZoneStatus'); const _m0 = 'ℹ️ 登録済みKW（' + _ikFd + '）は、今入っているもの（' + _ikSnap0 + '）より古いので、取り込みませんでした。'; if (_st0) { _st0.textContent = _m0; _st0.style.color = '#1565c0'; } }
+            continue;
+          }
           const _ikText = await _readNichText(f);
           const _ok = _ingestCurrentKw(_ikText, f.name);
+          if (_ok && f !== _ikLastF) { hasItemKwFile = true; console.log('[ADcheck] 登録済みKW：途中の日（入札の履歴だけ記録）', f.name); continue; }   /* ★v1.1808★ 途中の日は保存しない（最後の1回でまとめて保存） */
           if (_ok) {
             hasItemKwFile = true;
             let _saved = false; const _pat = !!localStorage.getItem('github_pat');
@@ -21264,10 +21280,11 @@ async function runDropZoneCheck() {
   if (cpaFiles.length) html += '<div style="margin-top:8px;padding:7px 10px;background:#e0f7fa;border-radius:5px;font-size:11px;color:#00695c;font-weight:700">📦 クーポンアドバンス '+cpaFiles.length+'件 → 【CA調整】に取り込みます</div>';
   // 登録済みKW（rpp_item_keyword_）: クーポンの下にサマリーを表示
   if (itemkwFiles.length) {
-    const _ik = itemkwFiles[itemkwFiles.length - 1]; // 最新1枚が保存対象（複数時は最後を採用）
+    itemkwFiles.sort((a, b) => (a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : 0);   /* ★v1.1808★ 日付の新しいものを保存対象に（読んだ順ではなく） */
+    const _ik = itemkwFiles[itemkwFiles.length - 1]; // 最新1枚が保存対象
     const _dt = _ik.date ? ('（' + _ik.date + ' 時点）') : '';
     const _cnt = (_ik.prod || _ik.kw) ? (' ' + _ik.prod + '商品 / ' + _ik.kw + 'KW') : '';
-    const _multi = itemkwFiles.length > 1 ? '<br><span style="font-weight:400;color:#1976d2">※ 複数ある場合は最新1枚のみ保存します</span>' : '';
+    const _multi = itemkwFiles.length > 1 ? '<br><span style="font-weight:400;color:#1976d2">※ 何日ぶんもあるときは、いちばん新しい日のものを「今の登録状態」として保存します（途中の日は、入札額の変化の記録にだけ使います）</span>' : '';
     html += '<div style="margin-top:8px;padding:7px 10px;background:#eef7ff;border-radius:5px;font-size:11px;color:#1565c0;font-weight:700">🔑 登録済みKW ' + itemkwFiles.length + '件' + _dt + _cnt + ' → 現在の登録キーワードを更新（出稿中／停止 判定に使用）' + _multi + '</div>';
   } else if (!hasError && !shopMismatch && (Object.keys(grouped).length > 0 || cpaFiles.length > 0)) {
     // ①〜④だけ（⑤登録済みKWなし）のとき：⑤は任意である旨を案内
