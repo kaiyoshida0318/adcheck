@@ -1139,7 +1139,7 @@ tr.kwall-stop td{background:#f6f6f6!important;color:#a0a0a0!important}tr.kwall-s
 /* ★v1.1707★ 全-月別データの「?」（計算式） */
 .sp-v.sp-pv td,.sp-v.sp-pv th{text-align:center}.sp-v.sp-pv .sp-fold td{vertical-align:middle}
 .sp-v.sp-pv > tbody > tr > td.sc-c{text-align:center!important}.sp-v.sp-pv > tbody > tr > td .sp-fbar{width:calc(100% - 46px);min-width:40px;max-width:220px}.sp-v.sp-pv > tbody > tr > td.sp-sl:last-child{white-space:nowrap}
-.sp-v.sp-in{min-width:0!important;width:100%!important;margin:0;border:1px solid #cbd5e1}.sp-v.sp-in thead th{position:static;background:#f1f5f9;font-size:10.5px;padding:3px 5px}/* ★v1.1818★ 開いた表の見出しの固定は、やめた（もとにもどした） */.sp-v td.sp-nest-td{overflow:visible}.sp-in thead th:first-child,.sp-in tbody td:first-child{padding-left:14px!important}/* ★v1.1817★ 開いた表の見出しを固定（外の見出しのすぐ下に止まる）。--sph＝外の見出しの高さ（_spNestSync） */.mi-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:18px;height:18px;border:none;border-radius:50%;background:#cbd5e1;color:#fff;font-size:10px;font-weight:800;line-height:18px;padding:0;cursor:pointer}.mi-x:hover{background:#64748b}.sp-v td.sp-nest-td{padding:0 0 8px 0!important;background:#f8fafc;overflow:visible}
+.sp-v.sp-in{min-width:0!important;width:100%!important;margin:0;border:1px solid #cbd5e1}.sp-v.sp-in thead th{position:sticky;top:var(--sph2,110px);z-index:1;background:#e8eef5;font-size:10.5px;padding:3px 5px;box-shadow:0 1px 0 #94a3b8}#spBox tr.sp-stk > td{position:sticky;top:calc(var(--sph,43px) - 1px);z-index:1;box-shadow:0 1px 0 #cbd5e1}/* ★v1.1820★ 開いた商品を見ているあいだ、その商品の行（たたむボタンの行）と、セットの表の見出しを上に止める。その下だけが流れる（_spStick） */.sp-v td.sp-nest-td{overflow:visible}.sp-in thead th:first-child,.sp-in tbody td:first-child{padding-left:14px!important}/* ★v1.1817★ 開いた表の見出しを固定（外の見出しのすぐ下に止まる）。--sph＝外の見出しの高さ（_spNestSync） */.mi-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:18px;height:18px;border:none;border-radius:50%;background:#cbd5e1;color:#fff;font-size:10px;font-weight:800;line-height:18px;padding:0;cursor:pointer}.mi-x:hover{background:#64748b}.sp-v td.sp-nest-td{padding:0 0 8px 0!important;background:#f8fafc;overflow:visible}
 .sp-v .sp-fold.sp-open td:not([rowspan]){background:#ecfeff}
 /* ★v1.1709★ 個別-価格入力：商品の見方の並び・開いたセットの小さな表 */
 .pf-stk-b{display:block;align-self:stretch;margin-top:3px;padding-top:3px;border-top:1px dashed #b6c2d2;font-size:11.5px;line-height:1.2;text-align:right}.ch-sub.pf-hd2b{font-size:inherit;border-top:none;padding-top:0;margin-top:0}.ch.ch-stack.pf-col .ch-sub{line-height:inherit}.col-header.profit>div.ch.ch-stack.pf-col.pf-col.pf-col.pf-col{display:flex !important;flex-direction:column !important;justify-content:center !important;align-items:center !important}/* ★v1.1779★ 見出しの2段（広告実績／粗利の％・純利益／粗利の％）は、点線と小さい字をやめて、左の2行の見出し（同梱検討前／粗利）と同じ高さにそろえる *//* ★v1.1747★ 2段のセル（上＝金額、点線、下＝粗利の％） */.pfb-sub{display:block;font-size:9.5px;color:#94a3b8;font-weight:400;line-height:1.1}
@@ -1282,7 +1282,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1819</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1820</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -3061,8 +3061,18 @@ var _spRT=null, _spIme=false;   /* ★v1.1817★ _spIme＝日本語の変換中�
 function _spClearQ(){ _spQ=''; _spIme=false; clearTimeout(_spRT); renderSkuPrice(); setTimeout(function(){ var e=document.getElementById('spSearch'); if(e) e.focus(); },0); }
 /* 開いた表の1列目（セット商品コード）を、外の「商品番号・商品名」の列と同じ幅にそろえる。外の見出しの高さも入れる */
 function _spNestSync(){ try{ var b=document.getElementById('spBox'); if(!b) return; var th=b.querySelectorAll(':scope > table > thead th'); if(th.length<2) return; var w=th[0].offsetWidth+th[1].offsetWidth; b.style.setProperty('--sph',th[0].offsetHeight+'px');
-  b.querySelectorAll('table.sp-in').forEach(function(t){ var c=t.querySelector('colgroup col'); if(c) c.style.width=(w-1)+'px'; var h=t.querySelector('thead th'); if(h) h.style.width='auto'; }); }catch(e){} }
+  b.querySelectorAll('table.sp-in').forEach(function(t){ var c=t.querySelector('colgroup col'); if(c) c.style.width=(w-1)+'px'; var h=t.querySelector('thead th'); if(h) h.style.width='auto'; }); }catch(e){} _spStick(); }
 window.addEventListener('resize',function(){ setTimeout(_spNestSync,150); });
+/* ★v1.1820★ いま見ている「開いた商品」の行を上に止める。止めるのは1つだけ（セットの表が、止める線をまたいでいる商品） */
+function _spStick(){ try{ var b=document.getElementById('spBox'); if(!b) return; var th=b.querySelector(':scope > table > thead th'); if(!th) return;
+  var line=th.getBoundingClientRect().bottom, hit=null;
+  b.querySelectorAll('tr.sp-nest').forEach(function(ne){ var hd=ne.previousElementSibling; if(!hd||!hd.classList.contains('sp-hd')) return; var r=ne.getBoundingClientRect(), hh=hd.offsetHeight;
+    ne.querySelectorAll('table.sp-in').forEach(function(t){ t.style.setProperty('--sph2',(th.offsetHeight+hh-2)+'px'); });
+    if(!hit && r.top < line+hh+1 && r.bottom > line+hh+40) hit=hd; });
+  b.querySelectorAll('tr.sp-stk').forEach(function(x){ if(x!==hit) x.classList.remove('sp-stk'); });
+  if(hit&&!hit.classList.contains('sp-stk')){ var bg=getComputedStyle(hit).backgroundColor; [].forEach.call(hit.children,function(td){ var c=getComputedStyle(td).backgroundColor; if(!c||c==='transparent'||/rgba\(0, 0, 0, 0\)/.test(c)) td.style.backgroundColor=(bg&&bg!=='transparent'&&!/rgba\(0, 0, 0, 0\)/.test(bg))?bg:'#fff'; }); hit.classList.add('sp-stk'); }
+}catch(e){} }
+document.addEventListener('scroll',function(e){ if(e.target&&e.target.id==='spBox') _spStick(); },true);
 /* 変換のはじまり・おわりは、on〜 の書き方では取れないので、ここで聞く */
 document.addEventListener('compositionstart',function(e){ if(e.target&&e.target.id==='spSearch'){ _spIme=true; clearTimeout(_spRT); } });
 document.addEventListener('compositionend',function(e){ if(e.target&&e.target.id==='spSearch'){ _spIme=false; _spQ=e.target.value; _spRenderKeep(); } });
