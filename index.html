@@ -1282,7 +1282,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1822</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1823</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -5476,8 +5476,10 @@ async function _loadFromGitHub0() {
             }
           }
         };
-        _ssRescue(_localProductCache);
-        _ssRescue(_localSsOnly);
+        /* ★v1.1823★ パソコン側の控えで SS の月を上書きするのを、やめた。
+           ブラウザの保存場所がいっぱいだと控えが古いまま残り（書きこみに失敗しても気づけない）、SS の月を消しても、開き直すたびに古い控えの「3月」などが戻っていた。
+           まだ GitHub に送っていない変更は、v1.1670 の「送っていない変更の控え（_gsJournal）」が戻すので、この救済はもう要らない */
+        try{ localStorage.removeItem(_cacheKey() + '_ss_only'); }catch(e){}
         if (_localKept > 0) {
           console.log('[ADcheck] localStorageのSS設定を', _localKept, '件保持(GitHub未保存分の救済)');
           // 自動GitHub保存は廃止(処理重複や固まる原因になる)
@@ -18480,6 +18482,8 @@ function _toggleRoasTrendSS(code, mon, btn) {
   btn.style.color = newActive ? '#fff' : 'var(--text3)';
   btn.style.borderColor = newActive ? '#1565C0' : 'var(--border)';
   btn.setAttribute('data-active', newActive ? '1' : '0');
+  /* ★v1.1823★ 同じ商品・同じ月のボタンが画面にほかにもあれば、同じ状態にそろえる（保存のときに、古いほうのボタンの状態で上書きされないように） */
+  try{ document.querySelectorAll('[id="ss-btn-'+code+'-'+mon+'"]').forEach(function(b2){ if(b2===btn) return; b2.setAttribute('data-active', newActive ? '1' : '0'); b2.style.background = newActive ? '#1565C0' : 'var(--surface)'; b2.style.color = newActive ? '#fff' : 'var(--text3)'; b2.style.borderColor = newActive ? '#1565C0' : 'var(--border)'; }); }catch(e){}
   if (!productCache[code]) productCache[code] = {};
   const ss = (productCache[code].ss || []).filter(m => m !== mon);
   productCache[code].ss = newActive ? [...ss, mon] : ss;
