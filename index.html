@@ -1282,7 +1282,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1823</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1824</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -14676,7 +14676,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
   const _thumb=_img
     ? ('<img loading="lazy" src="'+_img+'" '+_open+';width:46px;height:46px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex:none">')
     : ('<div '+_open+';width:46px;height:46px;border-radius:6px;border:1px dashed var(--border);background:var(--surface2);flex:none;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--text3)">\u{1F50D}</div>');
-  const _head='<div style="display:flex;align-items:center;gap:10px;margin:6px 0 8px;padding-top:16px;border-top:2px solid var(--border)">'+_thumb+'<div><div '+_open+';font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px">'+_kwEsc(_name)+'</div><div style="font-size:11px;color:var(--text3);font-family:\'DM Mono\',monospace">'+'<span style="user-select:all;-webkit-user-select:all">'+_kwEsc(code)+'</span>'+(_itemNo?('\u3000<span style="color:#00897B;font-weight:700">'+_kwEsc(_itemNo)+'</span>'):'')+_hdMeta+'\u3000'+_confBtns+_ssInlineBtns(code)+'</div></div></div>';   /* ★v1.1567★ マラソン/SS をここへ */
+  const _head='<div style="display:flex;align-items:center;gap:10px;margin:6px 0 8px;padding-top:16px;border-top:2px solid var(--border)">'+_thumb+'<div><div '+_open+';font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px">'+_kwEsc(_name)+'</div><div style="font-size:11px;color:var(--text3);font-family:\'DM Mono\',monospace">'+'<span style="user-select:all;-webkit-user-select:all">'+_kwEsc(code)+'</span>'+(_itemNo?('\u3000<span style="color:#00897B;font-weight:700">'+_kwEsc(_itemNo)+'</span>'):'')+_hdMeta+'\u3000'+_confBtns+_ssInlineBtns(code)+_axProdBtn(code)+'</div></div></div>';   /* ★v1.1567★ マラソン/SS をここへ */
   const _btn='<button onclick="_kwTblToggleCharts(\''+pfx+'\','+idx+',this)" style="font-size:11px;padding:5px 14px;border-radius:6px;border:1px solid #00897B;background:#fff;color:#00897B;cursor:pointer;font-weight:700;margin:2px 0 8px">グラフ・表を表示</button>';
   const _chc='<div id="kwTblCh'+pfx+'_'+idx+'" style="display:none;margin-bottom:10px"></div>';
   const _sscell='<div style="flex:0 0 220px;align-self:flex-start;border:1px solid #b9c0cc;border-radius:8px;background:#eef1f6;padding:8px 10px;box-sizing:border-box"><div style="font-size:10px;color:#445;font-weight:700;margin:0 0 5px;text-align:center">マラソン/SS</div>'+_ssCellBtns(code)+'</div>';
@@ -16985,6 +16985,79 @@ async function _axKwDownload(btn){
   try{ const k = _axKwBuild(code, kw); const safe = String(kw).replace(/[\\\/:*?"<>|#&'()]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'KW';
     const dir = 'ADcheck_KW分析用_' + _axShopId() + '_' + code + '_' + safe, zip = new JSZip();
     zip.file(dir + '/00_このKWの説明.txt', '\uFEFF' + _axKwInfo(code, kw, k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
+    k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
+    const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
+  }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
+}
+/* ════════ ★v1.1824★ 商品単位の分析用データ（商品-当日データ・商品-個別データの、商品名の行のボタン）════════
+   その商品の全KW（登録中＋解除済み）の今の状態・日別・月別と、商品全体の売上・広告をまとめた ZIP */
+function _axProdBtn(code){ if(!code) return ''; return '<button type="button" data-c="'+encodeURIComponent(code)+'" onclick="event.stopPropagation();_axProdDownload(this)" title="この商品の分析用データをZIPで保存します（全KWの今の状態・日別・月別、入札の変更、商品全体の売上と広告、調整ルール）。そのままGPTに渡せます" style="margin-left:8px;font-family:Noto Sans JP,Hiragino Sans,Yu Gothic,sans-serif;font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;vertical-align:middle">⬇ 分析用データ</button>'; }
+function _axProdBuild(code){
+  const rg = _axRange(), b = _axBuildAI(rg.mn, rg.mx, { kw: 'all', codes: new Set([String(code)]) }), F = {}; b.files.forEach(f => { F[f.name] = f; });
+  const g = n => F[n] || { header: [], rows: [] }, out = [], meta = {};
+  const add = (name, header, rows, dateCol, desc) => { out.push({ name, text: _axCsv(header, rows) }); let mn = '', mx = ''; if (dateCol != null) rows.forEach(r => { const d = String(r[dateCol] || '').slice(0, 10); if (/^\d{4}-\d{2}/.test(d)) { if (!mn || d < mn) mn = d; if (!mx || d > mx) mx = d; } }); meta[name] = { n: rows.length, mn, mx, desc: desc || '' }; };
+  const pas = (src, name, dc, desc) => { const f = g(src); add(name, f.header, f.rows, dc, desc); };
+  const pct = (a, c) => c > 0 ? Math.round(a / c * 10000) / 100 : null, shop = _axShopName();
+  const f02 = g('02_KW登録情報.csv'), f03 = g('03_KW別_日別実績.csv');
+  pas('01_商品マスター.csv', '01_商品.csv', null, 'この商品の情報（販売価格・利益率・損益分岐ROAS・在庫・SS対象月）');
+  add('02_KW一覧_今の状態.csv', f02.header, f02.rows, null, 'この商品の全KW（登録中＋解除済み）の今の設定と、広告調整ルールで使う数字。1行＝KW');
+  add('03_KW別_日別.csv', f03.header, f03.rows, 0, 'KW×日の実績。クリックがあった日だけ行がある');
+  /* KW×月：日別から足し上げる */
+  const M = {}; f03.rows.forEach(r => { const id = r[5] + '\u0001' + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, imp: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[8] != null && r[8] !== '') o.imp += (+r[8] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
+  const tot = {}; Object.keys(M).forEach(id => { const o = M[id], t = (tot[o.ym] || (tot[o.ym] = { sp: 0, sa: 0, cl: 0 })); t.sp += o.sp; t.sa += o.sa; t.cl += o.cl; });
+  const mrows = Object.keys(M).map(id => M[id]).sort((a, c) => (a.ym < c.ym ? -1 : a.ym > c.ym ? 1 : 0) || (c.sp - a.sp)).map(o => [o.ym, shop, code, o.kw, o.d, o.cl, o.sp, o.cl > 0 ? Math.round(o.sp / o.cl) : null, o.od, o.sa, pct(o.od, o.cl), pct(o.sa, o.sp), o.od > 0 ? Math.round(o.sp / o.od) : null, pct(o.sp, tot[o.ym].sp), pct(o.sa, tot[o.ym].sa), o.imp > 0 ? Math.round(o.imp) : null, o.imp > 0 ? Math.round(o.cl / o.imp * 10000) / 100 : null, o.g.length ? o.g[0] : null, o.g.length ? o.g[o.g.length - 1] : null, o.bid]);
+  add('04_KW別_月別.csv', ['月','店舗名','商品管理番号','KW','クリックのあった日数','クリック数','広告実績額','実績CPC','注文数','広告売上','CVR(%)','ROAS(%)','CPA','その月のKW広告費にしめる割合(%)','その月のKW広告売上にしめる割合(%)','表示回数(推定)','CTR(%)(推定)','目安CPC_月の最初','目安CPC_月の最後','入札額(月の最後の記録)'], mrows, 0, 'KW×月の合計（03 を足し上げたもの）。実績が無い月は行が無い');
+  pas('07_入札変更履歴.csv', '05_入札変更履歴.csv', 0, 'この商品のKWの入札額が変わった記録（登録KWを取り込んだ日に見つけた変更）');
+  pas('04_商品別_日別_総売上.csv', '06_商品_日別_総売上.csv', 0, 'この商品の日ごとの総売上（広告＋SEO）');
+  pas('06_商品別_日別_KW広告.csv', '07_商品_日別_KW広告合計.csv', 0, '登録KW経由の広告の合計（全KWの合計）');
+  pas('05_商品別_日別_20円広告.csv', '08_商品_日別_20円広告.csv', 0, 'KW以外（商品CPC）経由の広告');
+  pas('10_商品別_日別_広告合計.csv', '09_商品_日別_広告合計.csv', 0, 'RPP広告の合計（KW＋20円）。内わけの列つき');
+  pas('13_商品別_月別サマリー.csv', '10_商品_月別サマリー.csv', null, '月ごとの広告と総売上');
+  pas('08_イベント施策履歴.csv', '11_イベント施策履歴.csv', 4, '店舗全体のイベント期間と、この商品のスーパーSALE参加');
+  pas('14_変更記録.csv', '12_変更記録.csv', 0, 'この商品のページ等を変えた日と、全体の出来事');
+  return { b, files: out, meta, rg, kwRows: f02.rows, hdr: f02.header, prod: (g('01_商品マスター.csv').rows[0] || null), prodHdr: g('01_商品マスター.csv').header };
+}
+function _axProdInfo(code, k){
+  const pc = productCache[code] || {}, L = [], now = new Date(), ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '（日本時間）', S = k.b.stat, H = k.hdr;
+  const ix = n => H.indexOf(n), pv = n => { const i = k.prodHdr.indexOf(n); return (k.prod && i >= 0 && k.prod[i] != null && k.prod[i] !== '') ? k.prod[i] : '（なし）'; };
+  const reg = k.kwRows.filter(r => /^登録中/.test(r[ix('登録状態')] || '')), cnt = {}; reg.forEach(r => { const m = r[ix('判定マーク')] || '（判定なし）'; cnt[m] = (cnt[m] || 0) + 1; });
+  const sum = n => reg.reduce((a, r) => a + (+r[ix(n)] || 0), 0), s30 = sum('直近30日_広告実績額'), a30 = sum('直近30日_広告売上'), sS = sum('確定30日_広告実績額'), aS = sum('確定30日_広告売上');
+  L.push('ADcheck 商品分析用データ（楽天RPP広告・商品 1つ分）', '========================================', '',
+    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 商品：' + code + '　' + (pc.itemNumber || '') + '　' + (pc.manualName || pc.name || ''),
+    '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（ADcheck にある全期間）', '- KWデータの最新日：' + (S.GL || '-'), '- 登録KWを最後に取り込んだ日：' + (S.snapDate || '未取込'), '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
+  L.push('■ この商品の今の状態（ぬき書き）', '- 区分：' + pv('区分') + '　／　在庫：' + pv('在庫状況') + '　／　SS対象月：' + pv('SS対象月'),
+    '- 販売価格(平均)：' + pv('販売価格(平均)') + '　／　広告費控除前利益率(%)：' + pv('広告費控除前利益率(%)') + '　／　損益分岐ROAS(%)：' + pv('損益分岐ROAS(%)'),
+    '- KWの数：登録中 ' + reg.length + '（うち注視 ' + reg.filter(r => String(r[ix('注視フラグ')]) === '1').length + '、メモあり ' + reg.filter(r => r[ix('メモ')]).length + '）、解除済み ' + (k.kwRows.length - reg.length),
+    '- 登録中KWの判定マーク：' + (Object.keys(cnt).map(m => m + ' ' + cnt[m]).join('、') || '（なし）'),
+    '- 登録中KWの合計（直近30日）：実績額 ' + s30 + '、売上 ' + a30 + '、ROAS ' + (s30 > 0 ? Math.round(a30 / s30 * 100) + '％' : '（なし）'),
+    '- 登録中KWの合計（確定30日）：実績額 ' + sS + '、売上 ' + aS + '、ROAS ' + (sS > 0 ? Math.round(aS / sS * 100) + '％' : '（なし）'), '');
+  L.push('■ 入っているファイル（行数と日付の範囲は、ファイル全体から計算）', '- 00_広告調整ルール.md：この店舗の判定マーク・対応のルール。分析の前に読むこと');
+  Object.keys(k.meta).forEach(n => { const m = k.meta[n]; L.push('- ' + n + '：' + m.n + ' 行' + (m.mn ? '／' + m.mn + ' 〜 ' + m.mx : '') + '　… ' + m.desc); });
+  L.push('', '■ 読むときの注意（大事）',
+    '- 【クリック0の日は行が無い】03 は、クリックが1回以上あったKW×日だけ。行が無い日は「クリック0」か「出稿していない」のどちらかで、区別できない。0の行を足さないこと。',
+    '- 【表示回数・CTR は推定】クリック数÷CTR の逆算。クリックが無い日の表示回数が入らないので、CTR は実際より高く出る。02 の「直近30日_CTRが参考になる」が 1 のKWだけ参考にすること。',
+    '- 【入札額の記録は取り込んだ日だけ】登録KWファイルを取り込んだ日にしか分からない。それより前は空欄。05 の日付は「変えた日」ではなく「変わっているのを見つけた日」。',
+    '- 【直近30日の売上はあとから増える】成約の計測は720時間（クリックから30日）。ROAS の判断は確定30日（31〜60日前）を主に使うこと。',
+    '- 【目安CPC が空欄】楽天のファイルに数字が無かった、という意味。0円ではない。',
+    '- 【KWvol・KW割合】ADcheck の予測値（月の表示回数の見こみ）。楽天の検索数ではない。',
+    '- 【KW広告と20円広告】07＝登録KW経由の合計、08＝KW以外（商品CPC）経由。KWを止めると、その分が20円広告に流れることがある。両方を見ること。',
+    '- 【SEO売上(推定)】06 の列。総売上 − 広告売上。広告にどれくらいたよっているかの目安。',
+    '- 【損益分岐ROAS】01 の列。100÷広告費控除前利益率(%)×100。空欄なら利益率が分からないので、「利益の判断はできない」と書くこと。',
+    '- 金額は円、％は％の数字（210％＝210）、日付は YYYY-MM-DD、空欄は「データなし」（0とは別）。商品管理番号＋KW で 02・03・04・05 をつなげられる。', '');
+  L.push('■ 分析の頼み方の例', '「00_この商品の説明.txt と 00_広告調整ルール.md を読んでから、この商品の広告について次を出してください。',
+    '　1) 商品全体の流れ（10 の月別、06 の総売上、広告へのたより方）', '　2) KWごとの成績のくらべ（02 と 04）。伸ばすKW・おさえるKW・外すKWの候補',
+    '　3) 登録中の全KWについて：推奨入札額、登録を続けるか外すか、理由、次に見直す日（表で）', '　4) KW広告と20円広告のバランス（07・08）', '　5) イベント期間（11）とそれ以外のちがい、入札を変えた前と後（05）',
+    '　提案が 00_広告調整ルール.md の対応とちがうときは、理由を書いてください。データに無いことは「分からない」と書き、推測で数字を作らないでください。」');
+  return L.join('\r\n') + '\r\n';
+}
+async function _axProdDownload(btn){
+  const code = decodeURIComponent(btn.dataset.c || ''); if (!code) return;
+  if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  try{ const k = _axProdBuild(code), dir = 'ADcheck_商品分析用_' + _axShopId() + '_' + code + (((productCache[code] || {}).itemNumber) ? '_' + String(productCache[code].itemNumber).replace(/[^A-Za-z0-9._-]/g, '') : ''), zip = new JSZip();
+    zip.file(dir + '/00_この商品の説明.txt', '\uFEFF' + _axProdInfo(code, k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
