@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1833</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1834</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13482,7 +13482,13 @@ function _wcSync(el){ try{ var tr=el.closest('tr'); if(!tr) return; var td0=tr.c
   if(el.checked&&!b){ var k=td0.querySelector('.kwt-badge'); if(k) k.insertAdjacentHTML('beforebegin',_WC_BADGE); else td0.insertAdjacentHTML('beforeend',_WC_BADGE); } else if(!el.checked&&b) b.remove(); }catch(e){} }
 function _wcHead(code,kw,auto){ if(!code||!kw) return ''; return '<label title="注視する（管理中-KW一覧に出ます）。KW-全体データ・商品-当日データのチェックと同じものです" style="'+(auto?'margin-left:auto;':'')+'flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#dc2626;padding:4px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;white-space:nowrap;user-select:none"><input type="checkbox" data-code="'+_kwEsc(code)+'" data-kw="'+_kwEsc(kw)+'" onchange="_toggleWatchEl(this)"'+(_isWatched(code,kw)?' checked':'')+' style="width:15px;height:15px;cursor:pointer;margin:0">注視</label>'; }
 function _isWatched(code,kw){ var w=productCache[code]&&productCache[code].watchKws; return !!(w&&w.indexOf(kw)>=0); }
-function _toggleWatchEl(el){ var code=el.getAttribute('data-code'), kw=el.getAttribute('data-kw'); if(!productCache[code]) productCache[code]={}; var w=productCache[code].watchKws||(productCache[code].watchKws=[]); var i=w.indexOf(kw); if(el.checked){ if(i<0) w.push(kw); } else { if(i>=0) w.splice(i,1); } _syncPC(); try{ _updateMarWatchCount(); }catch(e){} }
+function _toggleWatchEl(el){ var code=el.getAttribute('data-code'), kw=el.getAttribute('data-kw'); if(!productCache[code]) productCache[code]={}; var w=productCache[code].watchKws||(productCache[code].watchKws=[]); var i=w.indexOf(kw); if(el.checked){ if(i<0) w.push(kw); } else { if(i>=0) w.splice(i,1); }
+  /* ★v1.1834★ 注視チェック日：入れた日を覚える（productCache[code].watchAt[kw]＝'YYYY-MM-DD'）。外したら消す。入れ直すと、その日になる */
+  try{ var wa=productCache[code].watchAt||(productCache[code].watchAt={}); if(el.checked){ if(!wa[kw]||i<0) wa[kw]=_kmToday(); } else delete wa[kw]; }catch(e){}
+  try{ document.querySelectorAll('.wat-d').forEach(function(x){ if(x.getAttribute('data-c')===code&&x.getAttribute('data-k')===kw) x.textContent=_watAtLbl(code,kw); }); }catch(e){}
+  _syncPC(); try{ _updateMarWatchCount(); }catch(e){} }
+function _watAt(code,kw){ try{ if(!_isWatched(code,kw)) return ''; var wa=productCache[code]&&productCache[code].watchAt; return (wa&&wa[kw])||''; }catch(e){ return ''; } }
+function _watAtLbl(code,kw){ var d=_watAt(code,kw); return d?((+d.slice(5,7))+'/'+(+d.slice(8,10))+'〜'):''; }
 function _updateMarWatchCount(){ var c=0; Object.keys(productCache).forEach(function(k){ var pc=productCache[k]; if(!pc||k==='__global__') return; try{ if(typeof _isAdNone==='function'&&_isAdNone(k)) return; }catch(e){} var u={}; (pc.watchKws||[]).forEach(function(x){ u[x]=1; }); var m=pc.kwMemo||{}; Object.keys(m).forEach(function(x){ if(m[x]&&String(m[x].t||'').trim()!=='') u[x]=1; }); c+=Object.keys(u).length; });   /* ★v1.1830★ 注視かメモが付いた KW の数 */ var el=document.getElementById('cnt-mar-watch'); if(el) el.textContent='('+c+')'; }
 var _CONF_PRE='font-size:13px;padding:7px 18px;border:1px solid #d97706;border-radius:7px;background:#f59e0b;color:#fff;cursor:pointer;font-weight:700;white-space:nowrap';
 var _CONF_DONE='font-size:13px;padding:7px 18px;border:1px solid #15803d;border-radius:7px;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;white-space:nowrap';
@@ -14322,7 +14328,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
       +'<td style="'+_T+';font-family:\'DM Mono\',monospace">'+(o.stop?'<span style="font-family:\'Noto Sans JP\',sans-serif;font-size:10px">'+(o.stopPl?'停止予定':'停止済')+'</span>':o.zero?_taiouMarkGlyph(o.kind):_kwiMkM(o.act,o.gui,o.streak))+'</td>'   /* ★v1.1604★ 止めたKWは 停止済 */   /* ★v1.1577★ 判定のマークは前の字体のまま（大きさが変わらないように） */
       +'<td style="'+_T+'">'+_saleChip(o.code)+'</td>'   /* ★v1.1626★ セール（注視の左） */
       +_kmTd(o.code,o.kw)   /* ★v1.1795★ メモ（注視の左）。★v1.1800★ KW-全体データにも出す */
-      +'<td style="'+_T+'"><input type="checkbox" data-code="'+_kwEsc(o.code)+'" data-kw="'+_kwEsc(o.kw)+'" onchange="_toggleWatchEl(this)"'+(_isWatched(o.code,o.kw)?' checked':'')+(o.stop?(' disabled title="'+(o.stopPl?'停止予定のKWなので注視できません':'止めたKWなので注視できません')+'"'):'')+' style="width:16px;height:16px;cursor:'+(o.stop?'not-allowed':'pointer')+'"></td>'
+      +'<td style="'+_T+'"><input type="checkbox" data-code="'+_kwEsc(o.code)+'" data-kw="'+_kwEsc(o.kw)+'" onchange="_toggleWatchEl(this)"'+(_isWatched(o.code,o.kw)?' checked':'')+(o.stop?(' disabled title="'+(o.stopPl?'停止予定のKWなので注視できません':'止めたKWなので注視できません')+'"'):'')+' style="width:16px;height:16px;cursor:'+(o.stop?'not-allowed':'pointer')+'"><div class="wat-d" data-c="'+_kwEsc(o.code)+'" data-k="'+_kwEsc(o.kw)+'" title="注視に入れた日（注視チェック日）" style="font-size:9px;color:var(--text3);line-height:1.2;white-space:nowrap">'+_watAtLbl(o.code,o.kw)+'</div></td>'   /* ★v1.1834★ */
       +'</tr>';
   });
   h+='</tbody></table>';
@@ -14436,12 +14442,25 @@ function _kwtJudgeHtml(code, kw, jm){
 function _kmGet(code,kw){ var m=(productCache[code]||{}).kwMemo; var x=m&&m[kw]; return (x&&x.t)?x:null; }
 /* ★v1.1825★ メモの頭の「26-1224再評価」（年2けた-月日）を日付として読む。'2026-12-24' を返す。無ければ ''。
    26-1224／26-12-24／261224／2026-12-24／26/12/24 の書き方を受ける */
-function _kmDue(t){ var m=String(t||'').replace(/^[\s\u3000]+/,'').match(/^(?:20)?(\d{2})[-\/.]?(\d{2})[-\/.]?(\d{2})(?!\d)/); if(!m) return ''; var mo=+m[2], d=+m[3]; if(mo<1||mo>12||d<1||d>31) return ''; return '20'+m[1]+'-'+m[2]+'-'+m[3]; }
+/* ★v1.1834★ 読める書き方を広げた（Amacheck に合わせる）。頭の空白・【（「［ は飛ばす
+   年つき：26-1225／26-12-25／261225／2026-12-25／2026/12/25／2026年12月25日／20261225
+   年なし：12/25／12月25日／1225-（うしろが「-」か「再評価」のときだけ）→ 年は「今日にいちばん近い日」になるように決める
+   2/30 のような無い日は読まない。「40円」「1000円」のような数字は日付にしない */
+function _kmYmdOk(y,mo,d){ if(!(mo>=1&&mo<=12&&d>=1&&d<=31)) return ''; var dt=new Date(y,mo-1,d); if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d) return ''; return y+'-'+(mo<10?'0':'')+mo+'-'+(d<10?'0':'')+d; }
+function _kmYmdNear(mo,d){ var now=new Date(), y0=now.getFullYear(), best='', bd=1e18; [y0-1,y0,y0+1].forEach(function(y){ var s=_kmYmdOk(y,mo,d); if(!s) return; var df=Math.abs(new Date(y,mo-1,d)-now); if(df<bd){ bd=df; best=s; } }); return best; }
+function _kmDue(t){ var s=String(t||'').replace(/^[\s\u3000【（(「［\[]+/,''), m, r;
+  m=s.match(/^(20\d{2})[-\/.年]?(\d{1,2})[-\/.月]?(\d{1,2})日?(?!\d)/); if(m){ r=_kmYmdOk(+m[1],+m[2],+m[3]); if(r) return r; }
+  m=s.match(/^(\d{2})[-\/.]?(\d{2})[-\/.]?(\d{2})(?!\d)/); if(m){ r=_kmYmdOk(2000+(+m[1]),+m[2],+m[3]); if(r) return r; }
+  m=s.match(/^(\d{1,2})\/(\d{1,2})(?!\d)/)||s.match(/^(\d{1,2})月(\d{1,2})日/)||s.match(/^(\d{2})(\d{2})(?=[-‐－ー]|再評価)/); if(m){ r=_kmYmdNear(+m[1],+m[2]); if(r) return r; }
+  return ''; }
 function _kmDueOf(code,kw){ var x=_kmGet(code,kw); return x?_kmDue(x.t):''; }
 /* メモ帳の「再評価日を入れる」：頭に「26-1224再評価 」を入れる。もう日付があれば、その日付だけ入れかえる */
-function _kmPutDue(){ var ta=document.getElementById('kwmTa'), di=document.getElementById('kwmDue'); if(!ta||!di||!di.value) return; var v=di.value, head=v.slice(2,4)+'-'+v.slice(5,7)+v.slice(8,10)+'再評価';
-  var t=ta.value.replace(/^[\s\u3000]+/,''), re=/^(?:20)?\d{2}[-\/.]?\d{2}[-\/.]?\d{2}(?!\d)[ \u3000]*(?:再評価)?[ \u3000]*/;
-  ta.value=head+' '+(_kmDue(t)?t.replace(re,''):t); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); }
+function _kmPutDue(){ var ta=document.getElementById('kwmTa'), di=document.getElementById('kwmDue'); if(!ta||!di||!di.value) return; var v=di.value, head=v.slice(2,4)+'-'+v.slice(5,7)+v.slice(8,10)+'再評価。';
+  /* ★v1.1834★ 形をそろえる：「26-1228再評価。1221-根拠の数字、やったこと」。頭に年つきの再評価日があれば入れかえ、うしろに書いた日（MMDD-）が無ければ今日を入れる */
+  var t=ta.value.replace(/^[\s\u3000]+/,''), re=/^(?:20)?\d{2}[-\/.]?\d{2}[-\/.]?\d{2}(?!\d)[ \u3000]*(?:再評価)?[。.．:：]?[ \u3000]*/;
+  var rest=re.test(t)?t.replace(re,''):t, now=new Date(), z=function(n){ return (n<10?'0':'')+n; }, rec=z(now.getMonth()+1)+z(now.getDate())+'-';
+  if(!/^\d{4}[-‐－ー]/.test(rest)) rest=rec+rest;
+  ta.value=head+rest; ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); }
 function _kmTd(code,kw){ var x=_kmGet(code,kw), a='data-c="'+encodeURIComponent(code)+'" data-k="'+encodeURIComponent(kw)+'" onclick="_kmOpen(this)"';
   var _due=x?_kmDue(x.t):'', _td=(function(){ var d=new Date(), z=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); })();
   return x?'<td class="kwm-td kwm-on'+((_due&&_due<=_td)?' kwm-over':'')+'" '+a+'><span class="kwm-t">'+_kwEsc(x.t.replace(/\s+/g,' '))+'</span></td>'   /* ★v1.1730★ title をやめて、自前の吹き出し（_kmTip）をすぐ出す */
@@ -14467,7 +14486,7 @@ function _kmClose(){ var p=document.getElementById('kwmPop'); if(p) p.remove(); 
 function _kmOut(e){ var p=document.getElementById('kwmPop'); if(p&&!p.contains(e.target)&&!(e.target.closest&&e.target.closest('.kwm-td,.kwm-bar'))) _kmClose(); }
 function _kmOpen(td){ var code=decodeURIComponent(td.getAttribute('data-c')), kw=decodeURIComponent(td.getAttribute('data-k')); _kmClose(); _kmCur={c:code,k:kw,td:td};
   var x=_kmGet(code,kw), r=td.getBoundingClientRect(), p=document.createElement('div'); p.id='kwmPop'; p.className='kwm-pop';
-  p.innerHTML='<div class="kwm-h"><b>メモ</b><span class="kwm-kw">'+_kwEsc(kw)+'</span></div><textarea id="kwmTa" rows="5" placeholder="例：26-1224再評価 SS後に単価を下げる（Ctrl+Enter で保存・Esc で閉じる）">'+_kwEsc(x?x.t:'')+'</textarea>'
+  p.innerHTML='<div class="kwm-h"><b>メモ</b><span class="kwm-kw">'+_kwEsc(kw)+'</span></div><textarea id="kwmTa" rows="5" placeholder="例：26-1228再評価。1221-確定30日ROAS245%。90→80円に減額。（Ctrl+Enter で保存・Esc で閉じる）">'+_kwEsc(x?x.t:'')+'</textarea>'
     +'<div class="kwm-due"><span>再評価日</span><input type="date" id="kwmDue" value="'+(function(){ var d0=_kmDue(x?x.t:''); if(d0) return d0; var d=new Date(Date.now()+7*86400000), z=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); })()+'"><button type="button" onclick="_kmPutDue()" title="メモの頭に「26-1224再評価」の形で日付を入れます。もう日付があれば入れかえます">頭に入れる</button></div>'   /* ★v1.1825★ */
     +'<div class="kwm-f">'+(x?'<span class="kwm-at">'+_kwEsc(x.at)+'</span><button class="kwm-del" style="white-space:nowrap" onclick="_kmSave(true)" title="このKWのメモを消します">メモを削除</button>'/* ★v1.1728★ 「消す」→「メモを削除」 */+'':'')+'<span style="flex:1"></span><button class="kwm-no" onclick="_kmClose()">やめる</button><button class="kwm-ok" onclick="_kmSave(false)">保存</button></div>';
   document.body.appendChild(p);
@@ -16906,7 +16925,7 @@ function _axBuildAI(from, to, opt){
       const acTxt = j30 ? (j30.ac || '') : '', ruleNo = (function(){ if (!acTxt) return null; for (let i = 0; i < RULES.length; i++) { if (String(RULES[i].text).trim() === acTxt) return i + 1; } return null; })();
       const ext = [ (bNow != null && gNow != null) ? (gNow - bNow) : null, (reg && GL && a.length) ? _kwiNoClickStreak(a, GL) : null, (reg && GL) ? _kwiRecent3(a, GL) : null,
         R30 ? R30[0] : '', R30 ? R30[1] : '', W.d30, W.c30, W.s30, W.o30, W.a30, pct(W.o30, W.c30), pct(W.a30, W.s30), ctr30, ctr30 != null ? ctrOk : null,
-        RS ? RS[0] : '', RS ? RS[1] : '', W.cS, W.sS, W.oS, W.aS, pct(W.aS, W.sS), j ? (j.ac || '') : '', ruleNo ];
+        RS ? RS[0] : '', RS ? RS[1] : '', W.cS, W.sS, W.oS, W.aS, pct(W.aS, W.sS), j ? (j.ac || '') : '', ruleNo, ((pc.watchKws || []).indexOf(k) >= 0 && pc.watchAt && pc.watchAt[k]) ? pc.watchAt[k] : '' ];
       r02.push([shop, c, p.num, p.name, k, st, reg ? ((bidBy[c] || {})[k] != null ? (bidBy[c] || {})[k] : null) : null, reg ? (sn[k] != null && sn[k] > 0 ? sn[k] : null) : (a.length ? (a[a.length - 1].mcpc || null) : null),
         vol[k] != null ? Math.round(vol[k]) : null, (vol[k] != null && totVol > 0) ? Math.round(vol[k] / totVol * 10000) / 100 : null, ym ? (String(ym).slice(0, 4) + '-' + String(ym).slice(4, 6)) : '',
         j30 ? _axMarkTxt(j30.mk) : (reg ? (markLbl[kind] || '') : ''), acTxt, memo ? (memo.t || '') : '', memo ? (memo.at || '') : '', (pc.watchKws || []).indexOf(k) >= 0 ? 1 : 0,
@@ -16914,7 +16933,7 @@ function _axBuildAI(from, to, opt){
         a.length ? a[0].date : '', a.length ? a[a.length - 1].date : '', h.length ? h[0].d : '', h.length > 1 ? h[h.length - 1].d : '', snapDate].concat(ext)); }); });
   add('02_KW登録情報.csv', ['店舗名','商品管理番号','自社商品コード','商品名','KW','登録状態','現在の入札額','現在の目安CPC','KWvol(月の予測)','KW割合(%)','KWvolの月','判定マーク','対応内容','メモ','メモ更新日','注視フラグ','停止の理由','停止メモ','復活の予定','停止を決めた日','初回実績日','最終実績日','入札の初回記録日','最終入札変更日','登録状態の取込日',
     '目安CPC−入札額','クリックなし連続日数','直近3日クリック','直近30日_開始日','直近30日_終了日','直近30日_クリックのあった日数','直近30日_クリック数','直近30日_広告実績額','直近30日_注文数','直近30日_広告売上','直近30日_CVR(%)','直近30日_ROAS(%)','直近30日_CTR(%)(推定)','直近30日_CTRが参考になる(1/0)',
-    '確定30日_開始日','確定30日_終了日','確定30日_クリック数','確定30日_広告実績額','確定30日_注文数','確定30日_広告売上','確定30日_ROAS(%)','対応内容(表の月の数字で決めた場合)','当てはまった対応ルール番号'], r02);
+    '確定30日_開始日','確定30日_終了日','確定30日_クリック数','確定30日_広告実績額','確定30日_注文数','確定30日_広告売上','確定30日_ROAS(%)','対応内容(表の月の数字で決めた場合)','当てはまった対応ルール番号','注視チェック日'], r02);
 
   /* ── 03 KW別_日別実績 ── */
   const r03 = []; Object.keys(byCK).sort().forEach(c => { const p = P(c); Object.keys(byCK[c]).sort().forEach(k => { const reg = isReg(c, k); if (kwScope === 'reg' && !reg) return;
@@ -17235,8 +17254,10 @@ function _axPrompt(kind, o){
       '・ファイル照合（各 CSV の、説明ファイルに書いてある行数と、実際に読んだ行数、最初の日・最後の日）。', '',
       '【ADcheck用メモの書き方】',
       '・ADcheck のメモ欄に、そのまま貼れる1行にしてください。',
-      '・頭に、次に見直す日を「YY-MMDD再評価。」の形で入れてください（例：26-1228再評価。）。再評価日の列と同じ日にします。',
-      '・続けて「引き下げ：90→80円。」のように変更内容、そのあとに短い理由。', '',
+      '・形は「26-1228再評価。1221-確定30日ROAS245%・直近101%と低下。90→80円に減額し、成約力を残して高額入札をおさえる。」です。',
+      '・頭＝次に見直す日を「YY-MMDD再評価。」（年2けた-月日4けた）。再評価日の列と同じ日にします。',
+      '・そのあと＝書いた日を「MMDD-」（月日4けた＋ハイフン。今日の日付）、根拠の数字、やったこと（◯円→◯円）、ねらい。',
+      '・今あるメモがある KW は、今あるメモを消さずに、新しい文を頭に足す形にしてください（「新しい文 / 今あるメモ」。今あるメモの頭の「YY-MMDD再評価。」は外す）。', '',
       '【調整の考え方】',
       '・実績調整＝ROAS・CVR などの成績による判断。',
       '・目安差額調整＝入札額を「目安CPC − 5円」に合わせる（下限は40円。1〜2円だけの引き下げはしない）。',
@@ -17300,7 +17321,8 @@ function _axRulesMd(b){
     '## 5. 停止のルール', '', '- 人が「止める」と決めたKWに、理由・復活の予定・メモを付ける（02 の「停止の理由」「復活の予定」「停止メモ」）。',
     '- 理由の選択肢：ROAS低い／CPC高い／ビッグKW／商品と合わない／予算整理／季節外れ／※2表示／その他', '- 復活の予定の選択肢：セール前／時期未定／年月／月日',
     '- 登録状態：登録中／登録中(停止予定)／解除済み(今は未登録)。楽天側の「一時停止中」は区別できず、登録中に入る。', '',
-    '## 6. 注視とメモ', '', '- 注視フラグ＝1 は、人が「気にして見ている」KW。', '- メモは人が書いた方針。メモがあるKWは、メモの内容を優先して考えること。', '',
+    '## 6. 注視とメモ', '', '- 注視フラグ＝1 は、人が「気にして見ている」KW。注視チェック日は、注視に入れた日（空欄は、記録を始める前に入れたもの）。', '- メモは人が書いた方針。メモがあるKWは、メモの内容を優先して考えること。',
+    '- メモの形：「26-1228再評価。1221-根拠の数字、やったこと」。頭＝次に見直す日（年2けた-月日4けた＋「再評価。」）、そのあと＝書いた日（月日4けた＋「-」）と内容。', '',
     '## 7. 数字を見るときのルール', '',
     '- **CTR**：クリックが無い日の表示回数が入らないので、実際より高く出る。直近30日のうち24日以上にクリックがあり、かつクリック30回以上のときだけ参考になる（02 の「直近30日_CTRが参考になる」＝1）。',
     '- **直近30日**：今の調子。ただし売上・注文は、クリックから30日たつまで増えつづける。直近だけを見て「ROASが悪い」と決めない。', '- **確定30日**：数字が出そろっている。ROAS の判断は、こちらを主に使う。',
