@@ -1283,7 +1283,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1826</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1827</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13529,6 +13529,9 @@ var _kwAllSortDir='desc';   // ★v1.1494★ 見出しの並べ替え（商品�
 function _kwAllSortBy(k,w){ if(_kwAllSort===k){ _kwAllSortDir=(_kwAllSortDir==='desc')?'asc':'desc'; } else { _kwAllSort=k; _kwAllSortDir=(k==='memo')?'asc':'desc'; } if(w) renderKwWatch(); else renderKwAllData(); }
 var _kwAllExclMaru=true;
 var _kwAllMemoOnly=false, _kwWatchMemoOnly=false;
+var _kwAllDueOnly=false, _kwWatchDueOnly=false;   /* ★v1.1827★ ［再評価日が来た分］：メモの頭の日付が今日かそれより前の KW だけ（［メモあり］の中でさらに絞る） */
+function _kmToday(){ var d=new Date(), z=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
+function _kmIsDue(code,kw){ var d=_kmDueOf(code,kw); return !!d && d<=_kmToday(); }
 /* ★v1.1825★ ［メモあり］を入れたら、メモの頭の日付の早い順（昇順）にする。外したら、入れる前の並びにもどす */
 var _kmSortPrev=null; function _kmMemoSortSw(on){ if(on){ if(_kwAllSort!=='memo') _kmSortPrev=[_kwAllSort,_kwAllSortDir]; _kwAllSort='memo'; _kwAllSortDir='asc'; } else if(_kwAllSort==='memo'){ var p=_kmSortPrev||['spend','desc']; _kwAllSort=p[0]; _kwAllSortDir=p[1]; _kmSortPrev=null; } }   /* ★v1.1800★ ［メモあり］：メモを書いた KW だけを出す（KW-全体データ／注視分-KW一覧）。入れている間は ◎ も隠さない */
 var _kwAllSearch=''; // KW-全体データの検索語（入力時のみ実績0の登録KWも表示）
@@ -14217,6 +14220,8 @@ function _renderKwTable(cfg){ cfg=cfg||{};
     if(_exM){ rows=rows.filter(function(o){ return o.kind!=='maru40'; }); }   /* ★v1.1575★ 注視の ◎以外 */
   }
   if(_mo){ rows=rows.filter(function(o){ return !!_kmGet(o.code,o.kw); }); }   /* ★v1.1800★ メモあり */
+  var _dueN=0, _du=_mo&&(_tw?_kwWatchDueOnly:_kwAllDueOnly);   /* ★v1.1827★ */
+  if(_mo){ rows.forEach(function(o){ if(_kmIsDue(o.code,o.kw)) _dueN++; }); if(_du) rows=rows.filter(function(o){ return _kmIsDue(o.code,o.kw); }); }
   if(_srch){ var _sq=_srch.toLowerCase(); rows=rows.filter(function(o){ var _in=(productCache[o.code]&&productCache[o.code].itemNumber)||''; return (((o.kw||'')+' '+(o.name||'')+' '+(o.code||'')+' '+_in).toLowerCase()).indexOf(_sq)>=0; }); }
   var _txtSort={itemnum:1,code:1,firstsale:1,renewal:1};
   if(_key==='memo'){
@@ -14312,7 +14317,9 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _segL=';border-radius:6px 0 0 6px', _segR=';border-radius:0 6px 6px 0;margin-left:-1px';
   var _mSt=';height:26px;box-sizing:border-box;font-size:11.5px;font-weight:700;padding:0 12px;font-family:inherit';   /* ★v1.1793★ 字の大きさ・太さ・高さを、上の行の「期間指定」ボタン（.kp-btn）と同じに */
   var _maruToggle='<div style="display:inline-flex;margin-right:12px"><button onclick="'+_mv+'=true; '+_reRender+';" title="判定が◎のKWを隠して出す" style="'+(_exM?_onSt:_offSt)+_mSt+_segL+'">◎以外</button><button onclick="'+_mv+'=false; '+_reRender+';" title="◎のKWも含めて全部出す" style="'+(_exM?_offSt:_onSt)+_mSt+_segR+'">全KW</button></div>';
-  var _memoBtn='<button onclick="'+_mov+'=!'+_mov+'; _kmMemoSortSw('+_mov+'); '+_reRender+';" title="'+(_mo?'メモありの絞りこみを外す':'メモを書いた KW だけを出す（◎のKWも出ます）')+'" style="'+(_mo?'background:#facc15;color:#713f12;border:1px solid #eab308':_offSt)+_mSt+';border-radius:6px;margin-right:12px;white-space:nowrap">📝 メモあり</button>';   /* ★v1.1800★ */
+  var _duv=_tw?'_kwWatchDueOnly':'_kwAllDueOnly';
+  var _memoBtn='<button onclick="'+_mov+'=!'+_mov+'; if(!'+_mov+') '+_duv+'=false; _kmMemoSortSw('+_mov+'); '+_reRender+';" title="'+(_mo?'メモありの絞りこみを外す':'メモを書いた KW だけを出す（◎のKWも出ます）')+'" style="'+(_mo?'background:#facc15;color:#713f12;border:1px solid #eab308':_offSt)+_mSt+';border-radius:6px;margin-right:'+(_mo?'6':'12')+'px;white-space:nowrap">📝 メモあり</button>'
+    +(_mo?'<button onclick="'+_duv+'=!'+_duv+'; '+_reRender+';" title="'+(_du?'絞りこみを外して、メモありの KW を全部出す':'メモの頭の再評価日（26-1224再評価）が、今日かそれより前の KW だけを出す。この状態で「分析用データ」を押すと、その KW だけが入る')+'" style="'+(_du?'background:#dc2626;color:#fff;border:1px solid #b91c1c':(_dueN?'background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5':_offSt))+_mSt+';border-radius:6px;margin-right:12px;white-space:nowrap">⏰ 再評価日が来た分 '+_dueN+'</button>':'');   /* ★v1.1827★ */   /* ★v1.1800★ */
   /* ★v1.1568★ 期間：［日別 ▾］［月別 ▾］［期間指定］ と ［ROASの列：直近30日・確定30日］ */
   var _periodToggle='', _roasBlk2='';
   if(_P){
@@ -14346,7 +14353,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" oninput="if(!event.isComposing)_kwSrchLive(this,'+_tw+')" oncompositionend="_kwSrchLive(this,'+_tw+')" style="width:200px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)">'/* ★v1.1596★ 「クリア」ボタンは、検索欄の中の ✕ に置きかえた ★v1.1642★ 検索ボタンをやめて、打ち込んだら（少し止まったら）出す */+'</div>');
   var _searchNote=_srch?('<span style="font-size:11px;color:#00796b;font-weight:600;margin-left:8px">検索:「'+_kwEsc(_srch)+'」'+(_tw?'':'（実績0の登録KWも表示）')+'</span>'):'';
   var _countLbl='<div style="font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap">'+(_latestDate?('<span style="color:var(--text3);font-weight:600;margin-right:10px">'+_latestDate.slice(0,4)+'/'+_latestDate.slice(5,7)+'/'+_latestDate.slice(8,10)+'</span>'):'')+_searchNote+'</div>';   /* ★v1.1576★ 「全KW ◯件」は出さない */
-  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+(_mo?'<button onclick="_axListDownload(this,'+_tw+')" title="今この表に出ている KW（メモありの KW）の分析用データをZIPで保存します（今の状態・日別・月別・入札の変更・その商品の売上と広告・調整ルール）。そのままGPTに渡せます" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 分析用データ</button>'   /* ★v1.1826★ ［メモあり］の間は、CSV のかわりに分析用データ */
+  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+(_mo?'<button onclick="_axListDownload(this,'+_tw+')" title="今この表に出ている KW（'+(_du?'再評価日が来た KW':'メモありの KW')+'）の分析用データをZIPで保存します（今の状態・日別・月別・入札の変更・その商品の売上と広告・調整ルール）。そのままGPTに渡せます" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 分析用データ</button>'   /* ★v1.1826★ ［メモあり］の間は、CSV のかわりに分析用データ */
     :'<button onclick="_kwTblCsv('+_tw+')" title="今の表（期間・検索・◎以外／全KW・並べ替えのまま）の全部の行と全部の項目を、CSVファイルでダウンロード（項目調整で消している列も入る）" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;cursor:pointer;white-space:nowrap;font-weight:700">⬇ CSV</button>')/* ★v1.1640★ ★v1.1641★ 短く「CSV」（1段目を折り返さないため） */+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
     +'<button onclick="_openKwColPanel()" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">項目調整</button></div>';   /* ★v1.1576★ マークの意味は項目調整のすぐ左（1つにまとめた） */
   // 1段目：件数＋操作系（期間/検索/◎/並べ替え）を左に、項目調整を右端に
@@ -17114,10 +17121,10 @@ function _axListBuild(pairs){
   pas('08_イベント施策履歴.csv', '11_イベント施策履歴.csv', 4, '店舗全体のイベント期間と、その商品のスーパーSALE参加');
   return { b, files: out, meta, rg, nKw: r1.length, nProd: codes.size, r1, hdr: f02.header };
 }
-function _axListInfo(k, label){
+function _axListInfo(k, label, due){
   const L = [], now = new Date(), ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '（日本時間）', S = k.b.stat, H = k.hdr, ix = n => H.indexOf(n), td = _axYmd(now);
-  L.push('ADcheck KW分析用データ（楽天RPP広告・メモありの KW）', '========================================', '',
-    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 出したところ：' + label + ' の［メモあり］に出ていた KW', '- KW の数：' + k.nKw + '（商品 ' + k.nProd + ' つ分）',
+  L.push('ADcheck KW分析用データ（楽天RPP広告・' + (due ? '再評価日が来た KW' : 'メモありの KW') + '）', '========================================', '',
+    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 出したところ：' + label + ' の' + (due ? '［メモあり］→［再評価日が来た分］に出ていた KW（メモの頭の再評価日が、今日かそれより前のもの）' : '［メモあり］に出ていた KW'), '- KW の数：' + k.nKw + '（商品 ' + k.nProd + ' つ分）',
     '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（ADcheck にある全期間）', '- KWデータの最新日：' + (S.GL || '-'), '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
   L.push('■ メモの読み方（大事）', '- メモは、人が書いた方針。頭に「26-1224再評価」（年2けた-月日＋再評価）の形で、次に見直す日が入っている。01 の「再評価日」の列は、それを日付に直したもの。',
     '- 再評価日が今日（' + td + '）か、それより前の KW は、見直す時期が来ている。まずそこから見ること。', '- 提案は、メモの内容（なぜその入札にしたか、何を待っているか）をふまえること。', '');
@@ -17139,11 +17146,12 @@ function _axListInfo(k, label){
   return L.join('\r\n') + '\r\n';
 }
 async function _axListDownload(btn, tw){
+  var _due = !!(tw ? _kwWatchDueOnly : _kwAllDueOnly);   /* ★v1.1827★ */
   const pairs = ((window._kwShown || {})[tw] || []).slice(); if (!pairs.length){ alert('表に KW が出ていません。'); return; }
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
-  try{ const k = _axListBuild(pairs), n = new Date(), dir = 'ADcheck_メモありKW分析用_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
-    zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axListInfo(k, tw ? '注視分-KW一覧' : 'KW-全体データ')); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
+  try{ const k = _axListBuild(pairs), n = new Date(), dir = 'ADcheck_' + (_due ? '再評価KW' : 'メモありKW') + '分析用_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
+    zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axListInfo(k, (tw ? '注視分-KW一覧' : 'KW-全体データ'), _due)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
