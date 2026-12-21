@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1834</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1835</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1295,7 +1295,6 @@ _adcMark('script');
     <div class="hsep"></div>
     <div class="hg">
       <!-- ★v1.1436★ 全-日別データに抜けている日があるときだけ出る（取り込めば自動で消える） -->
-      <button id="kwRvDueBtn" onclick="switchTab('kw-revive')" style="display:none;font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;border:1px solid #dc2626;background:#dc2626;color:#fff;cursor:pointer;white-space:nowrap"></button><!-- ★v1.1831★ 復活の時期が来た KW があるときだけ出る -->
       <button id="dailyGapBtn" onclick="_dailyGapOpen()" style="display:none;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid #b71c1c;background:#b71c1c;color:#fff;cursor:pointer;white-space:nowrap"></button>
       <button id="stockCheckBtn" onclick="openStockModal()" title="楽天APIで在庫切れ商品（引退済以外）をチェック。押すと結果モーダルを表示" style="font-size:11px;font-weight:500;padding:4px 10px;border-radius:6px;border:1px solid #b71c1c;background:#fff;color:#b71c1c;cursor:pointer;white-space:nowrap">🚨 在庫チェック</button>
       <!-- ★v1.1458★「+ 撤退完了反映」ボタンは撤去（機能 openRetireModal はそのまま残す） -->
@@ -13699,8 +13698,7 @@ function _kwRvItems(){ var out=[]; Object.keys(productCache).forEach(function(c)
 /* ★v1.1831★ 「時期が来た」復活候補の数（一覧の赤い「時期が来た」と同じ決め方：今は登録KWに無く、復活の時期が来ているもの） */
 function _kwRvDueN(){ var n=0; try{ var today=_kwRvToday(); _kwRvItems().forEach(function(x){ if(_kwRvRegistered(x.code,x.kw)) return; var w=_kwRvWhen(x.o.rv,today); if(w&&w.due) n++; }); }catch(e){} return n; }
 function _updateKwRvCount(){ var el=document.getElementById('cnt-kw-revive'), due=_kwRvDueN(); if(el){ var n=_kwRvItems().length; el.innerHTML=(n?('('+n+')'):'')+(due?'<span class="rv-due-badge" title="復活の時期が来た KW が '+due+' 件あります">'+due+'</span>':''); }
-  /* 上の帯（どの画面でも見える）にも出す。0件なら出さない */
-  var hb=document.getElementById('kwRvDueBtn'); if(hb){ if(due){ hb.style.display=''; hb.innerHTML='↻ 復活の時期 <b>'+due+'</b>'; hb.title='復活候補の KW のうち、復活の時期が来たものが '+due+' 件あります。押すと 復活候補-KW一覧 を開きます'; } else hb.style.display='none'; } }
+  /* ★v1.1835★ 上の帯の赤いボタンは、やめた（タブの赤い数字だけにする） */ }
 /* 時期の判定 → {due, lbl, key}（key＝並べる日） */
 function _kwRvWhen(rv, today){
   if(rv==='sale'){ var s=_kwRvNextSale(today); if(!s) return {due:false, lbl:'セールの予定なし', key:'9999'};
