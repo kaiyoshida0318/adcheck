@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1832</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1833</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17038,10 +17038,12 @@ async function _axKwDownload(btn){
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
   try{ const k = _axKwBuild(code, kw); const safe = String(kw).replace(/[\\\/:*?"<>|#&'()]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'KW';
     const dir = 'ADcheck_KW分析用_' + _axShopId() + '_' + code + '_' + safe, zip = new JSZip();
-    zip.file(dir + '/00_このKWの説明.txt', '\uFEFF' + _axKwInfo(code, kw, k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
+    zip.file(dir + '/00_このKWの説明.txt', '\uFEFF' + _axKwInfo(code, kw, k));
+    const _pn = ((productCache[code] || {}).manualName || (productCache[code] || {}).name || code), _pr = _axPrompt('kw', { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: code + ' ' + _pn + ' ／ KW「' + kw + '」' }); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    try{ _axPromptShow('kw', dir + '.zip', '商品 ' + code + '　・KW「' + kw + '」　・日別 ' + k.meta['02_このKW_日別.csv'].n + ' 行　・期間 ' + k.rg.mn + ' 〜 ' + k.rg.mx, _pr); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
@@ -17111,10 +17113,12 @@ async function _axProdDownload(btn){
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
   try{ const k = _axProdBuild(code), dir = 'ADcheck_商品分析用_' + _axShopId() + '_' + code + (((productCache[code] || {}).itemNumber) ? '_' + String(productCache[code].itemNumber).replace(/[^A-Za-z0-9._-]/g, '') : ''), zip = new JSZip();
-    zip.file(dir + '/00_この商品の説明.txt', '\uFEFF' + _axProdInfo(code, k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
+    zip.file(dir + '/00_この商品の説明.txt', '\uFEFF' + _axProdInfo(code, k));
+    const _pn = ((productCache[code] || {}).manualName || (productCache[code] || {}).name || code), _pr = _axPrompt('prod', { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: code + ' ' + _pn }); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    try{ _axPromptShow('prod', dir + '.zip', '商品 ' + code + ' ' + _pn + '　・KW ' + k.kwRows.length + ' 件　・KW×日 ' + k.meta['03_KW別_日別.csv'].n + ' 行　・期間 ' + k.rg.mn + ' 〜 ' + k.rg.mx, _pr); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
@@ -17178,13 +17182,89 @@ async function _axListDownload(btn, tw){
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
   try{ const k = _axListBuild(pairs), n = new Date(), dir = 'ADcheck_表示KW分析用_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + _tag + '_' + k.nKw + 'KW', zip = new JSZip();
-    zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axListInfo(k, _lbl, _due, _tag)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
+    zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axListInfo(k, _lbl, _due, _tag));
+    const _pr = _axPrompt('list', { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: _lbl, nKw: k.nKw }); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    try{ _axPromptShow('list', dir + '.zip', _lbl + '　・KW ' + k.nKw + ' 件（商品 ' + k.nProd + ' つ分）　・KW×日 ' + k.meta['02_対象KW_日別.csv'].n + ' 行　・期間 ' + k.rg.mn + ' 〜 ' + k.rg.mx, _pr); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
+/* ════════ ★v1.1833★ GPT への依頼文（分析用データを保存したあとに小窓で出す。ZIP にも 00_GPTへの依頼文.txt として入れる）════════
+   kind＝'shop'（店舗：大きな目での分析。答えはチャットに文章で）／'prod'・'kw'・'list'（入札の調整：答えはエクセルの調整リストで） */
+function _axPrompt(kind, o){
+  o = o || {}; const L = [], shop = _axShopName(), td = new Date(), ymd = td.getFullYear() + '/' + (td.getMonth() + 1) + '/' + td.getDate();
+  const per = (o.from || '-') + ' 〜 ' + (o.to || '-');
+  if (kind === 'shop'){
+    L.push('添付の ZIP は、楽天市場の店舗「' + shop + '」の、RPP広告と売上のデータです（管理ツール ADcheck の「店舗分析用データ」。期間 ' + per + '。ファイル名：' + o.zip + '）。', '',
+      '最初に、ZIP の中の 00_エクスポート情報.txt と 00_広告調整ルール.md を全部読んでください。列の意味、取れなかった項目、データが抜けている日、この店舗の調整ルールが書いてあります。', '',
+      '店舗全体を大きな目で分析して、最近の傾向と改善案を、このチャットに文章で書いてください。エクセルは要りません。個別のKWの入札額までは出さなくてかまいません。', '',
+      '【見てほしいこと】',
+      '1. 店舗全体の売上・広告費・ROAS の流れ（12 の月別。直近3か月と、1年前の同じ月とのくらべ）',
+      '2. 広告へのたより方（広告売上とSEO売上の割合が、どう動いているか）',
+      '3. 商品ごとの動き（13 の月別サマリー）。伸びている商品、落ちている商品、広告費が大きいのに効率が悪い商品',
+      '4. KW広告と20円広告のバランス（05・06）',
+      '5. イベント（スーパーSALE・お買い物マラソン）の期間と、それ以外の日のちがい（08）',
+      '6. 在庫切れ（15・16）やページの変更（14）が、売上にひびいていないか', '',
+      '【答え方】',
+      '・最初に、読んだファイルの行数と日付の範囲を 00_エクスポート情報.txt とくらべて、合っているか報告してください。',
+      '・結論を先に書いてください。「最近の傾向」を3〜5つ、「改善案」を優先度の高い順に3〜5つ。',
+      '・改善案には、根拠にした数字と、どのファイルの数字かを書いてください。',
+      '・直近30日の売上と注文は、あとから増えます（成約の計測が720時間のため）。直近だけを見て「悪い」と決めないでください。',
+      '・03 は、クリックがあった日だけ行があります。行が無い日を 0 として足さないでください。',
+      '・損益分岐ROAS が空欄の商品は、仮に 210％ を基準にして、利益率が分からないことを明記してください。',
+      '・データに無いことは「分からない」と書き、推測で数字を作らないでください。');
+  } else {
+    const tgt = kind === 'prod' ? ('商品 1つ分（' + (o.label || '') + '）の、全部のKW') : kind === 'kw' ? ('KW 1つ分（' + (o.label || '') + '）') : ('「' + (o.label || '') + '」に出ていた KW ' + (o.nKw || '') + ' 件');
+    const btn = kind === 'prod' ? '商品分析用データ' : kind === 'kw' ? 'KW分析用データ' : '表示KW分析用データ', info = kind === 'prod' ? '00_この商品の説明.txt' : kind === 'kw' ? '00_このKWの説明.txt' : '00_このデータの説明.txt';
+    const f1 = kind === 'prod' ? '02_KW一覧_今の状態.csv' : kind === 'kw' ? '01_このKWの今の状態.csv' : '01_対象KW_今の状態.csv';
+    L.push('添付の ZIP は、楽天市場の店舗「' + shop + '」の、RPP広告のデータです（管理ツール ADcheck の「' + btn + '」。' + tgt + '。期間 ' + per + '。ファイル名：' + o.zip + '）。', '',
+      '最初に、ZIP の中の ' + info + ' と 00_広告調整ルール.md を全部読んでください。列の意味、注意点、この店舗の調整ルールが書いてあります。', '',
+      'これを分析して、入札の調整内容とメモを書いたエクセル（.xlsx）を作ってください。' + (kind === 'kw' ? '調整しない場合も、その理由を「判断根拠・確認」のシートに書いてください。' : '手を加えないKWは、調整リストに入れなくてかまいません。'), '',
+      '【エクセルの形】',
+      '■ シート1「調整リスト」',
+      '・上のほうに、題「RPP 入札調整チェックリスト　' + ymd + '」、件数のまとめ（調整件数／引き下げ／引き上げ／完了／残り／実績調整／差額調整）、データの期間と「確定30日」「確定180日」の日付の範囲、調整の考え方の1行。',
+      '・表の列（この順で）：進捗／商品管理番号／商品名／KW／調整区分／対応／現在入札（円）／推奨入札（円）／目安CPC（円）／ADcheck用メモ／確定30日 ROAS／確定180日 ROAS／確定30日 CL／確定180日 CL／再評価日',
+      '・進捗は全部「未対応」にして、「未対応・完了・見送り」から選べるようにしてください。',
+      '・調整区分は「実績調整」か「目安差額調整」。対応は「引き下げ」「引き上げ」「登録解除」のどれか。',
+      '・ROAS は ％ で出してください（245％ のように）。CL はクリック数です。',
+      '■ シート2「判断根拠・確認」',
+      '・調整する KW ごとの判断根拠（どのファイルのどの数字を見たか。' + f1 + ' の判定マークと対応ルール、確定30日・確定180日・直近30日、イベント中とその後、入札を変えた前と後）。',
+      '・「重要な見送り」（調整しないが、理由を残しておきたい KW。方針と見送り理由）。',
+      '・ファイル照合（各 CSV の、説明ファイルに書いてある行数と、実際に読んだ行数、最初の日・最後の日）。', '',
+      '【ADcheck用メモの書き方】',
+      '・ADcheck のメモ欄に、そのまま貼れる1行にしてください。',
+      '・頭に、次に見直す日を「YY-MMDD再評価。」の形で入れてください（例：26-1228再評価。）。再評価日の列と同じ日にします。',
+      '・続けて「引き下げ：90→80円。」のように変更内容、そのあとに短い理由。', '',
+      '【調整の考え方】',
+      '・実績調整＝ROAS・CVR などの成績による判断。',
+      '・目安差額調整＝入札額を「目安CPC − 5円」に合わせる（下限は40円。1〜2円だけの引き下げはしない）。',
+      '・区分が「撤退予定」「撤退済」の商品は、対象から外してください。',
+      '・ROAS の判断は、確定30日（31〜60日前）と確定180日を主に使ってください。直近30日は、売上と注文があとから増えるので、未確定として扱ってください。',
+      '・今あるメモの再評価日がまだ来ていない KW と、入札を変えたばかりの KW は、原則として見送りにしてください（「重要な見送り」に書く）。',
+      '・提案が 00_広告調整ルール.md の対応とちがうときは、判断根拠に理由を書いてください。',
+      '・損益分岐ROAS が空欄の商品は、仮に 210％ を基準にして、利益率が分からないことを明記してください。',
+      '・クリックがあった日だけ行があります。行が無い日を 0 として足さないでください。',
+      '・データに無いことは「分からない」と書き、推測で数字を作らないでください。');
+  }
+  return L.join('\r\n') + '\r\n';
+}
+function _axPromptShow(kind, zipName, sum, text){
+  var m = document.getElementById('axPrModal'); if (!m){ m = document.createElement('div'); m.id = 'axPrModal'; m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9400;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto'; m.onclick = function(e){ if (e.target === m) _axPromptClose(); }; document.body.appendChild(m); }
+  var nm = ({shop:'店舗分析用データ', prod:'商品分析用データ', kw:'KW分析用データ', list:'表示KW分析用データ'})[kind] || '分析用データ', esc = function(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+  m.innerHTML = '<div style="background:var(--surface);border-radius:12px;width:94vw;max-width:860px;box-shadow:0 8px 32px rgba(0,0,0,0.3);margin:auto;overflow:hidden">'
+    + '<div style="display:flex;align-items:flex-start;gap:10px;padding:16px 22px 10px"><div style="flex:1"><div style="font-size:16px;font-weight:800">📦 ' + nm + 'をダウンロードしました</div>'
+    + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
+    + '<button onclick="_axPromptClose()" style="border:1px solid var(--border);background:var(--surface);border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text2);flex:none">✕</button></div>'
+    + '<div style="padding:0 22px 6px;font-size:12.5px;line-height:1.8">ファイル：<b style="color:#0f766e">' + esc(zipName) + '</b><br>' + esc(sum) + '</div>'
+    + '<div style="padding:6px 22px 0"><textarea id="axPrTa" spellcheck="false" style="width:100%;box-sizing:border-box;height:46vh;min-height:220px;font-size:12.5px;line-height:1.7;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:vertical">' + esc(text) + '</textarea></div>'
+    + '<div style="display:flex;align-items:center;gap:12px;padding:12px 22px 18px"><button id="axPrCopy" onclick="_axPromptCopy()" style="font-size:13px;font-weight:800;padding:9px 20px;border-radius:8px;border:none;background:#16a34a;color:#fff;cursor:pointer">依頼文をコピー</button><span id="axPrMsg" style="font-size:12px;color:var(--text3)">ZIP はブラウザのダウンロード先に入っています。</span></div></div>';
+  m.style.display = 'flex';
+}
+function _axPromptClose(){ var m = document.getElementById('axPrModal'); if (m) m.style.display = 'none'; }
+function _axPromptCopy(){ var ta = document.getElementById('axPrTa'), msg = document.getElementById('axPrMsg'); if (!ta) return; var ok = function(){ if (msg){ msg.style.color = '#15803d'; msg.textContent = '✅ コピーしました。GPT のチャットに貼ってください。'; } }, ng = function(){ try{ ta.focus(); ta.select(); document.execCommand('copy'); ok(); }catch(e){ if (msg){ msg.style.color = '#c62828'; msg.textContent = 'コピーできませんでした。文をえらんで Ctrl+C でコピーしてください。'; } } };
+  try{ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, ng); else ng(); }catch(e){ ng(); } }
 /* ★v1.1813★ 広告調整ルールの仕様書（ZIP に 00_広告調整ルール.md として入れる。対応ルールは今登録されているものをそのまま書く） */
 function _axRulesMd(b){
   const S = b.stat, L = [], mk = {}, fd = {}; try{ _TAIOU_MARKS.forEach(m => { mk[m[0]] = m[1]; }); _TAIOU_FIELDS.forEach(f => { fd[f[0]] = f[1]; }); }catch(e){}
@@ -17372,11 +17452,13 @@ async function _axDownload(){
     const dir = 'ADcheck_店舗分析用_' + _axShopId() + '_' + from.replace(/-/g,'') + '-' + to.replace(/-/g,'');
     const zip = new JSZip();
     zip.file(dir + '/00_エクスポート情報.txt', '\uFEFF' + _axInfoAI(from, to, b, rg));
+    const _pr = _axPrompt('shop', { zip: dir + '.zip', from: from, to: to }); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */
     zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(b));   /* ★v1.1813★ */
     b.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     msg.style.color = '#0f766e'; msg.textContent = '✅ ' + dir + '.zip（' + (blob.size / 1024 / 1024).toFixed(1) + 'MB）を保存しました';
+    try{ closeAnalysisExport(); _axPromptShow('shop', dir + '.zip', '商品 ' + b.stat.nProd + '・登録中KW ' + b.stat.nReg + (b.stat.kwScope === 'reg' ? '' : '・解除済みKW ' + b.stat.nOff) + '　・期間 ' + from + ' 〜 ' + to + '　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr); }catch(e){ console.error(e); }   /* ★v1.1833★ */
   }catch(e){ console.error('[ADcheck] 分析用データ作成エラー', e); msg.style.color = '#c62828'; msg.textContent = '作成に失敗しました：' + (e && e.message || e); }
   btn.disabled = false; btn.textContent = o;
 }
