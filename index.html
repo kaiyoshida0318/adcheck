@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1851</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1852</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13488,7 +13488,7 @@ function _toggleWatchEl(el){ var code=el.getAttribute('data-code'), kw=el.getAtt
   _syncPC(); try{ _updateMarWatchCount(); }catch(e){} }
 function _watAt(code,kw){ try{ if(!_isWatched(code,kw)) return ''; var wa=productCache[code]&&productCache[code].watchAt; return (wa&&wa[kw])||''; }catch(e){ return ''; } }
 function _watAtLbl(code,kw){ var d=_watAt(code,kw); return d?((+d.slice(5,7))+'/'+(+d.slice(8,10))+'〜'):''; }
-function _updateMarWatchCount(){ var c=0; Object.keys(productCache).forEach(function(k){ var pc=productCache[k]; if(!pc||k==='__global__') return; try{ if(typeof _isAdNone==='function'&&_isAdNone(k)) return; }catch(e){} var u={}; (pc.watchKws||[]).forEach(function(x){ u[x]=1; }); var m=pc.kwMemo||{}; Object.keys(m).forEach(function(x){ if(m[x]&&String(m[x].t||'').trim()!=='') u[x]=1; }); c+=Object.keys(u).length; });   /* ★v1.1830★ 注視かメモが付いた KW の数 */ var el=document.getElementById('cnt-mar-watch'); if(el) el.textContent='('+c+')'; }
+function _updateMarWatchCount(){ var c=0, due=0; Object.keys(productCache).forEach(function(k){ var pc=productCache[k]; if(!pc||k==='__global__') return; try{ if(typeof _isAdNone==='function'&&_isAdNone(k)) return; }catch(e){} var u={}; (pc.watchKws||[]).forEach(function(x){ u[x]=1; }); var m=pc.kwMemo||{}; Object.keys(m).forEach(function(x){ if(m[x]&&String(m[x].t||'').trim()!=='') u[x]=1; }); c+=Object.keys(u).length; Object.keys(m).forEach(function(x){ try{ if(m[x]&&String(m[x].t||'').trim()!==''&&_kmIsDue(k,x)) due++; }catch(e){} }); });   /* ★v1.1830★ 注視かメモが付いた KW の数 */ var el=document.getElementById('cnt-mar-watch'); if(el) el.innerHTML='('+c+')'+(due?'<span class="rv-due-badge" title="再評価日が来た KW が '+due+' 件あります">'+due+'</span>':''); try{ var tb=document.getElementById('tab-btn-mar-watch'); if(tb) tb.style.marginRight=due?'22px':''; }catch(e){}   /* ★v1.1852★ 再評価日が来た KW の数を、復活候補と同じ赤い丸でタブに出す */ }
 var _CONF_PRE='font-size:13px;padding:7px 18px;border:1px solid #d97706;border-radius:7px;background:#f59e0b;color:#fff;cursor:pointer;font-weight:700;white-space:nowrap';
 var _CONF_DONE='font-size:13px;padding:7px 18px;border:1px solid #15803d;border-radius:7px;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;white-space:nowrap';
 var _CONF_OFF='font-size:13px;padding:7px 18px;border:1px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--text3);cursor:pointer;font-weight:600;white-space:nowrap';
@@ -14527,6 +14527,7 @@ function _kmSave(del){ var C=_kmCur; if(!C) return; var t=del?'':String((documen
     try{ var _kh=document.getElementById('kwTrendHead'), _kb=document.getElementById('kwTrendBody'); if(_kh&&_kb){ _kb.style.setProperty('--kwth',_kh.offsetHeight+'px'); if(typeof _kwtFitBox==='function') _kwtFitBox(); } }catch(e){} }   /* ★v1.1791★ メモの行数が変わると固定の高さが変わるので、表の見出しの位置を合わせ直す */   /* ★v1.1789★ KW-個別推移のメモ欄 */
   else if(td&&document.body.contains(td)){ var tmp=document.createElement('tr'); tmp.innerHTML=_kmTd(C.c,C.k); td.replaceWith(tmp.firstChild); }   /* 表は描き直さず、このマスだけ */
   if((old&&old.t)===(t||undefined)) return;
+  try{ _updateMarWatchCount(); }catch(e){}   /* ★v1.1852★ タブの件数と赤い数字を直す */
   try{ saveProductCache(); }catch(e){} clearTimeout(_kmSaveT); _kmSaveT=setTimeout(function(){ Promise.resolve().then(function(){ return saveProductCacheToGitHub(); }).catch(function(e){ console.warn('[ADcheck] メモの保存（GitHub）に失敗',e); }); },1500); }
 function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★v1.1561★ xrc＝_kwTblXrBuild() の結果：ROAS のすぐ右に 直近30日／確定30日 の ROAS の列を足す（xr はもう渡していない） */   /* ★v1.1559★ xr＝{k:'l30'|'s30', s, e}：実績の列をその30日に置き換える（目安・入札・判定・対応は当日のまま。前月(満了)と同じ考え方） */
   // 注視分-KW一覧でチェックしたKWには「注視」バッジを付ける
@@ -22891,7 +22892,7 @@ function _updateStatusCounts() {
   set('ss-dec',        ssCount['12']);
   set('mar-kouho',     marCount.kouho);
   set('mar-jisshi',    marCount.jisshi);
-  (function(){ var c=0; Object.keys(productCache).forEach(function(k){ var w=productCache[k]&&productCache[k].watchKws; if(w&&w.length) c+=w.length; }); set('mar-watch', c); })();
+  try{ _updateMarWatchCount(); }catch(e){}   /* ★v1.1852★ 前はここで「注視の数だけ」に書きかえていて、メモありの数と赤い数字が消えることがあった。数え方を1つにそろえる */
   try{ _updateKwRvCount(); }catch(e){}   /* ★v1.1607★ */
 }
 
