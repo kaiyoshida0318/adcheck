@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1841</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1842</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2786,7 +2786,7 @@ let _zoom = parseFloat(localStorage.getItem(ZOOM_KEY) || '1');
 function _applyZoom() {
   _zoom = Math.round(_zoom * 100) / 100;
   _zoom = Math.max(0.7, Math.min(1.5, _zoom));
-  document.documentElement.style.zoom = _zoom; try{ setTimeout(_fyFit,60); setTimeout(_spNestSync,80); }catch(e){}   /* ★v1.1814★ 拡大を変えたら、年度別の表を入れ直す */
+  document.documentElement.style.zoom = _zoom; try{ setTimeout(_fyFit,60); setTimeout(_spNestSync,80); setTimeout(_axPromptFit,90); }catch(e){}   /* ★v1.1814★ 拡大を変えたら、年度別の表を入れ直す */
   document.documentElement.style.setProperty('--adzoom', String(_zoom));   /* ★v1.1519★ body の min-height 用 */
   // ズーム適用時、CSSのsticky topが実表示と合わなくなる(下に隙間ができる)ため
   // CSS変数経由でtopをズーム倍率で補正する
@@ -17433,16 +17433,20 @@ function _axPromptShow(kind, zipName, sum, text, po){
   window._axPrLast = po ? { kind: kind, o: po } : null;
   var m = document.getElementById('axPrModal'); if (!m){ m = document.createElement('div'); m.id = 'axPrModal'; m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9400;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto'; m.onclick = function(e){ if (e.target === m) _axPromptClose(); }; document.body.appendChild(m); }
   var nm = ({shop:'店舗分析用データ', prod:'商品分析用データ', kw:'KW分析用データ', list:'表示KW分析用データ', find:'復活KW分析用データ'})[kind] || '分析用データ', _pol = _axPolicyGet(), esc = function(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
-  m.innerHTML = '<div style="background:var(--surface);border-radius:12px;width:94vw;max-width:860px;box-shadow:0 8px 32px rgba(0,0,0,0.3);margin:auto;overflow:hidden">'
-    + '<div style="display:flex;align-items:flex-start;gap:10px;padding:16px 22px 10px"><div style="flex:1"><div style="font-size:16px;font-weight:800">📦 ' + nm + 'をダウンロードしました</div>'
+  /* ★v1.1842★ 小窓を、いつも画面の中におさめる：箱をたて並びにして高さを画面に合わせ、依頼文の欄だけがのびちぢみする。「依頼文をコピー」は、いつも下に見える */
+  m.innerHTML = '<div id="axPrBox" style="background:var(--surface);border-radius:12px;width:94vw;max-width:860px;box-shadow:0 8px 32px rgba(0,0,0,0.3);margin:0 auto;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column">'
+    + '<div style="display:flex;align-items:flex-start;gap:10px;padding:14px 22px 8px;flex:none"><div style="flex:1"><div style="font-size:16px;font-weight:800">📦 ' + nm + 'をダウンロードしました</div>'
     + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : kind === 'find' ? '<b style="color:#0f766e">復活させる KW を見つける</b>ための依頼です。止めた KW の中から、もう一度登録する価値があるものを、エクセル（復活候補一覧）にまとめてもらいます。見つかった KW は、楽天で登録し直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。すぐには戻さないものは、復活候補-KW一覧 に時期を入れておけます。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
     + '<button onclick="_axPromptClose()" style="border:1px solid var(--border);background:var(--surface);border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text2);flex:none">✕</button></div>'
-    + '<div style="padding:0 22px 6px;font-size:12.5px;line-height:1.8">ファイル：<b style="color:#0f766e">' + esc(zipName) + '</b><br>' + esc(sum) + '</div>'
-    + ((kind !== 'shop' && po) ? '<div style="padding:4px 22px 0"><div style="font-size:11.5px;font-weight:700;color:var(--text2);margin-bottom:3px">今月の方針 <span style="font-weight:500;color:var(--text3)">（店舗分析で決めたことを1〜2行で。書くと保存され、依頼文に入ります。書きかえると依頼文を作り直すので、先に書いてください）</span></div><textarea id="axPrPol" onchange="_axPolicyChanged()" spellcheck="false" placeholder="例：今月は ◯◯ を伸ばす／△△ は ROAS 300% を下回ったら下げる" style="width:100%;box-sizing:border-box;height:46px;font-size:12.5px;line-height:1.6;padding:6px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:vertical">' + esc(_pol ? _pol.text : '') + '</textarea></div>' : '')   /* ★v1.1839★ */
-    + '<div style="padding:6px 22px 0"><textarea id="axPrTa" spellcheck="false" style="width:100%;box-sizing:border-box;height:46vh;min-height:220px;font-size:12.5px;line-height:1.7;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:vertical">' + esc(text) + '</textarea></div>'
-    + '<div style="display:flex;align-items:center;gap:12px;padding:12px 22px 18px"><button id="axPrCopy" onclick="_axPromptCopy()" style="font-size:13px;font-weight:800;padding:9px 20px;border-radius:8px;border:none;background:#16a34a;color:#fff;cursor:pointer">依頼文をコピー</button><span id="axPrMsg" style="font-size:12px;color:var(--text3)">ZIP はブラウザのダウンロード先に入っています。</span></div></div>';
-  m.style.display = 'flex';
+    + '<div style="padding:0 22px 6px;font-size:12.5px;line-height:1.8;flex:none">ファイル：<b style="color:#0f766e">' + esc(zipName) + '</b><br>' + esc(sum) + '</div>'
+    + ((kind !== 'shop' && po) ? '<div style="padding:4px 22px 0;flex:none"><div style="font-size:11.5px;font-weight:700;color:var(--text2);margin-bottom:3px">今月の方針 <span style="font-weight:500;color:var(--text3)">（店舗分析で決めたことを1〜2行で。書くと保存され、依頼文に入ります。書きかえると依頼文を作り直すので、先に書いてください）</span></div><textarea id="axPrPol" onchange="_axPolicyChanged()" spellcheck="false" placeholder="例：今月は ◯◯ を伸ばす／△△ は ROAS 300% を下回ったら下げる" style="width:100%;box-sizing:border-box;height:46px;font-size:12.5px;line-height:1.6;padding:6px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:vertical">' + esc(_pol ? _pol.text : '') + '</textarea></div>' : '')   /* ★v1.1839★ */
+    + '<div style="padding:6px 22px 0;flex:1 1 auto;min-height:110px;display:flex"><textarea id="axPrTa" spellcheck="false" style="width:100%;box-sizing:border-box;flex:1 1 auto;min-height:100px;height:auto;font-size:12.5px;line-height:1.7;padding:10px 12px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:none">' + esc(text) + '</textarea></div>'
+    + '<div style="display:flex;align-items:center;gap:12px;padding:10px 22px 14px;flex:none"><button id="axPrCopy" onclick="_axPromptCopy()" style="font-size:13px;font-weight:800;padding:9px 20px;border-radius:8px;border:none;background:#16a34a;color:#fff;cursor:pointer">依頼文をコピー</button><span id="axPrMsg" style="font-size:12px;color:var(--text3)">ZIP はブラウザのダウンロード先に入っています。</span></div></div>';
+  m.style.display = 'flex'; _axPromptFit();
 }
+/* 箱の高さ＝見えている画面の高さ（ページの拡大 A-／A+ をふまえる）−上下のすき間。画面の大きさを変えたら合わせ直す */
+function _axPromptFit(){ try{ var m = document.getElementById('axPrModal'), b = document.getElementById('axPrBox'); if (!m || !b || m.style.display === 'none') return; var Z = (typeof _pgZoom === 'function') ? _pgZoom() : 1, h = Math.floor(window.innerHeight / Z) - 28; m.style.padding = '14px 20px'; m.style.overflowY = 'hidden'; b.style.height = Math.max(300, h) + 'px'; b.style.maxHeight = Math.max(300, h) + 'px'; }catch(e){} }
+window.addEventListener('resize', function(){ setTimeout(_axPromptFit, 80); });
 function _axPromptClose(){ var m = document.getElementById('axPrModal'); if (m) m.style.display = 'none'; }
 function _axPromptCopy(){ var ta = document.getElementById('axPrTa'), msg = document.getElementById('axPrMsg'); if (!ta) return; var ok = function(){ if (msg){ msg.style.color = '#15803d'; msg.textContent = '✅ コピーしました。GPT のチャットに貼ってください。'; } }, ng = function(){ try{ ta.focus(); ta.select(); document.execCommand('copy'); ok(); }catch(e){ if (msg){ msg.style.color = '#c62828'; msg.textContent = 'コピーできませんでした。文をえらんで Ctrl+C でコピーしてください。'; } } };
   try{ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, ng); else ng(); }catch(e){ ng(); } }
