@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1848</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1849</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13493,8 +13493,16 @@ var _CONF_PRE='font-size:13px;padding:7px 18px;border:1px solid #d97706;border-r
 var _CONF_DONE='font-size:13px;padding:7px 18px;border:1px solid #15803d;border-radius:7px;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;white-space:nowrap';
 var _CONF_OFF='font-size:13px;padding:7px 18px;border:1px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--text3);cursor:pointer;font-weight:600;white-space:nowrap';
 function _styleConfBtns(preB,doneB,isConf){ if(preB) preB.style.cssText=isConf?_CONF_OFF:_CONF_PRE; if(doneB) doneB.style.cssText=isConf?_CONF_DONE:_CONF_OFF; }
-function _setConfirmed(code,val,btn){ if(!productCache[code]) productCache[code]={}; productCache[code].confirmed=!!val; _syncPC(); try{ const w=btn.parentNode; const bs=w.getElementsByTagName('button'); _styleConfBtns(bs[0],bs[1],!!val); }catch(e){} }
-function _resetAllConfirmed(){ if(!confirm('すべての「確認済」を「確認前」に戻します。よろしいですか?')) return; Object.keys(productCache).forEach(function(c){ if(productCache[c]&&productCache[c].confirmed){ productCache[c].confirmed=false; } }); _syncPC(); if(typeof renderKwIndivTableAll==='function') renderKwIndivTableAll(); try{ const t=document.getElementById('tab-kw-indiv'); if(t&&t.classList.contains('active')&&typeof renderKwIndiv==='function') renderKwIndiv(); }catch(e){} }   /* ★v1.1726★ 商品-個別データからでも使える */
+/* ★v1.1849★ 確認済は「その日のデータを見た」印。押したときの KWデータの最新日（confAt）を残し、それより新しい日のデータが入ったら、自動で確認前に戻す。
+   confAt が無い古い確認済も、最新日が分かった時点で戻す。戻した数は、まとめて1回だけ知らせる */
+function _confL(){ try{ return _kwIdxGet().L || ''; }catch(e){ return ''; } }
+var _confStaleN=0, _confStaleT=null;
+function _isConf(code){ var p=productCache[code]; if(!p||!p.confirmed) return false; var L=_confL(); if(!L) return true; if(p.confAt && p.confAt>=L) return true;
+  p.confirmed=false; delete p.confAt; _confStaleN++; if(!_confStaleT) _confStaleT=setTimeout(function(){ var n=_confStaleN; _confStaleN=0; _confStaleT=null; try{ _syncPC(); }catch(e){} try{ var t=document.getElementById('confAutoToast'); if(!t){ t=document.createElement('div'); t.id='confAutoToast'; document.body.appendChild(t); } t.textContent='🔄 新しい日のデータ（'+_confL()+'）が入ったので、確認済 '+n+' 件を「確認前」に戻しました'; t.style.cssText='pointer-events:none;position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:#0f766e;color:#fff;padding:10px 22px;border-radius:9px;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.22);z-index:100000;opacity:1;transition:opacity .3s'; clearTimeout(t._tm); t._tm=setTimeout(function(){ t.style.opacity='0'; }, 6000); }catch(e){} }, 900);
+  return false; }
+function _confResetCore(){ var n=0; Object.keys(productCache).forEach(function(c){ var p=productCache[c]; if(p&&p.confirmed){ p.confirmed=false; delete p.confAt; n++; } }); _syncPC(); if(typeof renderKwIndivTableAll==='function') renderKwIndivTableAll(); try{ const t=document.getElementById('tab-kw-indiv'); if(t&&t.classList.contains('active')&&typeof renderKwIndiv==='function') renderKwIndiv(); }catch(e){} return n; }
+function _setConfirmed(code,val,btn){ if(!productCache[code]) productCache[code]={}; productCache[code].confirmed=!!val; if(val) productCache[code].confAt=_confL(); else delete productCache[code].confAt; _syncPC(); try{ const w=btn.parentNode; const bs=w.getElementsByTagName('button'); _styleConfBtns(bs[0],bs[1],!!val); }catch(e){} }
+function _resetAllConfirmed(){ if(!confirm('すべての「確認済」を「確認前」に戻します。よろしいですか?')) return; _confResetCore(); }   /* ★v1.1726★ 商品-個別データからでも使える　★v1.1849★ 中身は _confResetCore */
 var _kwTblCharts=[]; var _kwTblCodes={};
 /* ★v1.1561★ kwRows を商品ごとに分けた索引と、全体の最新日。商品-当日データは商品ごとに15万行を何回も見直していたので、1回だけ作って使い回す。
    kwRows が入れ替わったら（中身の数・先頭・最後の行で見分ける）作り直す。renderKwIndivTableAll では毎回作り直す */
@@ -14751,7 +14759,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
   const _img=(productCache[code]&&(productCache[code].manualImg||productCache[code].img))||null;
   const _name=_kwIndivName(code);
   const _itemNo=(productCache[code]&&productCache[code].itemNumber)||'';
-  const _conf=!!(productCache[code]&&productCache[code].confirmed);
+  const _conf=_isConf(code);   /* ★v1.1849★ */
   const _confBtns='<div style="display:inline-flex;align-items:center;gap:6px;margin-left:28px"><button onclick="_setConfirmed(\''+code+'\',false,this)" style="'+(_conf?_CONF_OFF:_CONF_PRE)+'">確認前</button><button onclick="_setConfirmed(\''+code+'\',true,this)" style="'+(_conf?_CONF_DONE:_CONF_OFF)+'">確認済</button></div>';
   /* ★v1.1561★ 【状態】通常／放置中の仕組みは廃止（productCache[code].idle は残っていても見ない） */
   let _hdMeta;
@@ -17159,7 +17167,7 @@ async function _axProdDownload(btn){
 }
 /* ════════ ★v1.1826★ KW-全体データ／注視分-KW一覧の［メモあり］：表に出ている KW だけの分析用データ ════════ */
 /* ★v1.1848★ 今「確認済」になっている商品（商品名の行の［確認済］ボタン）。既存KW・表示KW の分析用データでは、その商品の KW を「対象外（確認済）」にする */
-function _axConfSet(){ const S = new Set(); try{ Object.keys(productCache).forEach(c => { if (productCache[c] && productCache[c].confirmed) S.add(String(c)); }); }catch(e){} return S; }
+function _axConfSet(){ const S = new Set(); try{ Object.keys(productCache).forEach(c => { if (_isConf(c)) S.add(String(c)); }); }catch(e){} return S; }
 function _axListBuild(pairs){
   const codes = new Set(pairs.map(p => p[0])), want = new Set(pairs.map(p => p[0] + '\u0001' + p[1]));
   const rg = _axRange(), b = _axBuildAI(rg.mn, rg.mx, { kw: 'all', codes: codes }), F = {}; b.files.forEach(f => { F[f.name] = f; });
@@ -17280,7 +17288,7 @@ function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW�
     all = rowsB.concat(rowsC);
   }
   const keep = new Set(all.map(r => r[1] + SEP + r[4])), codes = new Set(all.map(r => String(r[1])));
-  let nOut = 0, nStop = 0, nTgt = 0, nConf = 0; const CONF = CAND ? _axConfSet() : new Set(), cfP = new Set();   /* ★v1.1848★ 既存KW：確認済の商品の KW は対象外 */
+  let nOut = 0, nStop = 0, nTgt = 0, nConf = 0; const CONF = new Set(), cfP = new Set();   /* ★v1.1849★ 既存KW では、確認済でも省かない（復活の対応で押した確認済が効いてしまうため）。省くのは 表示KW だけ */
   const r1 = all.map(r => { const cf = CONF.has(String(r[1])); if (cf){ nConf++; cfP.add(String(r[1])); } const t = T[r[1] + SEP + r[4]] || { cl: 0, sp: 0, od: 0, sa: 0 }, st = isStop(r), mg = managed(r), full = !CAND && st && free(r[1]) <= 0, tgt = CAND ? !mg : st; if (st) nStop++;   /* ★v1.1846★ 既存KW では、管理中も対象（nOut＝管理中の数） */ if (full){ nFull++; why[r[1] + SEP + r[4]] = '止めたKW（空き枠なし：入れかえのときだけ候補）'; }   /* ★v1.1844★ 空き枠が無い商品は、登録中の KW と入れかえるときだけ候補にする */ if (cf){} else if (!tgt) nOut++; else nTgt++;
     return [cf ? '対象外（確認済）' : CAND ? (mg ? '対象（管理中）' : '対象（未管理）') : tgt ? '対象' : '対象外', regN[r[1]] || 0, free(r[1]), mg ? 'はい' : 'いいえ', why[r[1] + SEP + r[4]] || '', _kmDue(r[iMemo]) || null, t.cl, t.sp, t.od, t.sa, pct(t.sa, t.sp), t.c120 || 0].concat(r); });
   add('01_KW一覧_今の状態.csv', ['依頼の対象','その商品の登録KW数','その商品の空き枠(10−登録数)','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, CAND ? '登録中の KW 全部の今の状態。表に出ていた KW → 表に出ていない KW（選んだ期間にクリックなし）の順。依頼の対象＝「対象（未管理）」は注視もメモも無いもの、「対象（管理中）」は注視かメモがあるもの（再評価日の前は、大きく変わったときだけ挙げる）。1行＝KW' : '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
@@ -17352,6 +17360,8 @@ function _axCandInfo(k){
   return L.join('\r\n') + '\r\n';
 }
 async function _axCandDownload(btn){
+  /* ★v1.1849★ 既存KW の対応を始める前に、残っている確認済を戻せるようにする */
+  try{ const cs = _axConfSet(); if (cs.size && confirm('今、「確認済」の商品が ' + cs.size + ' つあります。\n\n既存KW の対応を始める前に、全部「確認前」に戻しますか？\n\n［OK］＝戻す　　［キャンセル］＝そのまま（データはどちらでも同じものが出ます）')) _confResetCore(); }catch(e){ console.error(e); }
   const pairs = ((window._kwShown || {})[0] || []).slice();
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
