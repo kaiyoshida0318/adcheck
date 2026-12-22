@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1840</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1841</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -14401,7 +14401,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" oninput="if(!event.isComposing)_kwSrchLive(this,'+_tw+')" oncompositionend="_kwSrchLive(this,'+_tw+')" style="width:200px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)">'/* ★v1.1596★ 「クリア」ボタンは、検索欄の中の ✕ に置きかえた ★v1.1642★ 検索ボタンをやめて、打ち込んだら（少し止まったら）出す */+'</div>');
   var _searchNote=_srch?('<span style="font-size:11px;color:#00796b;font-weight:600;margin-left:8px">検索:「'+_kwEsc(_srch)+'」'+(_tw?'':'（実績0の登録KWも表示）')+'</span>'):'';
   var _countLbl='<div style="font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap">'+(_latestDate?('<span style="color:var(--text3);font-weight:600;margin-right:10px">'+_latestDate.slice(0,4)+'/'+_latestDate.slice(5,7)+'/'+_latestDate.slice(8,10)+'</span>'):'')+_searchNote+'</div>';   /* ★v1.1576★ 「全KW ◯件」は出さない */
-  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+(_tw?'<button onclick="_axListDownload(this,'+_tw+')" title="今この表に出ている KW（'+(_tw?('管理中の KW・'+_kwMgLabel()):(_du?'再評価日が来た KW':'メモありの KW'))+'）の分析用データをZIPで保存します（今の状態・日別・月別・入札の変更・その商品の売上と広告・調整ルール）。そのままGPTに渡せます" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 表示KW分析用データ</button>':'<button onclick="_axFindDownload(this)" title="新しく手を入れる KW（注視に入れるもの・入札を直すもの）と、止めた KW のうち復活を試す価値があるものを、GPT に見つけてもらうためのデータです。今この表に出ている KW、登録中だが今の期間はクリックが無い KW（過去に注文がある・直近120日にクリックがある・目安CPCが高い のどれか）、止めた KW（注文の実績か、メモ・理由があるもの）が入ります。見つかった KW は、注視やメモを付けて 管理中-KW一覧 で調整します" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 候補KW分析用データ</button>')   /* ★v1.1839★ KW-全体データ＝見つける（候補KW）／管理中-KW一覧＝調整する（表示KW） */   /* ★v1.1832★ CSV ボタンはなくした（KW-全体データ・管理中-KW一覧）。管理中-KW一覧はいつも、KW-全体データは［メモあり］の間だけ「表示KW分析用データ」を出す *//* ★v1.1640★ ★v1.1641★ 短く「CSV」（1段目を折り返さないため） */+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
+  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+(_tw?'<button onclick="_axListDownload(this,'+_tw+')" title="今この表に出ている KW（'+(_tw?('管理中の KW・'+_kwMgLabel()):(_du?'再評価日が来た KW':'メモありの KW'))+'）の分析用データをZIPで保存します（今の状態・日別・月別・入札の変更・その商品の売上と広告・調整ルール）。そのままGPTに渡せます" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 表示KW分析用データ</button>':'<button onclick="_axFindDownload(this)" title="止めた KW（今は登録していない KW）の中から、もう一度登録する価値があるものを、GPT に見つけてもらうためのデータです。止めた KW のうち、注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるものが入ります。くらべる材料として、同じ商品の登録中の KW も入ります。表の絞りこみには関係なく、いつも同じ中身です" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 復活KW分析用データ</button>')   /* ★v1.1839★ ★v1.1841★ KW-全体データ＝復活させる KW を見つける（復活KW）／管理中-KW一覧＝調整する（表示KW）。注視のチェックは目視で入れる */   /* ★v1.1832★ CSV ボタンはなくした（KW-全体データ・管理中-KW一覧）。管理中-KW一覧はいつも、KW-全体データは［メモあり］の間だけ「表示KW分析用データ」を出す *//* ★v1.1640★ ★v1.1641★ 短く「CSV」（1段目を折り返さないため） */+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
     +'<button onclick="_openKwColPanel()" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">項目調整</button></div>';   /* ★v1.1576★ マークの意味は項目調整のすぐ左（1つにまとめた） */
   // 1段目：件数＋操作系（期間/検索/◎/並べ替え）を左に、項目調整を右端に
   var _row1, _row2;
@@ -17225,7 +17225,7 @@ async function _axListDownload(btn, tw){
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
-/* ════════ ★v1.1839★ 候補KW分析用データ（KW-全体データ）＝「見つける」════════
+/* ════════ ★v1.1839★ ★v1.1841★ 復活KW分析用データ（KW-全体データ。前の名前は 候補KW）＝「復活させる KW を見つける」。下の説明は v1.1839 のもの。今の中身は _axFindBuild の ★v1.1841★ を見ること ════════
    役目：まだ管理していない KW の中から新しく手を入れるもの、止めた KW の中から復活を試す価値があるものを、GPT に洗い出してもらう。
    入れる KW：A＝今この表に出ている KW　＋　B＝止めた（今は登録KWに無い）KW のうち、注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの
    管理している＝注視に入れている か メモがある。登録中で管理している KW は「対象外」（管理中-KW一覧の 表示KW分析用データ で調整するため）。数字は入れたままにする（くらべる材料） */
@@ -17241,25 +17241,23 @@ function _axFindBuild(pairs){
   const A = new Set(pairs.map(p => p[0] + SEP + p[1])), ord = {}; pairs.forEach((p, i) => { ord[p[0] + SEP + p[1]] = i; });
   const iSt = ix('登録状態'), iMemo = ix('メモ'), iW = ix('注視フラグ'), iR = ix('停止の理由'), iM2 = ix('停止メモ'), iRv = ix('復活の予定');
   const isStop = r => /^解除済み/.test(r[iSt] || ''), managed = r => String(r[iW]) === '1' || !!r[iMemo];
-  /* ★v1.1840★ C＝登録中だが、表に出ていない KW（表の期間にクリックが無い）のうち、見る価値があるもの。
-     入れる：過去に注文が1件以上ある／直近120日にクリックがある／クリックが無いのに目安CPCが高い（判定 ■赤）／注視かメモがある
-     入れない：注文が一度も無く、直近120日にクリックも無く、■赤でもないもの（放置でよい KW） */
-  const rowsA = [], rowsB = [], rowsC = [], why = {}, iMk = ix('判定マーク'); let nSkip = 0;
+  /* ★v1.1841★ 役目を「復活させる KW を見つける」だけにした。
+     B（対象）＝止めた（今は登録KWに無い）KW のうち、注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの
+     C（くらべる材料・対象外）＝B がある商品の、登録中の KW ぜんぶ。表に出ているかどうかは関係ない */
+  const rowsA = [], rowsB = [], rowsC = [], why = {}; let nSkip = 0;
   f02.rows.forEach(r => { const id = r[1] + SEP + r[4], t = T[id] || { cl: 0, sp: 0, od: 0, sa: 0, c120: 0 };
-    if (A.has(id)) { rowsA.push(r); why[id] = '表に出ていた'; return; }
     try{ if (_isAdNone(r[1])) return; }catch(e){}
-    if (isStop(r)) { if (t.od >= 1 || r[iMemo] || r[iR] || r[iM2] || r[iRv]) { rowsB.push(r); why[id] = '止めたKW（' + (t.od >= 1 ? '過去に注文あり' : 'メモ・理由あり') + '）'; } return; }
-    if (!/^登録中/.test(r[iSt] || '')) return;
-    const w = managed(r) ? '注視かメモあり' : t.od >= 1 ? '過去に注文あり' : t.c120 > 0 ? '直近120日にクリックあり' : (r[iMk] === '■赤') ? 'クリックなしだが目安CPCが高い（■赤）' : '';
-    if (w) { rowsC.push(r); why[id] = '登録中・表の期間はクリックなし（' + w + '）'; } else nSkip++; });
-  rowsC.sort((x, y) => ((T[y[1] + SEP + y[4]] || {}).sa || 0) - ((T[x[1] + SEP + x[4]] || {}).sa || 0));
-  rowsA.sort((x, y) => ord[x[1] + SEP + x[4]] - ord[y[1] + SEP + y[4]]);
-  rowsB.sort((x, y) => ((T[y[1] + SEP + y[4]] || {}).sa || 0) - ((T[x[1] + SEP + x[4]] || {}).sa || 0));
-  const all = rowsA.concat(rowsC).concat(rowsB), keep = new Set(all.map(r => r[1] + SEP + r[4])), codes = new Set(all.map(r => String(r[1])));
+    if (!isStop(r)) return;
+    if (t.od >= 1 || r[iMemo] || r[iR] || r[iM2] || r[iRv]) { rowsB.push(r); why[id] = '止めたKW（' + (r[iRv] ? '復活の予定あり' : t.od >= 1 ? '過去に注文あり' : 'メモ・理由あり') + '）'; } else nSkip++; });
+  const codesB = new Set(rowsB.map(r => String(r[1])));
+  f02.rows.forEach(r => { if (!/^登録中/.test(r[iSt] || '') || !codesB.has(String(r[1]))) return; rowsC.push(r); why[r[1] + SEP + r[4]] = '同じ商品の登録中KW（くらべる材料）'; });
+  rowsB.sort((x, y) => String(x[1]).localeCompare(String(y[1])) || (((T[y[1] + SEP + y[4]] || {}).sa || 0) - ((T[x[1] + SEP + x[4]] || {}).sa || 0)));
+  rowsC.sort((x, y) => String(x[1]).localeCompare(String(y[1])) || (((T[y[1] + SEP + y[4]] || {}).sa || 0) - ((T[x[1] + SEP + x[4]] || {}).sa || 0)));
+  const all = rowsB.concat(rowsC), keep = new Set(all.map(r => r[1] + SEP + r[4])), codes = new Set(all.map(r => String(r[1])));
   let nOut = 0, nStop = 0, nTgt = 0;
-  const r1 = all.map(r => { const t = T[r[1] + SEP + r[4]] || { cl: 0, sp: 0, od: 0, sa: 0 }, st = isStop(r), mg = managed(r), tgt = st || !mg; if (st) nStop++; if (!tgt) nOut++; else nTgt++;
+  const r1 = all.map(r => { const t = T[r[1] + SEP + r[4]] || { cl: 0, sp: 0, od: 0, sa: 0 }, st = isStop(r), mg = managed(r), tgt = st; if (st) nStop++; if (!tgt) nOut++; else nTgt++;
     return [tgt ? '対象' : '対象外', mg ? 'はい' : 'いいえ', why[r[1] + SEP + r[4]] || '', _kmDue(r[iMemo]) || null, t.cl, t.sp, t.od, t.sa, pct(t.sa, t.sp), t.c120 || 0].concat(r); });
-  add('01_KW一覧_今の状態.csv', ['依頼の対象','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, '表に出ていた KW、登録中で表に出ていない KW（見る価値があるもの）、止めた KW（注文の実績か、メモ・理由があるもの）の今の状態。1行＝KW。依頼の対象＝「対象」の行から見つける');
+  add('01_KW一覧_今の状態.csv', ['依頼の対象','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
   /* 月別 */
   const M = {}; f03.rows.forEach(r => { const idk = r[2] + SEP + r[5]; if (!keep.has(idk)) return; const id = idk + SEP + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { c: r[2], num: r[3], kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
   const mrows = Object.keys(M).map(id => M[id]).sort((x, y) => String(x.c).localeCompare(String(y.c)) || String(x.kw).localeCompare(String(y.kw)) || (x.ym < y.ym ? -1 : 1)).map(o => [o.ym, shop, o.c, o.num, o.kw, o.d, o.cl, o.sp, o.cl > 0 ? Math.round(o.sp / o.cl) : null, o.od, o.sa, pct(o.od, o.cl), pct(o.sa, o.sp), o.g.length ? o.g[0] : null, o.g.length ? o.g[o.g.length - 1] : null, o.bid]);
@@ -17274,15 +17272,15 @@ function _axFindBuild(pairs){
 }
 function _axFindInfo(k){
   const L = [], now = new Date(), ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '（日本時間）';
-  L.push('ADcheck 候補KW分析用データ（楽天RPP広告・新しく手を入れる KW と、復活を試す KW を見つけるためのデータ）', '========================================', '',
-    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 出したところ：KW-全体データ', '  ・表に出ていた KW：' + k.nA + ' 件', '  ・登録中だが表に出ていない KW（表の期間にクリックが無い）：' + k.nC + ' 件（過去に注文がある／直近120日にクリックがある／クリックが無いのに目安CPCが高い（■赤）／注視かメモがある、のどれか）',
-    '  ・止めた KW：' + k.nB + ' 件（注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの）', '  ・入れていない登録中の KW：' + k.nSkip + ' 件（注文が一度も無く、直近120日にクリックも無く、■赤でもないもの）',
-    '- KW の数：' + k.nKw + '（依頼の対象 ' + k.nTgt + '・対象外 ' + k.nOut + '。止めた KW ' + k.nStop + ' 件をふくむ。商品 ' + k.nProd + ' つ分）',
+  L.push('ADcheck 復活KW分析用データ（楽天RPP広告・止めた KW の中から、もう一度登録する価値があるものを見つけるためのデータ）', '========================================', '',
+    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 入っている KW', '  ・止めた KW（今は登録していない。依頼の対象）：' + k.nB + ' 件（注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの）', '  ・同じ商品の登録中の KW（くらべる材料。対象外）：' + k.nC + ' 件', '  ・入れていない止めた KW：' + k.nSkip + ' 件（注文が一度も無く、メモ・理由・復活の予定も無いもの）',
+    '- KW の数：' + k.nKw + '（依頼の対象 ' + k.nTgt + '・対象外 ' + k.nOut + '。商品 ' + k.nProd + ' つ分）',
     '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（月別は全期間。日別は直近120日 ' + k.d0 + ' 〜 ' + k.GL + '）', '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
   L.push('■ 01 の頭の列の意味（大事）',
-    '- 依頼の対象：「対象」＝この依頼で見てほしい KW。「対象外」＝登録中で、もう管理している KW（注視に入れているか、メモがある）。対象外は別の依頼で調整しているので、候補に挙げない。数字はくらべる材料として使ってよい。',
-    '- 管理中：注視フラグ＝1 か、メモがあれば「はい」。', '- 入れた理由：なぜこの KW がデータに入っているか。「登録中・表の期間はクリックなし」は、今の月にクリックが無いが、見る価値があると判定したもの。', '- 登録状態が「解除済み」の KW は、今は広告を出していない。メモがあっても「対象」（復活させるかどうかを見るため）。「停止の理由」「停止メモ」「復活の予定」の列に、止めたときの記録がある。',
-    '- 再評価日：メモの頭の「26-1228再評価。」を日付に直したもの。空欄は日付なし。', '- 累計〜：ADcheck にある全期間の合計。', '');
+    '- 依頼の対象：「対象」＝止めた KW（登録状態が「解除済み」）。この中から、もう一度登録する価値があるものを見つける。「対象外」＝同じ商品の登録中の KW。復活の候補には挙げない。その商品が今どれくらい売れているか、どの KW が効いているかをくらべる材料として使う。',
+    '- 止めた KW の「停止の理由」「停止メモ」「復活の予定」「メモ」の列に、止めたときの記録がある。「最終実績日」のあたりが、止めた時期。「現在の入札額」は空欄（今は登録していないため）。止める前の入札は、03 の「入札額(取込記録)」か「実績CPC」、04 の入札変更履歴で見る。',
+    '- 「復活の予定」がもう入っている KW は、人が「この時期に復活させる」と決めたもの（セール前・◯月 など）。',
+    '- 入れた理由：なぜこの KW がデータに入っているか。', '- 管理中：注視フラグ＝1 か、メモがあれば「はい」。', '- 再評価日：メモの頭の「26-1228再評価。」を日付に直したもの。空欄は日付なし。', '- 累計〜：ADcheck にある全期間の合計。', '');
   L.push('■ 入っているファイル（行数と日付の範囲は、ファイル全体から計算）', '- 00_広告調整ルール.md：この店舗の判定マーク・対応のルール。分析の前に読むこと', '- 00_GPTへの依頼文.txt：この依頼の文');
   Object.keys(k.meta).forEach(n => { const m = k.meta[n]; L.push('- ' + n + '：' + m.n + ' 行' + (m.mn ? '／' + m.mn + ' 〜 ' + m.mx : '') + '　… ' + m.desc); });
   L.push('', '■ 読むときの注意',
@@ -17297,16 +17295,17 @@ function _axFindInfo(k){
   return L.join('\r\n') + '\r\n';
 }
 async function _axFindDownload(btn){
-  const pairs = ((window._kwShown || {})[0] || []).slice(); if (!pairs.length){ alert('表に KW が出ていません。'); return; }
+  const pairs = [];   /* ★v1.1841★ 表の行は使わない（止めた KW が対象） */
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
-  try{ const k = _axFindBuild(pairs), n = new Date(), dir = 'ADcheck_候補KW分析用_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
+  try{ const k = _axFindBuild(pairs); if (!k.nB){ btn.textContent = o; btn.disabled = false; alert('止めた KW（注文の実績か、メモ・理由があるもの）が見つかりませんでした。'); return; }
+    const n = new Date(), dir = 'ADcheck_復活KW分析用_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nB + 'KW', zip = new JSZip();
     const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nB: k.nB, nC: k.nC, nOut: k.nOut, nStop: k.nStop, d0: k.d0, GL: k.GL }, _pr = _axPrompt('find', po);
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-    try{ _axPromptShow('find', dir + '.zip', 'KW ' + k.nKw + ' 件（表の KW ' + k.nA + ' ＋ 登録中で表に無い KW ' + k.nC + ' ＋ 止めた KW ' + k.nB + '）　・うち、登録中で注視かメモありの ' + k.nOut + ' 件は対象外　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
+    try{ _axPromptShow('find', dir + '.zip', '止めた KW ' + k.nB + ' 件（対象）　・くらべる材料：同じ商品の登録中の KW ' + k.nC + ' 件　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
@@ -17342,57 +17341,56 @@ function _axPrompt(kind, o){
       '・損益分岐ROAS が空欄の商品は、仮に 210％ を基準にして、利益率が分からないことを明記してください。',
       '・データに無いことは「分からない」と書き、推測で数字を作らないでください。');
   } else if (kind === 'find'){
-    const z = function(n){ return (n < 10 ? '0' : '') + n; }, rd = new Date(td.getTime() + 7 * 86400000), reDue = String(rd.getFullYear()).slice(2) + '-' + z(rd.getMonth() + 1) + z(rd.getDate()), rec = z(td.getMonth() + 1) + z(td.getDate()), fn = 'ADcheck_調整候補一覧_' + td.getFullYear() + z(td.getMonth() + 1) + z(td.getDate()) + '.xlsx';
-    L.push('添付の ZIP は、楽天市場の店舗「' + shop + '」の、RPP広告のキーワード（KW）ごとのデータです（管理ツール ADcheck の「候補KW分析用データ」。KW-全体データに出ていた KW ' + (o.nA || 0) + ' 件、登録中で今の期間はクリックが無い KW ' + (o.nC || 0) + ' 件、止めた KW ' + (o.nB || 0) + ' 件。期間 ' + per + '。ファイル名：' + o.zip + '）。', '',
+    /* ★v1.1841★ 復活させる KW を見つける（注視に入れる KW さがしは、目視でやることにしたので外した） */
+    const z = function(n){ return (n < 10 ? '0' : '') + n; }, rd = new Date(td.getTime() + 7 * 86400000), reDue = String(rd.getFullYear()).slice(2) + '-' + z(rd.getMonth() + 1) + z(rd.getDate()), rec = z(td.getMonth() + 1) + z(td.getDate()), fn = 'ADcheck_復活候補一覧_' + td.getFullYear() + z(td.getMonth() + 1) + z(td.getDate()) + '.xlsx';
+    L.push('添付の ZIP は、楽天市場の店舗「' + shop + '」の、RPP広告のキーワード（KW）ごとのデータです（管理ツール ADcheck の「復活KW分析用データ」。止めた KW ' + (o.nB || 0) + ' 件と、くらべる材料として同じ商品の登録中の KW ' + (o.nC || 0) + ' 件。期間 ' + per + '。ファイル名：' + o.zip + '）。', '',
       '最初に、ZIP の中の 00_このデータの説明.txt と 00_広告調整ルール.md を全部読んでください。列の意味、注意点、この店舗の調整ルールが書いてあります。', '',
       '【お願い】',
-      'この中から、新しく手を入れる KW（注視に入れて毎日見るもの、入札を調整してこれからメモで管理していくもの）を洗い出して、エクセル（.xlsx）にまとめてください。',
-      '・01 の「依頼の対象」が「対象外」の KW（' + (o.nOut || 0) + ' 件。登録中で、注視に入れているか、メモがあるもの）は、もう管理していて、別の依頼で調整しています。表に入れません。数字は、くらべる材料として使ってかまいません。');
-    if (o.nStop) L.push('・登録状態が「解除済み」の KW（' + o.nStop + ' 件。過去に注文があったものと、メモ・止めた理由があるもの）も入っています。こちらは、メモがあっても対象です。この中に、もう一度登録してみる価値があるものがあれば、挙げてください（下の【止めた KW の見方】）。');
-    if (o.nC) L.push('・01 の「入れた理由」が「登録中・表の期間はクリックなし」の KW（' + o.nC + ' 件）は、登録しているのに、今の期間にクリックが1回もありません。過去に注文があったのに出なくなったもの、目安CPCが高いのに入札が足りずに出ていないもの（判定 ■赤）がふくまれます。入札を上げてもう一度出す価値があるもの、登録を外してよいものを、ここからも見つけてください。');
-    L.push('・問題のない KW、クリックが少なくて判断できない KW は、表に入れません。数は多くても15件ほどにしぼり、優先度の高いものから並べます。',
+      '止めた KW（今は広告に登録していない KW）の中から、もう一度登録する価値があるものを洗い出して、エクセル（.xlsx）にまとめてください。',
+      '・見てほしいのは、01 の「依頼の対象」が「対象」の KW（' + (o.nB || 0) + ' 件。登録状態が「解除済み」。過去に注文があったものと、メモ・止めた理由・復活の予定があるもの）です。',
+      '・「対象外」の KW（' + (o.nC || 0) + ' 件）は、同じ商品で今登録している KW です。復活の候補には挙げません。その商品が今どれくらい売れているか、どの KW が効いているかを、くらべる材料として使ってください。入札額の調整案も、ここでは要りません。',
+      '・復活させる理由が弱いものは、挙げません。数は多くても10件ほどにしぼり、優先度の高いものから並べます。',
       '・区分が「撤退予定」「撤退済」の商品（05）の KW は、対象から外してください。', '',
       '【データの形】',
-      '・01_KW一覧_今の状態.csv：1行＝1つの KW。今の入札額・目安CPC・判定マーク・対応・直近30日・確定30日・累計。',
-      '・02_KW別_月別.csv：KW×月の合計（全期間）。03_KW別_日別_直近120日.csv：KW×日（' + (o.d0 || '') + ' 〜 ' + (o.GL || '') + '。クリックがあった日だけ行がある）。',
-      '・04＝入札の変更、05＝商品（損益分岐ROAS・区分）、06＝商品の月別、07＝イベント（スーパーSALE・お買い物マラソン）。',
+      '・01_KW一覧_今の状態.csv：1行＝1つの KW。商品ごとに、止めた KW → 登録中の KW の順。止めた KW には「停止の理由」「停止メモ」「復活の予定」「メモ」「最終実績日」「累計注文数」「累計ROAS」があります。',
+      '・02_KW別_月別.csv：KW×月の合計（全期間）。止める前の成績は、ここで見ます。',
+      '・03_KW別_日別_直近120日.csv：KW×日（' + (o.d0 || '') + ' 〜 ' + (o.GL || '') + '。クリックがあった日だけ行がある）。それより前に止めた KW は、この中に行がありません。',
+      '・04＝入札の変更、05＝商品（損益分岐ROAS・区分・在庫）、06＝商品の月別、07＝イベント（スーパーSALE・お買い物マラソン）。',
       '・金額は円、％は％の数字（210％＝210）。空欄は「データなし」で、0 とは別です。',
-      '・直近30日の売上と注文は、あとから増えます（成約の計測が720時間のため）。ROAS は、確定30日（31〜60日前）と月別を主に見てください。',
+      '・止めた KW の「現在の入札額」は空欄です（今は登録していないため）。止める前の入札は、02 の「入札額(月の最後の記録)」か「実績CPC」、04 で見てください。分からなければ「不明」と書きます。',
       '・損益分岐ROAS が空欄の商品は、仮に 210％ を基準にして、利益率が分からないことを明記してください。', '',
-      '【手を入れるものの見つけ方】',
-      '・下げたいもの：広告実績額が大きいのに、ROAS が損益分岐より低い状態が続いている（確定30日と月別で見て）。',
-      '・入札が高すぎるもの：判定マークが ✕（入札額が目安CPCより高い）。目安CPC − 5円（下限40円）に合わせます。1〜2円だけの引き下げはしません。',
-      '・むだになっているもの：クリックは多いのに、注文が0のまま、またはごく少ない。',
-      '・伸ばしたいもの：ROAS が高く、注文の実績もあるのに、クリックが少ない（入札額が目安CPCよりかなり低い、判定マークが △ など）。',
-      '・急に変わったもの：直近1〜2週間で、ROAS・CPC・クリックが、それまでと大きく変わった。',
-      '・最初の一手は、1回だけ・小さく（入札は5円きざみが目安。下限は40円）。過去に成約の実績があるものは、いきなり登録を外しません。調整はせず、しばらく見るだけでよいものは「様子見（メモだけ）」にします。',
-      '・毎日見たほうがよいもの（広告実績額が大きい・動きが大きい）は、判断根拠の最後に「注視推奨」と書きます。',
-      '・イベント（07）の期間は数字が大きく動くので、通常の時期とは分けて見てください。',
-      '・提案が 00_広告調整ルール.md の対応とちがうときは、判断根拠に理由を書いてください。', '');
-    if (o.nStop) L.push('【止めた KW の見方】',
-      '・登録状態が「解除済み」の KW は、今は広告を出していません。01 の「最終実績日」のあたりが、止めた時期です。「停止の理由」「停止メモ」「復活の予定」「メモ」に、止めた理由や経緯が書いてあります。',
-      '・もう一度登録する価値があるのは、たとえば、止める前の ROAS が損益分岐を上回っていた／注文の実績がある／止めた理由が今は当てはまらない（季節外れだったが、その季節が来る など）／同じ商品のほかの KW が今は好調、などの場合です。',
-      '・再登録するときの入札は、止める前より低めから始めます（目安CPC − 5円か、40円）。調整内容は「再登録」、現在入札は止める前の入札（分からなければ空欄）、推奨入札は再登録するときの入札にします。',
-      '・復活させる理由が弱いものは、挙げません。多くても5件ほどにしぼります。', '');
-    L.push('【作ってほしいエクセル】', 'ファイル名：' + fn + '　シートは次の2つです。', '',
-      '■ シート1「調整候補一覧」',
-      '・1行＝新しく手を入れる KW 1つ。入れないものは載せません。',
+      '【復活させる価値があるものの見つけ方】',
+      '・止める前の成績がよかった：止める前の数か月の ROAS が損益分岐を上回っていた／注文の実績が続いていた。',
+      '・止めた理由が、今は当てはまらない：「季節外れ」で止めたが、その季節が来る（去年の同じ月の成績を 02 で見る）／「予算整理」で止めたが、商品の売上が伸びている／「CPC高い」で止めたが、目安CPCが下がっている。',
+      '・商品が今、好調：同じ商品の登録中の KW の ROAS が高い、商品の総売上（06）が伸びている。',
+      '・イベントに合う：次のスーパーSALE・お買い物マラソン（07）の前に戻すと効きそうなもの（過去のイベント中の成績を見る）。',
+      '・逆に、戻さないほうがよいもの：止める前に、クリックは多いのに注文がほとんど無かった／ROAS がずっと損益分岐より低かった／止めた理由が「商品と合わない」「ビッグKW」「※2表示」で、事情が変わっていない／商品が在庫切れ（05）。',
+      '・「復活の予定」がもう入っている KW は、人が時期を決めています。その時期が妥当か、前にずらす・後ろにずらすほうがよいかも見てください。',
+      '・判断は、止める前の成績（02 の月別）を主に使ってください。直近30日の売上と注文は、あとから増えます（成約の計測が720時間のため）。', '',
+      '【再登録するときの入札】',
+      '・止める前より低めから始めます。目安は「今の目安CPC − 5円」か「40円」（下限は40円）。止める前の入札と実績CPCも見て決めてください。',
+      '・目安CPC が分からない KW は、止める前の実績CPC から決めて、その旨を判断根拠に書きます。', '',
+      '【作ってほしいエクセル】', 'ファイル名：' + fn + '　シートは次の2つです。', '',
+      '■ シート1「復活候補一覧」',
+      '・1行＝もう一度登録する KW 1つ。戻さないものは載せません。',
       '・並び：同じ商品の行は続けて並べます。商品の順は、いちばん優先度の高い行がある商品から。同じ商品の中は、優先度の高い順。',
-      '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。調整内容と推奨入札のセルだけは、下げるものはうすい赤、上げるものはうすい緑。',
-      '・列（この順）：実施状況／優先度／商品管理番号／商品名／KW／調整内容／現在入札（円）／推奨入札（円）／目安CPC（円）／ADcheck用メモ（追記用）／判断根拠',
+      '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。',
+      '・列（この順）：実施状況／優先度／商品管理番号／商品名／KW／復活の時期／止めた時期／止めた理由／止める前の入札（円）／再登録の推奨入札（円）／目安CPC（円）／ADcheck用メモ（追記用）／判断根拠',
       '・実施状況：全部「未実施」にして、「未実施・完了・見送り」から選べるようにしてください。優先度：最優先／高／中。',
-      '・調整内容：減額／増額テスト／登録解除／様子見（メモだけ）／再登録 のような短い言葉。',
-      '・現在入札：01 の「現在の入札額」。推奨入札：円の整数（「様子見（メモだけ）」は、現在入札と同じ数字）。',
-      '・判断根拠：期間と、クリック・注文・ROAS などの数字を入れて、2〜3文で。毎日見たほうがよいものは、最後に「注視推奨」。',
-      '・ADcheck用メモ（追記用）：ADcheck のメモ欄にそのまま貼る1行。頭に、再評価する日を「年2けた-月日4けた＋再評価。」の形で書きます（再評価日は7日ほどあと。「' + reDue + '再評価。」）。そのあとに今日の日付「' + rec + '-」を付けて、根拠の数字と、やること（例：90円→80円に減額）を1〜2文で書きます。',
-      '　例：' + reDue + '再評価。' + rec + '-確定30日ROAS168%、直近30日も101%と低迷。90円→80円に減額し、成約力が残るかを確認する。',
+      '・復活の時期：「すぐ」／「次のセール前」／「◯月」のどれか。季節ものやイベント向きのものは、合う時期を書きます。',
+      '・止めた時期：01 の「最終実績日」の年月。止めた理由：01 の「停止の理由」（空欄なら「記録なし」）。',
+      '・判断根拠：止める前の期間と、クリック・注文・ROAS の数字、今戻す理由を入れて、2〜3文で。',
+      '・ADcheck用メモ（追記用）：再登録したあと、ADcheck のメモ欄にそのまま貼る1行。頭に、再評価する日を「年2けた-月日4けた＋再評価。」の形で書きます（「すぐ」のものは7日ほどあと。「' + reDue + '再評価。」）。そのあとに今日の日付「' + rec + '-」を付けて、根拠の数字と、やること（例：45円で再登録）を1〜2文で書きます。',
+      '　例：' + reDue + '再評価。' + rec + '-止める前3か月のROAS312%・注文18件。季節が来たので45円で再登録し、クリックと成約が戻るかを確認する。',
+      '　「次のセール前」「◯月」のものは、再登録する予定の日の7日ほどあとを再評価日にします。',
       '・見出しは濃い色の地に白い太字で、スクロールしても動かないよう固定。文は折り返して全部読めるように。', '',
       '■ シート2「候補の実績」',
       '・シート1に入れた KW だけを、シート1と同じ並びで載せます。1行＝KW × 集計期間。',
       '・列（この順）：商品管理番号／商品名／KW／集計期間／クリック数／広告実績額（円）／注文数／広告売上（円）／ROAS／CPC（円）／CVR',
-      '・集計期間は、判断に使った期間を並べます。例：確定30日／直近30日（未確定）／イベント中／イベント後／入札を変える前／変えたあと／止める前の3か月。期間の名前には日付を入れます。',
-      '・上の数行に、出典（この ZIP のファイル名と、実績が何日までか）と、注意（直近は売上があとから増えること など）を書きます。', '',
-      '最後に、手を入れる KW の数と、いちばん優先するものを、短くまとめて教えてください。データに無いことは「分からない」と書き、推測で数字を作らないでください。');
+      '・集計期間は、判断に使った期間を並べます。例：止める前の3か月／止める前の1か月／去年の同じ月／イベント中／累計。期間の名前には年月を入れます。',
+      '・同じ商品の、今登録している KW の合計（直近30日・確定30日）も、くらべる行として1行ずつ入れてください。',
+      '・上の数行に、出典（この ZIP のファイル名と、実績が何日までか）と、注意を書きます。', '',
+      '最後に、復活させる KW の数と、いちばん優先するものを、短くまとめて教えてください。データに無いことは「分からない」と書き、推測で数字を作らないでください。');
   } else {
     const tgt = kind === 'prod' ? ('商品 1つ分（' + (o.label || '') + '）の、全部のKW') : kind === 'kw' ? ('KW 1つ分（' + (o.label || '') + '）') : ('「' + (o.label || '') + '」に出ていた KW ' + (o.nKw || '') + ' 件');
     const btn = kind === 'prod' ? '商品分析用データ' : kind === 'kw' ? 'KW分析用データ' : '表示KW分析用データ', info = kind === 'prod' ? '00_この商品の説明.txt' : kind === 'kw' ? '00_このKWの説明.txt' : '00_このデータの説明.txt';
@@ -17434,10 +17432,10 @@ function _axPrompt(kind, o){
 function _axPromptShow(kind, zipName, sum, text, po){
   window._axPrLast = po ? { kind: kind, o: po } : null;
   var m = document.getElementById('axPrModal'); if (!m){ m = document.createElement('div'); m.id = 'axPrModal'; m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9400;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto'; m.onclick = function(e){ if (e.target === m) _axPromptClose(); }; document.body.appendChild(m); }
-  var nm = ({shop:'店舗分析用データ', prod:'商品分析用データ', kw:'KW分析用データ', list:'表示KW分析用データ', find:'候補KW分析用データ'})[kind] || '分析用データ', _pol = _axPolicyGet(), esc = function(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+  var nm = ({shop:'店舗分析用データ', prod:'商品分析用データ', kw:'KW分析用データ', list:'表示KW分析用データ', find:'復活KW分析用データ'})[kind] || '分析用データ', _pol = _axPolicyGet(), esc = function(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
   m.innerHTML = '<div style="background:var(--surface);border-radius:12px;width:94vw;max-width:860px;box-shadow:0 8px 32px rgba(0,0,0,0.3);margin:auto;overflow:hidden">'
     + '<div style="display:flex;align-items:flex-start;gap:10px;padding:16px 22px 10px"><div style="flex:1"><div style="font-size:16px;font-weight:800">📦 ' + nm + 'をダウンロードしました</div>'
-    + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : kind === 'find' ? '<b style="color:#0f766e">見つける</b>ための依頼です。新しく手を入れる KW と、復活を試す価値がある KW を、エクセル（調整候補一覧）にまとめてもらいます。見つかった KW は、入札を直してメモを貼る（または注視に入れる）と 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
+    + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : kind === 'find' ? '<b style="color:#0f766e">復活させる KW を見つける</b>ための依頼です。止めた KW の中から、もう一度登録する価値があるものを、エクセル（復活候補一覧）にまとめてもらいます。見つかった KW は、楽天で登録し直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。すぐには戻さないものは、復活候補-KW一覧 に時期を入れておけます。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
     + '<button onclick="_axPromptClose()" style="border:1px solid var(--border);background:var(--surface);border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text2);flex:none">✕</button></div>'
     + '<div style="padding:0 22px 6px;font-size:12.5px;line-height:1.8">ファイル：<b style="color:#0f766e">' + esc(zipName) + '</b><br>' + esc(sum) + '</div>'
     + ((kind !== 'shop' && po) ? '<div style="padding:4px 22px 0"><div style="font-size:11.5px;font-weight:700;color:var(--text2);margin-bottom:3px">今月の方針 <span style="font-weight:500;color:var(--text3)">（店舗分析で決めたことを1〜2行で。書くと保存され、依頼文に入ります。書きかえると依頼文を作り直すので、先に書いてください）</span></div><textarea id="axPrPol" onchange="_axPolicyChanged()" spellcheck="false" placeholder="例：今月は ◯◯ を伸ばす／△△ は ROAS 300% を下回ったら下げる" style="width:100%;box-sizing:border-box;height:46px;font-size:12.5px;line-height:1.6;padding:6px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:vertical">' + esc(_pol ? _pol.text : '') + '</textarea></div>' : '')   /* ★v1.1839★ */
