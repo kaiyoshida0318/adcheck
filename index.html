@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1842</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1844</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17250,14 +17250,17 @@ function _axFindBuild(pairs){
     if (!isStop(r)) return;
     if (t.od >= 1 || r[iMemo] || r[iR] || r[iM2] || r[iRv]) { rowsB.push(r); why[id] = '止めたKW（' + (r[iRv] ? '復活の予定あり' : t.od >= 1 ? '過去に注文あり' : 'メモ・理由あり') + '）'; } else nSkip++; });
   const codesB = new Set(rowsB.map(r => String(r[1])));
+  /* ★v1.1843★ 楽天RPP は、1商品に登録できる KW が10個まで。空き枠＝10 − 今の登録数。空きが 0 の商品の止めた KW は、復活の候補にしない（対象外） */
+  const KWMAX = 10, regN = {}; f02.rows.forEach(r => { if (/^登録中/.test(r[iSt] || '')) regN[r[1]] = (regN[r[1]] || 0) + 1; });
+  const free = c => Math.max(0, KWMAX - (regN[c] || 0)); let nFull = 0;
   f02.rows.forEach(r => { if (!/^登録中/.test(r[iSt] || '') || !codesB.has(String(r[1]))) return; rowsC.push(r); why[r[1] + SEP + r[4]] = '同じ商品の登録中KW（くらべる材料）'; });
   rowsB.sort((x, y) => String(x[1]).localeCompare(String(y[1])) || (((T[y[1] + SEP + y[4]] || {}).sa || 0) - ((T[x[1] + SEP + x[4]] || {}).sa || 0)));
   rowsC.sort((x, y) => String(x[1]).localeCompare(String(y[1])) || (((T[y[1] + SEP + y[4]] || {}).sa || 0) - ((T[x[1] + SEP + x[4]] || {}).sa || 0)));
   const all = rowsB.concat(rowsC), keep = new Set(all.map(r => r[1] + SEP + r[4])), codes = new Set(all.map(r => String(r[1])));
   let nOut = 0, nStop = 0, nTgt = 0;
-  const r1 = all.map(r => { const t = T[r[1] + SEP + r[4]] || { cl: 0, sp: 0, od: 0, sa: 0 }, st = isStop(r), mg = managed(r), tgt = st; if (st) nStop++; if (!tgt) nOut++; else nTgt++;
-    return [tgt ? '対象' : '対象外', mg ? 'はい' : 'いいえ', why[r[1] + SEP + r[4]] || '', _kmDue(r[iMemo]) || null, t.cl, t.sp, t.od, t.sa, pct(t.sa, t.sp), t.c120 || 0].concat(r); });
-  add('01_KW一覧_今の状態.csv', ['依頼の対象','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
+  const r1 = all.map(r => { const t = T[r[1] + SEP + r[4]] || { cl: 0, sp: 0, od: 0, sa: 0 }, st = isStop(r), mg = managed(r), full = st && free(r[1]) <= 0, tgt = st; if (st) nStop++; if (full){ nFull++; why[r[1] + SEP + r[4]] = '止めたKW（空き枠なし：入れかえのときだけ候補）'; }   /* ★v1.1844★ 空き枠が無い商品は、登録中の KW と入れかえるときだけ候補にする */ if (!tgt) nOut++; else nTgt++;
+    return [tgt ? '対象' : '対象外', regN[r[1]] || 0, free(r[1]), mg ? 'はい' : 'いいえ', why[r[1] + SEP + r[4]] || '', _kmDue(r[iMemo]) || null, t.cl, t.sp, t.od, t.sa, pct(t.sa, t.sp), t.c120 || 0].concat(r); });
+  add('01_KW一覧_今の状態.csv', ['依頼の対象','その商品の登録KW数','その商品の空き枠(10−登録数)','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
   /* 月別 */
   const M = {}; f03.rows.forEach(r => { const idk = r[2] + SEP + r[5]; if (!keep.has(idk)) return; const id = idk + SEP + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { c: r[2], num: r[3], kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
   const mrows = Object.keys(M).map(id => M[id]).sort((x, y) => String(x.c).localeCompare(String(y.c)) || String(x.kw).localeCompare(String(y.kw)) || (x.ym < y.ym ? -1 : 1)).map(o => [o.ym, shop, o.c, o.num, o.kw, o.d, o.cl, o.sp, o.cl > 0 ? Math.round(o.sp / o.cl) : null, o.od, o.sa, pct(o.od, o.cl), pct(o.sa, o.sp), o.g.length ? o.g[0] : null, o.g.length ? o.g[o.g.length - 1] : null, o.bid]);
@@ -17268,16 +17271,17 @@ function _axFindBuild(pairs){
   const fp = g('01_商品マスター.csv'); add('05_商品.csv', fp.header, fp.rows.filter(r => codes.has(String(r[1]))), null, '商品の情報（区分・販売価格・利益率・損益分岐ROAS・在庫・SS対象月）');
   const fm = g('13_商品別_月別サマリー.csv'); add('06_商品_月別サマリー.csv', fm.header, fm.rows.filter(r => codes.has(String(r[1]))), null, '商品ごとの月別の広告と総売上');
   const fe = g('08_イベント施策履歴.csv'); add('07_イベント施策履歴.csv', fe.header, fe.rows.filter(r => r[1] === '(店舗全体)' || codes.has(String(r[1]))), 4, '店舗全体のイベント期間と、商品のスーパーSALE参加');
-  return { b, files: out, meta, rg, nKw: all.length, nA: rowsA.length, nB: rowsB.length, nC: rowsC.length, nSkip, nOut, nStop, nTgt, nProd: codes.size, d0, GL };
+  return { b, files: out, meta, rg, nKw: all.length, nA: rowsA.length, nB: rowsB.length, nC: rowsC.length, nSkip, nOut, nStop, nTgt, nFull, nProd: codes.size, d0, GL };
 }
 function _axFindInfo(k){
   const L = [], now = new Date(), ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '（日本時間）';
   L.push('ADcheck 復活KW分析用データ（楽天RPP広告・止めた KW の中から、もう一度登録する価値があるものを見つけるためのデータ）', '========================================', '',
-    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 入っている KW', '  ・止めた KW（今は登録していない。依頼の対象）：' + k.nB + ' 件（注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの）', '  ・同じ商品の登録中の KW（くらべる材料。対象外）：' + k.nC + ' 件', '  ・入れていない止めた KW：' + k.nSkip + ' 件（注文が一度も無く、メモ・理由・復活の予定も無いもの）',
+    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 入っている KW', '  ・止めた KW（今は登録していない。依頼の対象）：' + k.nB + ' 件（注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの）。うち ' + k.nFull + ' 件は、商品の登録がもう10個で空き枠が無い（登録中の KW と入れかえるときだけ候補）', '  ・同じ商品の登録中の KW（くらべる材料。対象外）：' + k.nC + ' 件', '  ・入れていない止めた KW：' + k.nSkip + ' 件（注文が一度も無く、メモ・理由・復活の予定も無いもの）',
     '- KW の数：' + k.nKw + '（依頼の対象 ' + k.nTgt + '・対象外 ' + k.nOut + '。商品 ' + k.nProd + ' つ分）',
     '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（月別は全期間。日別は直近120日 ' + k.d0 + ' 〜 ' + k.GL + '）', '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
   L.push('■ 01 の頭の列の意味（大事）',
-    '- 依頼の対象：「対象」＝止めた KW（登録状態が「解除済み」）。この中から、もう一度登録する価値があるものを見つける。「対象外」＝同じ商品の登録中の KW。復活の候補には挙げない。その商品が今どれくらい売れているか、どの KW が効いているかをくらべる材料として使う。',
+    '- 【登録できる KW は、1商品に10個まで】楽天RPP の決まり。「その商品の空き枠」＝10 − 今の登録数。空き枠をこえて復活させるには、登録中の KW を同じ数だけ外す（入れかえる）必要がある。空き枠が 0 の商品の止めた KW は、「入れた理由」に「空き枠なし：入れかえのときだけ候補」と書いてある。',
+    '- 依頼の対象：「対象」＝止めた KW（登録状態が「解除済み」）。この中から、もう一度登録する価値があるものを見つける。「対象外」＝同じ商品の登録中の KW。復活の候補には挙げない。その商品が今どれくらい売れているか、どの KW が効いているかをくらべる材料として使う。入れかえのときは、この中から「外す KW」をえらぶ。',
     '- 止めた KW の「停止の理由」「停止メモ」「復活の予定」「メモ」の列に、止めたときの記録がある。「最終実績日」のあたりが、止めた時期。「現在の入札額」は空欄（今は登録していないため）。止める前の入札は、03 の「入札額(取込記録)」か「実績CPC」、04 の入札変更履歴で見る。',
     '- 「復活の予定」がもう入っている KW は、人が「この時期に復活させる」と決めたもの（セール前・◯月 など）。',
     '- 入れた理由：なぜこの KW がデータに入っているか。', '- 管理中：注視フラグ＝1 か、メモがあれば「はい」。', '- 再評価日：メモの頭の「26-1228再評価。」を日付に直したもの。空欄は日付なし。', '- 累計〜：ADcheck にある全期間の合計。', '');
@@ -17300,12 +17304,12 @@ async function _axFindDownload(btn){
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
   try{ const k = _axFindBuild(pairs); if (!k.nB){ btn.textContent = o; btn.disabled = false; alert('止めた KW（注文の実績か、メモ・理由があるもの）が見つかりませんでした。'); return; }
     const n = new Date(), dir = 'ADcheck_復活KW分析用_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nB + 'KW', zip = new JSZip();
-    const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nB: k.nB, nC: k.nC, nOut: k.nOut, nStop: k.nStop, d0: k.d0, GL: k.GL }, _pr = _axPrompt('find', po);
+    const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nB: k.nB, nC: k.nC, nTgt: k.nTgt, nFull: k.nFull, nOut: k.nOut, nStop: k.nStop, d0: k.d0, GL: k.GL }, _pr = _axPrompt('find', po);
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-    try{ _axPromptShow('find', dir + '.zip', '止めた KW ' + k.nB + ' 件（対象）　・くらべる材料：同じ商品の登録中の KW ' + k.nC + ' 件　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
+    try{ _axPromptShow('find', dir + '.zip', '止めた KW ' + k.nB + ' 件（うち ' + k.nFull + ' 件は空き枠なし＝入れかえのときだけ候補）　・くらべる材料：同じ商品の登録中の KW ' + k.nC + ' 件　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
@@ -17347,8 +17351,11 @@ function _axPrompt(kind, o){
       '最初に、ZIP の中の 00_このデータの説明.txt と 00_広告調整ルール.md を全部読んでください。列の意味、注意点、この店舗の調整ルールが書いてあります。', '',
       '【お願い】',
       '止めた KW（今は広告に登録していない KW）の中から、もう一度登録する価値があるものを洗い出して、エクセル（.xlsx）にまとめてください。',
-      '・見てほしいのは、01 の「依頼の対象」が「対象」の KW（' + (o.nB || 0) + ' 件。登録状態が「解除済み」。過去に注文があったものと、メモ・止めた理由・復活の予定があるもの）です。',
-      '・「対象外」の KW（' + (o.nC || 0) + ' 件）は、同じ商品で今登録している KW です。復活の候補には挙げません。その商品が今どれくらい売れているか、どの KW が効いているかを、くらべる材料として使ってください。入札額の調整案も、ここでは要りません。',
+      '・見てほしいのは、01 の「依頼の対象」が「対象」の KW（' + (o.nTgt != null ? o.nTgt : (o.nB || 0)) + ' 件。登録状態が「解除済み」。過去に注文があったものと、メモ・止めた理由・復活の予定があるもの）です。',
+      '・楽天RPP は、1つの商品に登録できる KW が10個までです。01 の「その商品の空き枠(10−登録数)」が、その商品であと何個登録できるかです。',
+      '・空き枠がある商品：空き枠の数までは、そのまま登録する案（「空き枠で登録」）を挙げてかまいません。',
+      '・空き枠が足りない商品（空き枠 0 の商品' + (o.nFull ? '。止めた KW ' + o.nFull + ' 件が当てはまります' : '') + '、または空き枠より多く戻したい商品）：登録中の KW を1つ外して、止めた KW を1つ入れる案（「入れかえ」）だけを挙げられます。外す KW は、同じ商品の登録中の KW（01 の「対象外」の行）からえらび、エクセルの「入れかえで外すKW」の列に書きます。同じ KW を2回外す案は出せません。',
+      '・「対象外」の登録中の KW は、復活の候補には挙げません。その商品が今どれくらい売れているか、どの KW が効いているかをくらべる材料と、入れかえで外す KW をえらぶ材料として使ってください。入札額の調整案は、ここでは要りません。',
       '・復活させる理由が弱いものは、挙げません。数は多くても10件ほどにしぼり、優先度の高いものから並べます。',
       '・区分が「撤退予定」「撤退済」の商品（05）の KW は、対象から外してください。', '',
       '【データの形】',
@@ -17367,6 +17374,11 @@ function _axPrompt(kind, o){
       '・逆に、戻さないほうがよいもの：止める前に、クリックは多いのに注文がほとんど無かった／ROAS がずっと損益分岐より低かった／止めた理由が「商品と合わない」「ビッグKW」「※2表示」で、事情が変わっていない／商品が在庫切れ（05）。',
       '・「復活の予定」がもう入っている KW は、人が時期を決めています。その時期が妥当か、前にずらす・後ろにずらすほうがよいかも見てください。',
       '・判断は、止める前の成績（02 の月別）を主に使ってください。直近30日の売上と注文は、あとから増えます（成約の計測が720時間のため）。', '',
+      '【入れかえの決め方】',
+      '・入れかえを挙げるのは、止めた KW を戻したほうが、外す KW を残すよりはっきりよいと言えるときだけです。迷うものは挙げません。',
+      '・外してよい KW の目安：登録しているのにクリックが無い（判定マーク ■黒。この店舗のルールでも「新KWと入れ替えたいときの削除候補」）／クリックはあるのに注文がほとんど無い／確定30日・確定180日の ROAS が損益分岐よりずっと低い／同じ商品の中で広告売上がいちばん小さい。',
+      '・外さない KW：注視フラグ＝1 か、メモがある KW（人が管理しているもの）／その商品の広告売上の柱になっている KW／登録して日が浅く、まだ判断できない KW（01 の「初回実績日」が新しいもの）。',
+      '・戻す KW の止める前の成績（注文数・ROAS）と、外す KW の今の成績を、同じ長さの期間でくらべて、判断根拠に両方の数字を書いてください。', '',
       '【再登録するときの入札】',
       '・止める前より低めから始めます。目安は「今の目安CPC − 5円」か「40円」（下限は40円）。止める前の入札と実績CPCも見て決めてください。',
       '・目安CPC が分からない KW は、止める前の実績CPC から決めて、その旨を判断根拠に書きます。', '',
@@ -17375,9 +17387,11 @@ function _axPrompt(kind, o){
       '・1行＝もう一度登録する KW 1つ。戻さないものは載せません。',
       '・並び：同じ商品の行は続けて並べます。商品の順は、いちばん優先度の高い行がある商品から。同じ商品の中は、優先度の高い順。',
       '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。',
-      '・列（この順）：実施状況／優先度／商品管理番号／商品名／KW／復活の時期／止めた時期／止めた理由／止める前の入札（円）／再登録の推奨入札（円）／目安CPC（円）／ADcheck用メモ（追記用）／判断根拠',
+      '・列（この順）：実施状況／優先度／商品管理番号／商品名／KW／登録のしかた／入れかえで外すKW／復活の時期／止めた時期／止めた理由／止める前の入札（円）／再登録の推奨入札（円）／目安CPC（円）／ADcheck用メモ（追記用）／判断根拠',
+      '・登録のしかた：「空き枠で登録」か「入れかえ」。入れかえで外すKW：「入れかえ」のときだけ、外す登録中の KW を書きます（「空き枠で登録」のときは空欄）。「入れかえ」の行は、うすい黄色で目立たせてください。',
       '・実施状況：全部「未実施」にして、「未実施・完了・見送り」から選べるようにしてください。優先度：最優先／高／中。',
       '・復活の時期：「すぐ」／「次のセール前」／「◯月」のどれか。季節ものやイベント向きのものは、合う時期を書きます。',
+      '・判断根拠の最後に、「空き枠で登録」のものは「（空き枠 3 のうち 1つ目）」、「入れかえ」のものは「（空き枠 0。◯◯ を外して入れかえ）」のように書いてください。',
       '・止めた時期：01 の「最終実績日」の年月。止めた理由：01 の「停止の理由」（空欄なら「記録なし」）。',
       '・判断根拠：止める前の期間と、クリック・注文・ROAS の数字、今戻す理由を入れて、2〜3文で。',
       '・ADcheck用メモ（追記用）：再登録したあと、ADcheck のメモ欄にそのまま貼る1行。頭に、再評価する日を「年2けた-月日4けた＋再評価。」の形で書きます（「すぐ」のものは7日ほどあと。「' + reDue + '再評価。」）。そのあとに今日の日付「' + rec + '-」を付けて、根拠の数字と、やること（例：45円で再登録）を1〜2文で書きます。',
@@ -17389,6 +17403,7 @@ function _axPrompt(kind, o){
       '・列（この順）：商品管理番号／商品名／KW／集計期間／クリック数／広告実績額（円）／注文数／広告売上（円）／ROAS／CPC（円）／CVR',
       '・集計期間は、判断に使った期間を並べます。例：止める前の3か月／止める前の1か月／去年の同じ月／イベント中／累計。期間の名前には年月を入れます。',
       '・同じ商品の、今登録している KW の合計（直近30日・確定30日）も、くらべる行として1行ずつ入れてください。',
+      '・「入れかえ」のものは、外す KW の行（確定30日・確定180日・累計）も、戻す KW のすぐ下に入れてください。',
       '・上の数行に、出典（この ZIP のファイル名と、実績が何日までか）と、注意を書きます。', '',
       '最後に、復活させる KW の数と、いちばん優先するものを、短くまとめて教えてください。データに無いことは「分からない」と書き、推測で数字を作らないでください。');
   } else {
