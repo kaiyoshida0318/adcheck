@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1855</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1857</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17186,7 +17186,8 @@ function _axDupLines(kind){ if (kind !== 'cand' && kind !== 'find' && kind !== '
     '・外した KW があれば、最後のまとめに「先のエクセルに載っているので外した KW：◯件」と書いてください。',
     '・先のエクセルが無いときは、この決まりは気にしなくてかまいません。', '']; }
 function _axConfNoteLines(kind){ const t = _axConfNote(kind); if (!t) return [];
-  return ['・表のすぐ上（見出しの行の1つ上の行）に、次の1文を入れてください。いちばん左のセルはチェック欄にして、「☐」と「☑」をリストから選べるようにします（最初は「☐」）。そのとなりから右へセルをつなげて文を入れ、うすい黄色の地に太字にします。この行は、表の並べ替えや絞りこみの範囲に入れないでください。',
+  /* ★v1.1857★ 場所を「見出しの上」から「見出しのすぐ下・1つ目の商品の上」に変えた（表の上だと目に入らないため。この表は並べ替えをしない前提） */
+  return ['・見出しの行のすぐ下（1つ目の商品の行の上）に、1行はさんで、次の1文を入れてください。いちばん左のセルはチェック欄にして、「☐」と「☑」をリストから選べるようにします（最初は「☐」）。そのとなりから右へ、表の右はしまでセルをつなげて文を入れ、こい黄色の地に太字にして、目立たせます。この行はデータではないので、件数や合計に数えないでください。',
           '　☐　' + t]; }
 function _axConfAsk(label){ try{ const cs = _axConfSet(); if (cs.size && confirm('今、「確認済」の商品が ' + cs.size + ' つあります。\n\n' + label + ' の対応を始める前に、全部「確認前」に戻しますか？\n\n［OK］＝戻す　　［キャンセル］＝そのまま（データはどちらでも同じものが出ます）')) _confResetCore(); }catch(e){ console.error(e); } }
 function _axListBuild(pairs){
@@ -17309,10 +17310,15 @@ function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW�
     all = rowsB.concat(rowsC);
   }
   const keep = new Set(all.map(r => r[1] + SEP + r[4])), codes = new Set(all.map(r => String(r[1])));
+  /* ★v1.1857★ 既存KW の分け方（毎日2つを固定でやる形）：
+     ①未管理→対象　④⑤管理中で日付なし（メモに日付が無い／注視だけ）→対象（未管理と同じように見る）
+     ③管理中で再評価日が先→待つ（急に大きく変わったときだけ挙げる）　②管理中で再評価日が来た→対象外（同じ日に 管理中-KW一覧 の表示KW で調整する） */
+  let nNoDate = 0, nWait = 0, nDue = 0; const _td = (function(){ try{ return _kmToday(); }catch(e){ return ''; } })();
   let nOut = 0, nStop = 0, nTgt = 0, nConf = 0; const CONF = new Set(), cfP = new Set();   /* ★v1.1849★ 既存KW では、確認済でも省かない（復活の対応で押した確認済が効いてしまうため）。省くのは 表示KW だけ */
   const r1 = all.map(r => { const cf = CONF.has(String(r[1])); if (cf){ nConf++; cfP.add(String(r[1])); } const t = T[r[1] + SEP + r[4]] || { cl: 0, sp: 0, od: 0, sa: 0 }, st = isStop(r), mg = managed(r), full = !CAND && st && free(r[1]) <= 0, tgt = CAND ? !mg : st; if (st) nStop++;   /* ★v1.1846★ 既存KW では、管理中も対象（nOut＝管理中の数） */ if (full){ nFull++; why[r[1] + SEP + r[4]] = '止めたKW（空き枠なし：入れかえのときだけ候補）'; }   /* ★v1.1844★ 空き枠が無い商品は、登録中の KW と入れかえるときだけ候補にする */ if (cf){} else if (!tgt) nOut++; else nTgt++;
-    return [cf ? '対象外（確認済）' : CAND ? (mg ? '対象（管理中）' : '対象（未管理）') : tgt ? '対象' : '対象外', regN[r[1]] || 0, free(r[1]), mg ? 'はい' : 'いいえ', why[r[1] + SEP + r[4]] || '', _kmDue(r[iMemo]) || null, t.cl, t.sp, t.od, t.sa, pct(t.sa, t.sp), t.c120 || 0].concat(r); });
-  add('01_KW一覧_今の状態.csv', ['依頼の対象','その商品の登録KW数','その商品の空き枠(10−登録数)','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, CAND ? '登録中の KW 全部の今の状態。表に出ていた KW → 表に出ていない KW（選んだ期間にクリックなし）の順。依頼の対象＝「対象（未管理）」は注視もメモも無いもの、「対象（管理中）」は注視かメモがあるもの（再評価日の前は、大きく変わったときだけ挙げる）。1行＝KW' : '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
+    let _lab = ''; if (CAND){ const _du = _kmDue(r[iMemo]) || ''; if (!mg) _lab = '対象（未管理）'; else if (!_du){ _lab = '対象（管理中・日付なし）'; nNoDate++; } else if (_td && _du <= _td){ _lab = '対象外（再評価日が来た）'; nDue++; } else { _lab = '待つ（管理中・再評価日が先）'; nWait++; } }
+    return [cf ? '対象外（確認済）' : CAND ? _lab : tgt ? '対象' : '対象外', regN[r[1]] || 0, free(r[1]), mg ? 'はい' : 'いいえ', why[r[1] + SEP + r[4]] || '', _kmDue(r[iMemo]) || null, t.cl, t.sp, t.od, t.sa, pct(t.sa, t.sp), t.c120 || 0].concat(r); });
+  add('01_KW一覧_今の状態.csv', ['依頼の対象','その商品の登録KW数','その商品の空き枠(10−登録数)','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, CAND ? '登録中の KW 全部の今の状態。表に出ていた KW → 表に出ていない KW（選んだ期間にクリックなし）の順。依頼の対象＝「対象（未管理）」「対象（管理中・日付なし）」から見つける。「待つ（管理中・再評価日が先）」は、急に大きく変わったときだけ挙げる。「対象外（再評価日が来た）」は、別の依頼で調整するので挙げない。1行＝KW' : '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
   /* 月別 */
   const M = {}; f03.rows.forEach(r => { const idk = r[2] + SEP + r[5]; if (!keep.has(idk)) return; const id = idk + SEP + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { c: r[2], num: r[3], kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
   const mrows = Object.keys(M).map(id => M[id]).sort((x, y) => String(x.c).localeCompare(String(y.c)) || String(x.kw).localeCompare(String(y.kw)) || (x.ym < y.ym ? -1 : 1)).map(o => [o.ym, shop, o.c, o.num, o.kw, o.d, o.cl, o.sp, o.cl > 0 ? Math.round(o.sp / o.cl) : null, o.od, o.sa, pct(o.od, o.cl), pct(o.sa, o.sp), o.g.length ? o.g[0] : null, o.g.length ? o.g[o.g.length - 1] : null, o.bid]);
@@ -17323,7 +17329,7 @@ function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW�
   const fp = g('01_商品マスター.csv'); add('05_商品.csv', fp.header, fp.rows.filter(r => codes.has(String(r[1]))), null, '商品の情報（区分・販売価格・利益率・損益分岐ROAS・在庫・SS対象月）');
   const fm = g('13_商品別_月別サマリー.csv'); add('06_商品_月別サマリー.csv', fm.header, fm.rows.filter(r => codes.has(String(r[1]))), null, '商品ごとの月別の広告と総売上');
   const fe = g('08_イベント施策履歴.csv'); add('07_イベント施策履歴.csv', fe.header, fe.rows.filter(r => r[1] === '(店舗全体)' || codes.has(String(r[1]))), 4, '店舗全体のイベント期間と、商品のスーパーSALE参加');
-  return { b, files: out, meta, rg, mode: (CAND ? 'cand' : 'revive'), nConf, nConfProd: cfP.size, nKw: all.length, nA: rowsA.length, nB: rowsB.length, nC: rowsC.length, nSkip, nOut, nStop, nTgt, nFull, nProd: codes.size, d0, GL };
+  return { b, files: out, meta, rg, mode: (CAND ? 'cand' : 'revive'), nNoDate, nWait, nDue, nConf, nConfProd: cfP.size, nKw: all.length, nA: rowsA.length, nB: rowsB.length, nC: rowsC.length, nSkip, nOut, nStop, nTgt, nFull, nProd: codes.size, d0, GL };
 }
 function _axFindInfo(k){
   if (k.mode === 'cand') return _axCandInfo(k);
@@ -17358,10 +17364,14 @@ function _axCandInfo(k){
     '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 入っている KW（登録中の KW 全部。止めた KW は入っていない。広告を出していない商品の KW は、表に出ていたものだけ）',
     '  ・KW-全体データ の表に出ていた KW：' + k.nA + ' 件',
     '  ・表に出ていない KW（選んだ期間にクリックが無い）：' + k.nC + ' 件（うち ' + k.nSkip + ' 件は、注文が一度も無く、直近120日にクリックも無く、判定 ■赤 でもないもの）',
-    '- KW の数：' + k.nKw + '（対象（未管理） ' + k.nTgt + '・対象（管理中） ' + k.nOut + (k.nConf ? '・対象外（確認済） ' + k.nConf + '（商品 ' + k.nConfProd + ' つ分）' : '') + '。商品 ' + k.nProd + ' つ分）',
+    '- KW の数：' + k.nKw + '（対象（未管理） ' + k.nTgt + '・対象（管理中・日付なし） ' + k.nNoDate + '・待つ（管理中・再評価日が先） ' + k.nWait + '・対象外（再評価日が来た） ' + k.nDue + '。商品 ' + k.nProd + ' つ分）',
     '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（月別は全期間。日別は直近120日 ' + k.d0 + ' 〜 ' + k.GL + '）', '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
   L.push('■ 01 の頭の列の意味（大事）',
-    '- 依頼の対象：「対象（未管理）」＝登録中で、注視もメモも付いていない KW。「対象（管理中）」＝注視に入れているか、メモがある KW。どちらも見る対象だが、管理中の KW は、メモと再評価日を読んでから判断すること。再評価日がまだ来ていないものは原則そのまま待ち、メモを書いたあとに大きく変わったものだけを挙げる。',
+    '- 依頼の対象（4つ。ADcheck が今日の日付で決めた）',
+    '  ・「対象（未管理）」＝登録中で、注視もメモも付いていない KW。手を入れるものを、ここから見つける（主な目的）。',
+    '  ・「対象（管理中・日付なし）」＝注視に入れているか、メモがあるが、メモに再評価日が書いていない KW。未管理と同じように見てよい。',
+    '  ・「待つ（管理中・再評価日が先）」＝メモの再評価日が、まだ来ていない KW。前の調整の結果を待っているところなので、原則として挙げない。メモを書いたあとに急に大きく変わったときだけ挙げる。',
+    '  ・「対象外（再評価日が来た）」＝メモの再評価日が、今日かそれより前の KW。同じ日に、別の依頼（表示KW分析用データ）で調整するので、挙げない。数字は、くらべる材料として使ってよい。',
     '- 管理中：注視フラグ＝1 か、メモがあれば「はい」。',
     '- 入れた理由：「表に出ていた」＝画面で選んでいた期間にクリックがあった KW。「表の期間はクリックなし（…）」＝その期間にクリックが無かった KW。かっこの中は、過去に注文あり／直近120日にクリックあり／クリックなしだが目安CPCが高い（■赤）／注視かメモあり／注文もクリックも実績なし。',
     '- その商品の登録KW数／空き枠：楽天RPP は、1商品に登録できる KW が10個まで。',
@@ -17387,12 +17397,12 @@ async function _axCandDownload(btn){
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
   try{ const k = _axFindBuild(pairs, 'cand'); if (!k.nKw){ btn.textContent = o; btn.disabled = false; alert('登録中の KW が見つかりませんでした。'); return; }
     const n = new Date(), dir = 'ADcheck_既存KW分析用_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
-    const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: k.nC, nTgt: k.nTgt, nOut: k.nOut, nConf: k.nConf, nConfProd: k.nConfProd, d0: k.d0, GL: k.GL }, _pr = _axPrompt('cand', po);
+    const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: k.nC, nTgt: k.nTgt, nOut: k.nOut, nNoDate: k.nNoDate, nWait: k.nWait, nDue: k.nDue, nConf: k.nConf, nConfProd: k.nConfProd, d0: k.d0, GL: k.GL }, _pr = _axPrompt('cand', po);
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-    try{ _axPromptShow('cand', dir + '.zip', '登録中の KW ' + k.nKw + ' 件（表の KW ' + k.nA + ' ＋ 表に無い KW ' + k.nC + '）　・未管理 ' + k.nTgt + ' 件／管理中 ' + k.nOut + ' 件' + (k.nConf ? '　・確認済の商品 ' + k.nConfProd + ' つ・KW ' + k.nConf + ' 件は対象外' : '') + '　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
+    try{ _axPromptShow('cand', dir + '.zip', '登録中の KW ' + k.nKw + ' 件（表の KW ' + k.nA + ' ＋ 表に無い KW ' + k.nC + '）　・未管理 ' + k.nTgt + ' ／ 日付なしの管理中 ' + k.nNoDate + ' ／ 待つ ' + k.nWait + ' ／ 再評価日が来た（対象外） ' + k.nDue + (k.nConf ? '　・確認済の商品 ' + k.nConfProd + ' つ・KW ' + k.nConf + ' 件は対象外' : '') + '　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
@@ -17449,12 +17459,11 @@ function _axPrompt(kind, o){
       '最初に、ZIP の中の 00_このデータの説明.txt と 00_広告調整ルール.md を全部読んでください。列の意味、注意点、この店舗の調整ルールが書いてあります。', '',
       '【お願い】',
       'この中から、手を入れる KW（入札を調整して、メモで管理していくもの）を洗い出して、エクセル（.xlsx）にまとめてください。',
-      '見る対象は、登録中の KW 全部です。01 の「依頼の対象」の列で、2つに分かれています。',
+      '01 の「依頼の対象」の列で、KW を4つに分けてあります（ADcheck が、今日の日付とメモの再評価日で決めたものです）。',
       '・「対象（未管理）」（' + (o.nTgt || 0) + ' 件。注視もメモも付いていないもの）：新しく手を入れるものを、ここから見つけてください。こちらが主な目的です。',
-      '・「対象（管理中）」（' + (o.nOut || 0) + ' 件。注視に入れているか、メモがあるもの）：もう管理していて、ふだんは別の依頼（再評価日が来たとき）で調整しています。必ず 01 の「メモ」と「再評価日」を読んでから判断してください。',
-      '　- 再評価日がまだ来ていないものは、原則そのまま待ちます。表に入れません。',
-      '　- 表に入れてよいのは、メモを書いたあとに大きく変わったものだけです（例：ROAS が急に落ちた、クリックや広告実績額が急に増えた、注文が止まった）。そのときは、判断根拠の頭に「管理中・再評価日の前だが、」と書いて、何がどう変わったかを数字で書いてください。',
-      '　- 再評価日がもう過ぎているもの、メモに日付が無いものは、未管理と同じように見てかまいません。');
+      '・「対象（管理中・日付なし）」（' + (o.nNoDate || 0) + ' 件。注視に入れているか、メモがあるが、再評価日が書いていないもの）：未管理と同じように見てください。メモがあれば、読んでから判断します。',
+      '・「待つ（管理中・再評価日が先）」（' + (o.nWait || 0) + ' 件）：前の調整の結果を待っているところです。原則として、表に入れません。表に入れてよいのは、メモを書いたあとに急に大きく変わったものだけです（例：ROAS が急に落ちた、クリックや広告実績額が急に増えた、注文が止まった）。そのときは、判断根拠の頭に「管理中・再評価日の前だが、」と書いて、何がどう変わったかを数字で書いてください。',
+      '・「対象外（再評価日が来た）」（' + (o.nDue || 0) + ' 件）：再評価日が来たので、同じ日に、別の依頼（表示KW分析用データ）で調整します。この表には入れません。数字は、くらべる材料として使ってかまいません。');
     if (o.nConf) L.push('・「対象外（確認済）」（' + o.nConf + ' 件。商品 ' + (o.nConfProd || 0) + ' つ分）：ADcheck で、その商品を「確認済」にしてあります（今日もう対応したもの）。表に入れません。数字は、くらべる材料として使ってかまいません。');
     if (o.nC) L.push('・01 の「入れた理由」が「表の期間はクリックなし」の KW（' + o.nC + ' 件）は、登録しているのに、画面で選んでいた期間にクリックが1回もありませんでした。過去に注文があったのに出なくなったもの、目安CPCが高いのに入札が足りずに出ていないもの（判定 ■赤）、注文もクリックも実績が無いものがふくまれます。入札を上げてもう一度出す価値があるもの、登録を外して枠を空けてよいものを、ここからも見つけてください。');
     L.push('・問題のない KW、クリックが少なくて判断できない KW は、表に入れません。数は多くても20件ほどにしぼり、優先度の高いものから並べます。',
@@ -17485,7 +17494,7 @@ function _axPrompt(kind, o){
       '・並び：同じ商品の行は続けて並べます。商品の順は、いちばん優先度の高い行がある商品から。同じ商品の中は、優先度の高い順。',
       '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。調整内容と推奨入札のセルだけは、下げるものはうすい赤、上げるものはうすい緑。',
       '・列（この順）：実施状況／優先度／管理／商品管理番号／商品名／KW／調整内容／現在入札（円）／推奨入札（円）／目安CPC（円）／ADcheck用メモ（追記用）／判断根拠',
-      '・管理：01 の「依頼の対象」が「対象（未管理）」なら「未管理」、「対象（管理中）」なら「管理中」。',
+      '・管理：01 の「依頼の対象」が「対象（未管理）」なら「未管理」、それ以外（管理中・日付なし／待つ）なら「管理中」。',
       '・実施状況：全部「未実施」にして、「未実施・完了・見送り」から選べるようにしてください。優先度：最優先／高／中。',
       '・調整内容：減額／増額テスト／登録解除／様子見（メモだけ） のような短い言葉。',
       '・現在入札：01 の「現在の入札額」。推奨入札：円の整数（「様子見（メモだけ）」は、現在入札と同じ数字。「登録解除」は空欄）。',
@@ -17612,7 +17621,7 @@ function _axPromptShow(kind, zipName, sum, text, po){
   /* ★v1.1842★ 小窓を、いつも画面の中におさめる：箱をたて並びにして高さを画面に合わせ、依頼文の欄だけがのびちぢみする。「依頼文をコピー」は、いつも下に見える */
   m.innerHTML = '<div id="axPrBox" style="background:var(--surface);border-radius:12px;width:94vw;max-width:860px;box-shadow:0 8px 32px rgba(0,0,0,0.3);margin:0 auto;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column">'
     + '<div style="display:flex;align-items:flex-start;gap:10px;padding:14px 22px 8px;flex:none"><div style="flex:1"><div style="font-size:16px;font-weight:800">📦 ' + nm + 'をダウンロードしました</div>'
-    + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : kind === 'cand' ? '<b style="color:#0f766e">調整が必要な KW を見つける</b>ための依頼です。登録中の KW 全部の中から、手を入れるものを、エクセル（調整候補一覧）にまとめてもらいます。もう管理している KW（注視・メモあり）は、再評価日の前なら、大きく変わったときだけ挙げてもらいます。見つかった KW は、入札を直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。注視に入れるかどうかは、目で見て決めます。' : kind === 'find' ? '<b style="color:#0f766e">復活させる KW を見つける</b>ための依頼です。止めた KW の中から、もう一度登録する価値があるものを、エクセル（復活候補一覧）にまとめてもらいます。見つかった KW は、楽天で登録し直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。すぐには戻さないものは、復活候補-KW一覧 に時期を入れておけます。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
+    + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : kind === 'cand' ? '<b style="color:#0f766e">調整が必要な KW を見つける</b>ための依頼です。まだ管理していない KW の中から、新しく手を入れるものを、エクセル（調整候補一覧）にまとめてもらいます。再評価日が来た KW は、ここでは挙げません（<b>管理中-KW一覧 の［⏰ 再評価日が来た分］→ 表示KW分析用データ</b> で調整します）。再評価日がまだ先の KW は、急に大きく変わったときだけ挙げてもらいます。見つかった KW は、入札を直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。注視に入れるかどうかは、目で見て決めます。' : kind === 'find' ? '<b style="color:#0f766e">復活させる KW を見つける</b>ための依頼です。止めた KW の中から、もう一度登録する価値があるものを、エクセル（復活候補一覧）にまとめてもらいます。見つかった KW は、楽天で登録し直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。すぐには戻さないものは、復活候補-KW一覧 に時期を入れておけます。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
     + '<button onclick="_axPromptClose()" style="border:1px solid var(--border);background:var(--surface);border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text2);flex:none">✕</button></div>'
     + '<div style="padding:0 22px 6px;font-size:12.5px;line-height:1.8;flex:none">ファイル：<b style="color:#0f766e">' + esc(zipName) + '</b><br>' + esc(sum) + '</div>'
     + ((kind !== 'shop' && po) ? '<div style="padding:4px 22px 0;flex:none"><div style="font-size:11.5px;font-weight:700;color:var(--text2);margin-bottom:3px">今月の方針 <span style="font-weight:500;color:var(--text3)">（店舗分析で決めたことを1〜2行で。書くと保存され、依頼文に入ります。書きかえると依頼文を作り直すので、先に書いてください）</span></div><textarea id="axPrPol" onchange="_axPolicyChanged()" spellcheck="false" placeholder="例：今月は ◯◯ を伸ばす／△△ は ROAS 300% を下回ったら下げる" style="width:100%;box-sizing:border-box;height:46px;font-size:12.5px;line-height:1.6;padding:6px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:vertical">' + esc(_pol ? _pol.text : '') + '</textarea></div>' : '')   /* ★v1.1839★ */
