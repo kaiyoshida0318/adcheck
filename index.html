@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1854</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1855</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17167,16 +17167,24 @@ async function _axProdDownload(btn){
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
 /* ════════ ★v1.1826★ KW-全体データ／注視分-KW一覧の［メモあり］：表に出ている KW だけの分析用データ ════════ */
-/* ★v1.1848★ 今「確認済」になっている商品（商品名の行の［確認済］ボタン）。既存KW・表示KW の分析用データでは、その商品の KW を「対象外（確認済）」にする */
+/* ★v1.1848★ 今「確認済」になっている商品（商品名の行の［確認済］ボタン）。★v1.1855★ 今は、分析用データでは使っていない（確認済では省かない） */
 function _axConfSet(){ const S = new Set(); try{ Object.keys(productCache).forEach(c => { if (_isConf(c)) S.add(String(c)); }); }catch(e){} return S; }
 /* ★v1.1854★ 「確認前／確認済」の扱いを、覚えなくてよいようにする。
    ・既存KW／復活KW：対応の前に「確認前へ戻す」。ボタンを押したとき、確認済が残っていれば聞く（_axConfAsk）
    ・表示KW：戻さない（確認済の商品は、今日もう対応したものとして対象外になる）
    同じ文を、GPT のエクセル（表のすぐ上・チェック欄つき）と、ダウンロード後の小窓に出す */
 function _axConfNote(kind){
-  if (kind === 'cand' || kind === 'find') return '【対応の前に】ADcheck で［確認前へ戻す］を押してください（ダウンロードのときに戻したなら不要です）。対応が終わった商品は［確認済］を押します。';
-  if (kind === 'list') return '【対応の前に】ADcheck の［確認前へ戻す］は押さないでください（確認済の商品は、今日もう対応したものとして、この表から外してあります）。対応が終わった商品は［確認済］を押します。';
+  /* ★v1.1855★ 3つとも同じ文にした（どのエクセルも、始める前に戻す） */
+  if (kind === 'cand' || kind === 'find' || kind === 'list') return '【対応の前に】ADcheck で［確認前へ戻す］を押してから、この表の対応を始めてください。対応が終わった商品は［確認済］を押します。';
   return ''; }
+/* ★v1.1855★ 同じ日に先に作ったエクセルと、KW が重ならないように頼む文（既存KW・表示KW・復活KW） */
+function _axDupLines(kind){ if (kind !== 'cand' && kind !== 'find' && kind !== 'list') return [];
+  const me = kind === 'cand' ? '調整候補一覧' : kind === 'find' ? '復活候補一覧' : '調整リスト', all = ['調整候補一覧（既存KW）', '調整リスト（表示KW）', '復活候補一覧（復活KW）'].filter(x => x.indexOf(me) !== 0);
+  return ['【同じ日に先に作ったエクセルがあるとき】',
+    '同じ日に、ADcheck の別の依頼で作ったエクセル（' + all.join('／') + '）が、このチャットの中にあるか、今回いっしょに添付されていることがあります。',
+    '・そこにもう載せた KW（商品管理番号と KW が同じもの）は、今回の表に入れないでください。同じ KW に、2つの表でちがう指示が出ないようにするためです。',
+    '・外した KW があれば、最後のまとめに「先のエクセルに載っているので外した KW：◯件」と書いてください。',
+    '・先のエクセルが無いときは、この決まりは気にしなくてかまいません。', '']; }
 function _axConfNoteLines(kind){ const t = _axConfNote(kind); if (!t) return [];
   return ['・表のすぐ上（見出しの行の1つ上の行）に、次の1文を入れてください。いちばん左のセルはチェック欄にして、「☐」と「☑」をリストから選べるようにします（最初は「☐」）。そのとなりから右へセルをつなげて文を入れ、うすい黄色の地に太字にします。この行は、表の並べ替えや絞りこみの範囲に入れないでください。',
           '　☐　' + t]; }
@@ -17193,8 +17201,8 @@ function _axListBuild(pairs){
   const ord = {}; pairs.forEach((p, i) => { ord[p[0] + '\u0001' + p[1]] = i; });
   const r1 = f02.rows.filter(r => want.has(r[1] + '\u0001' + r[4])).sort((a, c) => ord[a[1] + '\u0001' + a[4]] - ord[c[1] + '\u0001' + c[4]]);
   const iMemo = f02.header.indexOf('メモ');
-  const CONF = _axConfSet(), cfP = new Set(); let nConf = 0; r1.forEach(r => { if (CONF.has(String(r[1]))){ nConf++; cfP.add(String(r[1])); } });   /* ★v1.1848★ */
-  add('01_対象KW_今の状態.csv', ['依頼の対象','再評価日(メモの頭の日付)'].concat(f02.header), r1.map(r => [CONF.has(String(r[1])) ? '対象外（確認済）' : '対象', _kmDue(r[iMemo]) || null].concat(r)), 1, '表に出ていた KW の今の設定（入札額・目安CPC・判定・対応・メモ・注視・直近30日・確定30日）。表の並びのまま。1行＝KW。依頼の対象＝「対象外（確認済）」は、今日もう対応した商品の KW（調整リストに入れない）');
+  const CONF = new Set() /* ★v1.1855★ 確認済では省かない。3つの ZIP を先に落として、次々に GPT へ投げられるようにする。重なりは依頼文で防ぐ */, cfP = new Set(); let nConf = 0; r1.forEach(r => { if (CONF.has(String(r[1]))){ nConf++; cfP.add(String(r[1])); } });   /* ★v1.1848★ */
+  add('01_対象KW_今の状態.csv', ['依頼の対象','再評価日(メモの頭の日付)'].concat(f02.header), r1.map(r => [CONF.has(String(r[1])) ? '対象外（確認済）' : '対象', _kmDue(r[iMemo]) || null].concat(r)), 1, '表に出ていた KW の今の設定（入札額・目安CPC・判定・対応・メモ・注視・直近30日・確定30日）。表の並びのまま。1行＝KW');
   const day = f03.rows.filter(r => want.has(r[2] + '\u0001' + r[5]));
   add('02_対象KW_日別.csv', f03.header, day, 0, '対象 KW の日ごとの実績。クリックがあった日だけ行がある');
   const M = {}; day.forEach(r => { const id = r[2] + '\u0001' + r[5] + '\u0001' + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { c: r[2], num: r[3], kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, imp: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[8] != null && r[8] !== '') o.imp += (+r[8] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
@@ -17217,7 +17225,7 @@ function _axListInfo(k, label, due, tag){
     '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（ADcheck にある全期間）', '- KWデータの最新日：' + (S.GL || '-'), '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
   L.push('■ メモの読み方（大事）', '- メモは、人が書いた方針。頭に「26-1224再評価」（年2けた-月日＋再評価）の形で、次に見直す日が入っている。01 の「再評価日」の列は、それを日付に直したもの。',
     '- 再評価日が今日（' + td + '）か、それより前の KW は、見直す時期が来ている。まずそこから見ること。', '- 提案は、メモの内容（なぜその入札にしたか、何を待っているか）をふまえること。', '- メモが無く、注視フラグ＝1 だけの KW は、人が「毎日見る」と印を付けたもの。', '');
-  L.push('■ 依頼の対象（01 の頭の列）', '- 「対象」＝この依頼で見る KW。「対象外（確認済）」＝ADcheck で、その商品を「確認済」にしてある（今日もう対応した）。調整リストに入れないこと。数字は、くらべる材料として使ってよい。', '');
+  L.push('■ 依頼の対象（01 の頭の列）', '- 全部「対象」（この依頼で見る KW）。', '');   /* ★v1.1855★ */
   L.push('■ 対象の KW（再評価日の早い順）');
   k.r1.forEach(r => { const due = _kmDue(r[ix('メモ')]); L.push('- ' + (k.CONF && k.CONF.has(String(r[1])) ? '[対象外・確認済] ' : '') + (String(r[ix('注視フラグ')]) === '1' ? '[注視] ' : '') + (due ? due + (due <= td ? '【期限】' : '') : '日付なし') + '　' + r[1] + '　' + r[4] + '　入札 ' + (r[ix('現在の入札額')] ?? '-') + '／目安 ' + (r[ix('現在の目安CPC')] ?? '-') + '／判定 ' + (r[ix('判定マーク')] || '-') + '　メモ：' + String(r[ix('メモ')] || '').replace(/\s+/g, ' ')); });
   L.push('', '■ 入っているファイル（行数と日付の範囲は、ファイル全体から計算）', '- 00_広告調整ルール.md：この店舗の判定マーク・対応のルール。分析の前に読むこと');
@@ -17354,7 +17362,6 @@ function _axCandInfo(k){
     '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（月別は全期間。日別は直近120日 ' + k.d0 + ' 〜 ' + k.GL + '）', '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
   L.push('■ 01 の頭の列の意味（大事）',
     '- 依頼の対象：「対象（未管理）」＝登録中で、注視もメモも付いていない KW。「対象（管理中）」＝注視に入れているか、メモがある KW。どちらも見る対象だが、管理中の KW は、メモと再評価日を読んでから判断すること。再評価日がまだ来ていないものは原則そのまま待ち、メモを書いたあとに大きく変わったものだけを挙げる。',
-    '- 依頼の対象が「対象外（確認済）」：ADcheck で、その商品を「確認済」にしてある（今日もう対応した）。候補に挙げないこと。数字は、くらべる材料として使ってよい。',
     '- 管理中：注視フラグ＝1 か、メモがあれば「はい」。',
     '- 入れた理由：「表に出ていた」＝画面で選んでいた期間にクリックがあった KW。「表の期間はクリックなし（…）」＝その期間にクリックが無かった KW。かっこの中は、過去に注文あり／直近120日にクリックあり／クリックなしだが目安CPCが高い（■赤）／注視かメモあり／注文もクリックも実績なし。',
     '- その商品の登録KW数／空き枠：楽天RPP は、1商品に登録できる KW が10個まで。',
@@ -17374,7 +17381,7 @@ function _axCandInfo(k){
 }
 async function _axCandDownload(btn){
   /* ★v1.1849★ 既存KW の対応を始める前に、残っている確認済を戻せるようにする */
-  _axConfAsk('既存KW');
+  /* ★v1.1855★ 押したときの「確認前に戻しますか？」は、やめた（ZIP を先にまとめて落とすと、対応のとちゅうで戻してしまうため） */
   const pairs = ((window._kwShown || {})[0] || []).slice();
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
@@ -17390,7 +17397,6 @@ async function _axCandDownload(btn){
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
 async function _axFindDownload(btn){
-  _axConfAsk('復活KW');   /* ★v1.1854★ 復活KW でも、確認済が残っていれば聞く（既存KW と同じ決まりにする） */
   const pairs = [];   /* ★v1.1841★ 表の行は使わない（止めた KW が対象） */
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
@@ -17595,6 +17601,7 @@ function _axPrompt(kind, o){
       '・データに無いことは「分からない」と書き、推測で数字を作らないでください。');
   }
   for (var _i = L.length - 1; _i >= 0; _i--) if (L[_i] === null) L.splice(_i, 1);   /* ★v1.1848★ 条件つきの行（null）を取りのぞく */
+  try{ var _dl = _axDupLines(kind); if (_dl.length){ var _at = -1; for (var _j = 0; _j < L.length; _j++) if (/^【(作ってほしいエクセル|エクセルの形)】/.test(String(L[_j]))){ _at = _j; break; } if (_at >= 0) Array.prototype.splice.apply(L, [_at, 0].concat(_dl)); } }catch(e){}   /* ★v1.1855★ エクセルの形の前に入れる */
   if (kind !== 'shop'){ var _pl = _axPolicyLines(); if (_pl.length) L.splice.apply(L, [4, 0].concat(_pl)); }   /* ★v1.1839★ 今月の方針（書いてあるときだけ） */
   return L.join('\r\n') + '\r\n';
 }
