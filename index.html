@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1853</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1854</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17169,6 +17169,18 @@ async function _axProdDownload(btn){
 /* ════════ ★v1.1826★ KW-全体データ／注視分-KW一覧の［メモあり］：表に出ている KW だけの分析用データ ════════ */
 /* ★v1.1848★ 今「確認済」になっている商品（商品名の行の［確認済］ボタン）。既存KW・表示KW の分析用データでは、その商品の KW を「対象外（確認済）」にする */
 function _axConfSet(){ const S = new Set(); try{ Object.keys(productCache).forEach(c => { if (_isConf(c)) S.add(String(c)); }); }catch(e){} return S; }
+/* ★v1.1854★ 「確認前／確認済」の扱いを、覚えなくてよいようにする。
+   ・既存KW／復活KW：対応の前に「確認前へ戻す」。ボタンを押したとき、確認済が残っていれば聞く（_axConfAsk）
+   ・表示KW：戻さない（確認済の商品は、今日もう対応したものとして対象外になる）
+   同じ文を、GPT のエクセル（表のすぐ上・チェック欄つき）と、ダウンロード後の小窓に出す */
+function _axConfNote(kind){
+  if (kind === 'cand' || kind === 'find') return '【対応の前に】ADcheck で［確認前へ戻す］を押してください（ダウンロードのときに戻したなら不要です）。対応が終わった商品は［確認済］を押します。';
+  if (kind === 'list') return '【対応の前に】ADcheck の［確認前へ戻す］は押さないでください（確認済の商品は、今日もう対応したものとして、この表から外してあります）。対応が終わった商品は［確認済］を押します。';
+  return ''; }
+function _axConfNoteLines(kind){ const t = _axConfNote(kind); if (!t) return [];
+  return ['・表のすぐ上（見出しの行の1つ上の行）に、次の1文を入れてください。いちばん左のセルはチェック欄にして、「☐」と「☑」をリストから選べるようにします（最初は「☐」）。そのとなりから右へセルをつなげて文を入れ、うすい黄色の地に太字にします。この行は、表の並べ替えや絞りこみの範囲に入れないでください。',
+          '　☐　' + t]; }
+function _axConfAsk(label){ try{ const cs = _axConfSet(); if (cs.size && confirm('今、「確認済」の商品が ' + cs.size + ' つあります。\n\n' + label + ' の対応を始める前に、全部「確認前」に戻しますか？\n\n［OK］＝戻す　　［キャンセル］＝そのまま（データはどちらでも同じものが出ます）')) _confResetCore(); }catch(e){ console.error(e); } }
 function _axListBuild(pairs){
   const codes = new Set(pairs.map(p => p[0])), want = new Set(pairs.map(p => p[0] + '\u0001' + p[1]));
   const rg = _axRange(), b = _axBuildAI(rg.mn, rg.mx, { kw: 'all', codes: codes }), F = {}; b.files.forEach(f => { F[f.name] = f; });
@@ -17362,7 +17374,7 @@ function _axCandInfo(k){
 }
 async function _axCandDownload(btn){
   /* ★v1.1849★ 既存KW の対応を始める前に、残っている確認済を戻せるようにする */
-  try{ const cs = _axConfSet(); if (cs.size && confirm('今、「確認済」の商品が ' + cs.size + ' つあります。\n\n既存KW の対応を始める前に、全部「確認前」に戻しますか？\n\n［OK］＝戻す　　［キャンセル］＝そのまま（データはどちらでも同じものが出ます）')) _confResetCore(); }catch(e){ console.error(e); }
+  _axConfAsk('既存KW');
   const pairs = ((window._kwShown || {})[0] || []).slice();
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
@@ -17378,6 +17390,7 @@ async function _axCandDownload(btn){
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
 async function _axFindDownload(btn){
+  _axConfAsk('復活KW');   /* ★v1.1854★ 復活KW でも、確認済が残っていれば聞く（既存KW と同じ決まりにする） */
   const pairs = [];   /* ★v1.1841★ 表の行は使わない（止めた KW が対象） */
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
@@ -17461,6 +17474,7 @@ function _axPrompt(kind, o){
       '・提案が 00_広告調整ルール.md の対応とちがうときは、判断根拠に理由を書いてください。', '',
       '【作ってほしいエクセル】', 'ファイル名：' + fn + '　シートは次の2つです。', '',
       '■ シート1「調整候補一覧」',
+      _axConfNoteLines('cand')[0], _axConfNoteLines('cand')[1],
       '・1行＝手を入れる KW 1つ。入れないものは載せません。',
       '・並び：同じ商品の行は続けて並べます。商品の順は、いちばん優先度の高い行がある商品から。同じ商品の中は、優先度の高い順。',
       '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。調整内容と推奨入札のセルだけは、下げるものはうすい赤、上げるものはうすい緑。',
@@ -17520,6 +17534,7 @@ function _axPrompt(kind, o){
       '・目安CPC が分からない KW は、止める前の実績CPC から決めて、その旨を判断根拠に書きます。', '',
       '【作ってほしいエクセル】', 'ファイル名：' + fn + '　シートは次の2つです。', '',
       '■ シート1「復活候補一覧」',
+      _axConfNoteLines('find')[0], _axConfNoteLines('find')[1],
       '・1行＝もう一度登録する KW 1つ。戻さないものは載せません。',
       '・並び：同じ商品の行は続けて並べます。商品の順は、いちばん優先度の高い行がある商品から。同じ商品の中は、優先度の高い順。',
       '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。',
@@ -17553,6 +17568,7 @@ function _axPrompt(kind, o){
       '【エクセルの形】',
       '■ シート1「調整リスト」',
       '・上のほうに、題「RPP 入札調整チェックリスト　' + ymd + '」、件数のまとめ（調整件数／引き下げ／引き上げ／完了／残り／実績調整／差額調整）、データの期間と「確定30日」「確定180日」の日付の範囲、調整の考え方の1行。',
+      (kind === 'list') ? _axConfNoteLines('list')[0] : null, (kind === 'list') ? _axConfNoteLines('list')[1] : null,
       '・表の列（この順で）：進捗／商品管理番号／商品名／KW／調整区分／対応／現在入札（円）／推奨入札（円）／目安CPC（円）／ADcheck用メモ／確定30日 ROAS／確定180日 ROAS／確定30日 CL／確定180日 CL／再評価日',
       '・進捗は全部「未対応」にして、「未対応・完了・見送り」から選べるようにしてください。',
       '・調整区分は「実績調整」か「目安差額調整」。対応は「引き下げ」「引き上げ」「登録解除」のどれか。',
@@ -17601,6 +17617,12 @@ function _axPromptShow(kind, zipName, sum, text, po){
 function _axPromptFit(){ try{ var m = document.getElementById('axPrModal'), b = document.getElementById('axPrBox'); if (!m || !b || m.style.display === 'none') return; var Z = (typeof _pgZoom === 'function') ? _pgZoom() : 1, h = Math.floor(window.innerHeight / Z) - 28; m.style.padding = '14px 20px'; m.style.overflowY = 'hidden'; b.style.height = Math.max(300, h) + 'px'; b.style.maxHeight = Math.max(300, h) + 'px'; }catch(e){} }
 window.addEventListener('resize', function(){ setTimeout(_axPromptFit, 80); });
 function _axPromptClose(){ var m = document.getElementById('axPrModal'); if (m) m.style.display = 'none'; }
+/* ★v1.1854★ 小窓にも「対応の前に」の文を出す（GPT がエクセルに入れ忘れても分かるように） */
+var _axPromptShow0 = _axPromptShow;
+_axPromptShow = function(kind){ _axPromptShow0.apply(this, arguments);
+  try{ var t = _axConfNote(kind), box = document.getElementById('axPrBox'); if (!t || !box || document.getElementById('axPrConf')) return;
+    var d = document.createElement('div'); d.id = 'axPrConf'; d.style.cssText = 'flex:none;margin:2px 22px 8px;padding:7px 12px;border-radius:7px;background:#fef9c3;border:1px solid #fde047;color:#713f12;font-size:12.5px;font-weight:700;line-height:1.6'; d.textContent = t;
+    box.insertBefore(d, box.children[1] || null); if (typeof _axPromptFit === 'function') _axPromptFit(); }catch(e){ console.error(e); } };
 function _axPromptCopy(){ var ta = document.getElementById('axPrTa'), msg = document.getElementById('axPrMsg'); if (!ta) return; var ok = function(){ if (msg){ msg.style.color = '#15803d'; msg.textContent = '✅ コピーしました。GPT のチャットに貼ってください。'; } }, ng = function(){ try{ ta.focus(); ta.select(); document.execCommand('copy'); ok(); }catch(e){ if (msg){ msg.style.color = '#c62828'; msg.textContent = 'コピーできませんでした。文をえらんで Ctrl+C でコピーしてください。'; } } };
   try{ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, ng); else ng(); }catch(e){ ng(); } }
 /* ★v1.1813★ 広告調整ルールの仕様書（ZIP に 00_広告調整ルール.md として入れる。対応ルールは今登録されているものをそのまま書く） */
