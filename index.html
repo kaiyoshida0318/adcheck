@@ -1291,7 +1291,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1879</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1881</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17220,7 +17220,7 @@ async function _axKwDownload(btn){
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axKwBuild(code, kw); const safe = String(kw).replace(/[\\\/:*?"<>|#&'()]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'KW';
-    const dir = 'ADcheck-KW分析用データ_' + _axShopId() + '_' + code + '_' + safe, zip = new JSZip();
+    const dir = 'rakuten_ADcheck-KW分析用データ_' + _axShopId() + '_' + code + '_' + safe, zip = new JSZip();
     zip.file(dir + '/00_このKWの説明.txt', '\uFEFF' + _axKwInfo(code, kw, k));
     const _pn = ((productCache[code] || {}).manualName || (productCache[code] || {}).name || code), _po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: code + ' ' + _pn + ' ／ KW「' + kw + '」' }, _pr = _axPrompt('kw', _po); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
@@ -17295,7 +17295,7 @@ async function _axProdDownload(btn){
   const code = decodeURIComponent(btn.dataset.c || ''); if (!code) return;
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
-  try{ const k = _axProdBuild(code), dir = 'ADcheck-商品分析用データ_' + _axShopId() + '_' + code + (((productCache[code] || {}).itemNumber) ? '_' + String(productCache[code].itemNumber).replace(/[^A-Za-z0-9._-]/g, '') : ''), zip = new JSZip();
+  try{ const k = _axProdBuild(code), dir = 'rakuten_ADcheck-商品分析用データ_' + _axShopId() + '_' + code + (((productCache[code] || {}).itemNumber) ? '_' + String(productCache[code].itemNumber).replace(/[^A-Za-z0-9._-]/g, '') : ''), zip = new JSZip();
     zip.file(dir + '/00_この商品の説明.txt', '\uFEFF' + _axProdInfo(code, k));
     const _pn = ((productCache[code] || {}).manualName || (productCache[code] || {}).name || code), _po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: code + ' ' + _pn }, _pr = _axPrompt('prod', _po); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
@@ -17381,14 +17381,14 @@ function _axConfSet(){ const S = new Set(); try{ Object.keys(productCache).forEa
    ・表示KW：戻さない（確認済の商品は、今日もう対応したものとして対象外になる）
    同じ文を、GPT のエクセル（表のすぐ上・チェック欄つき）と、ダウンロード後の小窓に出す */
 /* ★v1.1862★ ZIP の名前は「ADcheck-」＋ボタンの名前。GPT が作るエクセルの名前は、ZIP の名前の「分析用データ」を「分析結果」に変えたもの（どのデータの結果かが、名前で分かるように） */
-function _axXlsxName(zip){ return String(zip||'ADcheck-分析用データ').replace(/\.zip$/i,'').replace('分析用データ','分析結果')+'.xlsx'; }
+function _axXlsxName(zip){ return String(zip||'rakuten_ADcheck-分析用データ').replace(/\.zip$/i,'').replace('分析用データ','分析結果')+'.xlsx'; }
 function _axConfNote(kind){
   /* ★v1.1855★ 3つとも同じ文にした（どのエクセルも、始める前に戻す） */
   if (kind === 'cand' || kind === 'find' || kind === 'list' || kind === 'today') return '【対応の前に】ADcheck で［確認前へ戻す］を押してから、この表の対応を始めてください。対応が終わった商品は［確認済］を押します。';
   return ''; }
 /* ★v1.1855★ 同じ日に先に作ったエクセルと、KW が重ならないように頼む文（既存KW・表示KW・復活KW） */
 function _axDupLines(kind){ if (kind !== 'cand' && kind !== 'find' && kind !== 'list' && kind !== 'today') return [];
-  const me = kind === 'today' ? 'ADcheck-当日KW' : kind === 'cand' ? 'ADcheck-既存KW' : kind === 'find' ? 'ADcheck-復活KW' : 'ADcheck-表示KW', all = ['ADcheck-当日KW分析結果_…（シート「調整候補一覧」）', 'ADcheck-既存KW分析結果_…（シート「調整候補一覧」）', 'ADcheck-表示KW分析結果_…（シート「調整リスト」）', 'ADcheck-復活KW分析結果_…（シート「復活候補一覧」）'].filter(x => x.indexOf(me) !== 0);
+  const me = kind === 'today' ? 'rakuten_ADcheck-当日KW' : kind === 'cand' ? 'rakuten_ADcheck-既存KW' : kind === 'find' ? 'rakuten_ADcheck-復活KW' : 'rakuten_ADcheck-表示KW', all = ['rakuten_ADcheck-当日KW分析結果_…（シート「調整候補一覧」）', 'rakuten_ADcheck-既存KW分析結果_…（シート「調整候補一覧」）', 'rakuten_ADcheck-表示KW分析結果_…（シート「調整リスト」）', 'rakuten_ADcheck-復活KW分析結果_…（シート「復活候補一覧」）'].filter(x => x.indexOf(me) !== 0);
   return ['【同じ日に先に作ったエクセルがあるとき】',
     '同じ日に、ADcheck の別の依頼で作ったエクセル（ファイル名が ' + all.join('／') + '）が、このチャットの中にあるか、今回いっしょに添付されていることがあります。',
     '・そこにもう載せた KW（商品管理番号と KW が同じもの）は、今回の表に入れないでください。同じ KW に、2つの表でちがう指示が出ないようにするためです。',
@@ -17416,7 +17416,7 @@ function _axListBuild(pairs){
   const rk = { due: 0, wait: 1, nodate: 2, none: 3 };
   const r1 = r0.sort((a, c) => (rk[catOf(a)] - rk[catOf(c)]) || (catOf(a) === 'due' ? String(_kmDue(a[iMemo]) || '').localeCompare(String(_kmDue(c[iMemo]) || '')) : 0) || (ord[a[1] + '\u0001' + a[4]] - ord[c[1] + '\u0001' + c[4]]));
   const CONF = new Set() /* ★v1.1855★ 確認済では省かない。3つの ZIP を先に落として、次々に GPT へ投げられるようにする。重なりは依頼文で防ぐ */, cfP = new Set(); let nConf = 0; r1.forEach(r => { if (CONF.has(String(r[1]))){ nConf++; cfP.add(String(r[1])); } });   /* ★v1.1848★ */
-  add('01_対象KW_今の状態.csv', ['依頼の対象','再評価日(メモの頭の日付)'].concat(f02.header), r1.map(r => [_KM_TG.adjust[catOf(r)], _kmDue(r[iMemo]) || null].concat(r)), 1, '入っている KW の今の設定（入札額・目安CPC・判定・対応・メモ・注視・直近30日・確定30日）。依頼の対象＝「対象（再評価日が来た）」を調整する。「待ち」「対象外」は、くらべる材料。対象（再評価日の早い順）→ 待ち → 対象外 の順。1行＝KW');
+  /* ★v1.1880★ 前回の入札変更の、前と後の数字（基準ではなく、GPT が考えるための材料。GPT に日別から計算させない）。前＝変えた日の前14日／後＝変えた日の次の日から、KWデータの最新日まで */  const _GLx = (b.stat && b.stat.GL) || '', _dsh = (d, n) => { const x = _axD(d); x.setDate(x.getDate() + n); return _axYmd(x); }, _lastChg = {}; f07.rows.forEach(r => { if (r[9] !== '変更' || !r[0]) return; const id = r[2] + '\u0001' + r[5]; if (!_lastChg[id] || String(r[0]) > _lastChg[id].d) _lastChg[id] = { d: String(r[0]).slice(0, 10), a: r[6], z: r[7] }; });  const _dayBy = {}; f03.rows.forEach(r => { const id = r[2] + '\u0001' + r[5]; if (want.has(id)) (_dayBy[id] || (_dayBy[id] = [])).push(r); });  const EXH = ['前回の入札変更日','前回の変更(円)','変更後の日数(データの最新日まで)','変更前14日_クリック数','変更前14日_広告実績額','変更前14日_注文数','変更前14日_広告売上','変更前14日_ROAS(%)','変更後_クリック数','変更後_広告実績額','変更後_注文数','変更後_広告売上','変更後_ROAS(%)','1日あたりクリック_変更前','1日あたりクリック_変更後','1日あたり広告実績額_変更前','1日あたり広告実績額_変更後'];  const _r1 = x => Math.round(x * 10) / 10, exOf = r => { const id = r[1] + '\u0001' + r[4], c = _lastChg[id]; if (!c || !_GLx) return EXH.map(() => null); const b0 = _dsh(c.d, -14), b1 = _dsh(c.d, -1), a0 = _dsh(c.d, 1); const B = { cl: 0, sp: 0, od: 0, sa: 0 }, A = { cl: 0, sp: 0, od: 0, sa: 0 }; (_dayBy[id] || []).forEach(x => { const d = String(x[0]).slice(0, 10), o = (d >= b0 && d <= b1) ? B : (d >= a0 && d <= _GLx) ? A : null; if (!o) return; o.cl += (+x[9] || 0); o.sp += (+x[11] || 0); o.od += (+x[13] || 0); o.sa += (+x[14] || 0); }); const nA = Math.max(0, Math.round((_axD(_GLx) - _axD(c.d)) / 86400000));    return [c.d, (c.a == null || c.a === '' ? '?' : c.a) + '→' + (c.z == null || c.z === '' ? '?' : c.z), nA, B.cl, B.sp, B.od, B.sa, pct(B.sa, B.sp), nA > 0 ? A.cl : null, nA > 0 ? A.sp : null, nA > 0 ? A.od : null, nA > 0 ? A.sa : null, nA > 0 ? pct(A.sa, A.sp) : null, _r1(B.cl / 14), nA > 0 ? _r1(A.cl / nA) : null, Math.round(B.sp / 14), nA > 0 ? Math.round(A.sp / nA) : null]; };  add('01_対象KW_今の状態.csv', ['依頼の対象','再評価日(メモの頭の日付)'].concat(f02.header).concat(EXH), r1.map(r => [_KM_TG.adjust[catOf(r)], _kmDue(r[iMemo]) || null].concat(r).concat(exOf(r))), 1, '入っている KW の今の設定（入札額・目安CPC・判定・対応・メモ・注視・直近30日・確定30日）。いちばん右に、前回の入札変更の「前14日」と「後」の数字。依頼の対象＝「対象（再評価日が来た）」を調整する。「待ち」「対象外」は、くらべる材料。対象（再評価日の早い順）→ 待ち → 対象外 の順。1行＝KW');
   const day = f03.rows.filter(r => want.has(r[2] + '\u0001' + r[5]));
   add('02_対象KW_日別.csv', f03.header, day, 0, '対象 KW の日ごとの実績。クリックがあった日だけ行がある');
   const M = {}; day.forEach(r => { const id = r[2] + '\u0001' + r[5] + '\u0001' + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { c: r[2], num: r[3], kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, imp: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[8] != null && r[8] !== '') o.imp += (+r[8] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
@@ -17443,7 +17443,7 @@ function _axListInfo(k, label, due, tag){
     '- 「対象（再評価日が来た）」＝メモの再評価日が、今日（' + td + '）かそれより前の KW。この依頼で調整するのは、これだけ。',
     '- 「待ち（再評価日の前）」＝再評価日がまだ先の KW。手を入れた結果を待っているところ。調整リストに入れない。くらべる材料として使ってよい。',
     '- 「対象外（再評価日なし・既存KW分析用データで対応）」＝メモに再評価日が無い KW と、注視だけでメモの無い KW。別の依頼で見るので、調整リストに入れない。くらべる材料として使ってよい。', '');   /* ★v1.1858★ */
-  L.push('■ 対象のキーワード（再評価日が来たものだけ。日付の早い順）');
+  L.push('■ 前回の入札変更の、前と後（01 のいちばん右の列。ADcheck が計算した）', '- 前回の入札変更日／前回の変更(円)：いちばん新しい入札の変更（例：50→60）。変更の記録が無い KW は空欄。', '- 変更前14日＝変えた日の前の14日。変更後＝変えた日の次の日から、KWデータの最新日まで（日数は「変更後の日数」の列）。変えた日そのものは、どちらにも入れていない。', '- 日数がちがうので、くらべるときは「1日あたり」の列を使う。', '- 変更後の売上と注文は、あとから増える（成約の計測が720時間）。変更後の ROAS は低めに出るので、変更後は、まずクリックと費用の変わり方を見る。', '- この列は材料で、合否の線ではない。メモに書いてあるねらいと合わせて読むこと。', '');  L.push('■ 対象のキーワード（再評価日が来たものだけ。日付の早い順）');
   k.r1.filter(r => k.catOf(r) === 'due').forEach(r => { const due = _kmDue(r[ix('メモ')]); L.push('- ' + (String(r[ix('注視フラグ')]) === '1' ? '[注視] ' : '') + due + '　' + r[1] + '　' + r[4] + '　入札 ' + (r[ix('現在の入札額')] ?? '-') + '／目安 ' + (r[ix('現在の目安CPC')] ?? '-') + '／判定 ' + (r[ix('判定マーク')] || '-') + '　メモ：' + String(r[ix('メモ')] || '').replace(/\s+/g, ' ')); });
   L.push('', '■ 入っているファイル（行数と日付の範囲は、ファイル全体から計算）', '- 00_広告調整ルール.md：この店舗の判定マーク・対応のルール。分析の前に読むこと');
   Object.keys(k.meta).forEach(n => { const m = k.meta[n]; L.push('- ' + n + '：' + m.n + ' 行' + (m.mn ? '／' + m.mn + ' 〜 ' + m.mx : '') + '　… ' + m.desc); });
@@ -17468,7 +17468,7 @@ async function _axListDownload(btn, tw){
   if (!pairs.some(p => _kmCat(p[0], p[1]) === 'due')){ alert((tw ? '管理中の KW に' : '表に') + '、再評価日が来た KW がありません。\n\n・このボタンで調整するのは、再評価日が来た KW だけです。\n・メモなし・再評価日なしの KW は、KW-全体データ の［既存KW分析用データ］で見ます。\n・再評価日がまだ先の KW は「待ち」です。'); return; }
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
-  try{ const k = _axListBuild(pairs), n = new Date(), dir = 'ADcheck-表示KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + _tag + '_' + k.nKw + 'KW', zip = new JSZip();
+  try{ const k = _axListBuild(pairs), n = new Date(), dir = 'rakuten_ADcheck-表示KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + _tag + '_' + k.nKw + 'KW', zip = new JSZip();
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axListInfo(k, _lbl, _due, _tag));
     const _po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: _lbl, nKw: k.nKw, nDue: k.nDue, nWait: k.nWait, nNoDate: k.nNoDate, nConf: k.nConf, nConfProd: k.nConfProd }, _pr = _axPrompt('list', _po); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
@@ -17674,7 +17674,7 @@ async function _axTodayDownload(btn){
   try{ const k = _axFindBuild(codes.map(c => [c, '']), 'today');
     if (!k.nPick){ btn.textContent = o; btn.disabled = false; alert('今、表に出ている商品には、対象の KW（対応欄に指示が出ているもの・目安−5円より高いもの）がありません。\n\n・待ち：再評価日の前 ' + k.nWait + ' 件、入札を変えたあと ' + k.nRecent + ' 件\n・対象外：調整の指示なし ' + k.nNoAct + ' 件、撤退の商品 ' + k.nRet + ' 件、再評価日が来た ' + k.nDue + ' 件'); return; }
     const _md = ({fix:'修正あり', fixx:'修正あり（✕）', yellow:'黄色あり', basic:'全体'})[(typeof _kwIndivTableMode !== 'undefined' ? _kwIndivTableMode : '')] || '表示中', _q = (typeof _kwIndivTableSearch !== 'undefined' ? String(_kwIndivTableSearch || '').trim() : '');
-    const n = new Date(), dir = 'ADcheck-当日KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + (_q ? '検索' : _md).replace(/[（）]/g, '') + '_' + k.nPick + 'KW', zip = new JSZip();
+    const n = new Date(), dir = 'rakuten_ADcheck-当日KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + (_q ? '検索' : _md).replace(/[（）]/g, '') + '_' + k.nPick + 'KW', zip = new JSZip();
     const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: 0, nNone: k.nNone, nNoDate: k.nNoDate, nMemoTgt: k.nNoDate, nWait: k.nWait, nDue: k.nDue, nPick: k.nPick, nDiff: k.nDiff, nRule: k.nRule, nRecent: k.nRecent, nNoAct: k.nNoAct, nRet: k.nRet, ruleTxt: k.ruleTxt, d0: k.d0, GL: k.GL }, _pr = _axPrompt('today', po);
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
@@ -17691,7 +17691,7 @@ async function _axCandDownload(btn){
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axFindBuild(pairs, 'cand'); if (!k.nKw){ btn.textContent = o; btn.disabled = false; alert('登録中の KW が見つかりませんでした。'); return; }
-    const n = new Date(), dir = 'ADcheck-既存KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
+    const n = new Date(), dir = 'rakuten_ADcheck-既存KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
     const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: k.nC, nTgt: k.nTgt, nOut: k.nOut, nNone: k.nNone, nNoDate: k.nNoDate, nMemoTgt: k.nNoDate, nWait: k.nWait, nDue: k.nDue, nPick: k.nPick, nDiff: k.nDiff, nRule: k.nRule, nRecent: k.nRecent, nNoAct: k.nNoAct, nRet: k.nRet, ruleTxt: k.ruleTxt, nToday: k.nToday, nBlank: k.nBlank, nOffRule: k.nOffRule, nNotFix: k.nNotFix, nFlag: k.nFlag, be0: k.be0, patrolTxt: (k.patrol || []).map(x => '・' + x.lbl + '（' + x.n + ' 件）：' + x.txt).join('\n'), nConf: k.nConf, nConfProd: k.nConfProd, d0: k.d0, GL: k.GL }, _pr = _axPrompt('cand', po);
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
@@ -17706,7 +17706,7 @@ async function _axFindDownload(btn){
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axFindBuild(pairs); if (!k.nB){ btn.textContent = o; btn.disabled = false; alert('止めた KW（注文の実績か、メモ・理由があるもの）が見つかりませんでした。'); return; }
-    const n = new Date(), dir = 'ADcheck-復活KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nB + 'KW', zip = new JSZip();
+    const n = new Date(), dir = 'rakuten_ADcheck-復活KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nB + 'KW', zip = new JSZip();
     const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nB: k.nB, nC: k.nC, nTgt: k.nTgt, nFull: k.nFull, nOut: k.nOut, nStop: k.nStop, d0: k.d0, GL: k.GL }, _pr = _axPrompt('find', po);
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
@@ -17962,7 +17962,7 @@ function _axPrompt(kind, o){
       '・頭＝次に見直す日を「YY-MMDD再評価。」（年2けた-月日4けた）。再評価日の列と同じ日にします。',
       '・そのあと＝書いた日を「MMDD-」（月日4けた＋ハイフン。今日の日付）、根拠の数字、やったこと（◯円→◯円）、ねらい。',
       '・今あるメモがある KW は、今あるメモを消さずに、新しい文を頭に足す形にしてください（「新しい文 / 今あるメモ」。今あるメモの頭の「YY-MMDD再評価。」は外す）。', '',
-      '【調整の考え方】',
+      (kind === 'list') ? '【再評価の決まりごと】' : null,      (kind === 'list') ? '対象の KW は、人がメモを書いて「この日にもう一度見る」と決めたものです。数字の線で機械的に分けず、メモのねらいと数字を合わせて、1件ずつ判断してください。考える順番は、次のとおりです。' : null,      (kind === 'list') ? '1. まず、メモに書いてあるねらい（なぜその入札にしたか、何を待っていたか）が、達成できたかを見ます。' : null,      (kind === 'list') ? '2. 前と後の数字は、01 のいちばん右の列（前回の入札変更日〜1日あたり広告実績額_変更後）を使ってください。ADcheck が計算してあります。日別から自分で計算し直す必要はありません。日数がちがうので「1日あたり」でくらべます。' : null,      (kind === 'list') ? '3. 上げたのに、クリックが増えていない → もう一度は上げません。元にもどすか、登録を外す候補にします。' : null,      (kind === 'list') ? '4. 上げてクリックは増えたが、採算が合わない → 下げます。' : null,      (kind === 'list') ? '5. 下限（40円）まで下げても、採算が合わない → 登録を外す候補にします。' : null,      (kind === 'list') ? '6. うまくいっている → 入札はそのまま続けます（シート2の「入札は変えない KW」）。次の再評価日は、先に延ばします。もう見張らなくてよいと考えるときは、「管理から外してよい」と、ひとことに書いてください。' : null,      (kind === 'list') ? '・変更後の売上と注文は、あとから増えます。変更後の ROAS だけで「採算が合わない」と決めないでください。変更後の日数が短いとき（めやす：14日より短い）は、確定30日・確定180日の ROAS も合わせて見ます。' : null,      (kind === 'list') ? '・変更の記録が無い KW（前と後の列が空欄）は、メモと、確定30日・月別の数字で判断します。' : null,      (kind === 'list') ? '・上の順番とちがう判断をしたときは、判断根拠に理由を書いてください。' : null,      (kind === 'list') ? '' : null,      '【調整の考え方】',
       '・実績調整＝ROAS・CVR などの成績による判断。',
       '・目安差額調整＝入札額を「目安CPC − 5円」にそろえる。目標＝目安CPC − 5円（40円より下になるときは40円）。入札が目標より3円以上高ければ、目標まで下げます。1〜2円だけ高いときは何もしません。入札が目標より低いときは、この決まりでは上げません（例：目安50円・入札48円→45円に下げる。目安50円・入札46円→そのまま。目安50円・入札44円→そのまま）。判定マークが ✕ でなくても、入札が目安より低くても、同じです。KW の一覧の「目安差額調整_下げる円数」の列に数字がある KW が、これに当たります（ADcheck が計算ずみ。推奨入札＝「目安差額調整_目標入札」の列の数字）。',   /* ★v1.1865★ */
       '・区分が「撤退予定」「撤退済」の商品は、対象から外してください。',
@@ -18205,7 +18205,7 @@ async function _axDownload(){
     const _cTxt = ((document.getElementById('axCodes') || {}).value || '').trim();
     const _cSet = _cTxt ? new Set(_cTxt.split(/[\s,、，]+/).map(x => x.trim()).filter(Boolean)) : null;
     const b = _axBuildAI(from, to, { kw: _kwSc, codes: _cSet });
-    const dir = 'ADcheck-店舗分析用データ_' + _axShopId() + '_' + from.replace(/-/g,'') + '-' + to.replace(/-/g,'');
+    const dir = 'rakuten_ADcheck-店舗分析用データ_' + _axShopId() + '_' + from.replace(/-/g,'') + '-' + to.replace(/-/g,'');
     const zip = new JSZip();
     zip.file(dir + '/00_エクスポート情報.txt', '\uFEFF' + _axInfoAI(from, to, b, rg));
     const _pr = _axPrompt('shop', { zip: dir + '.zip', from: from, to: to }); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */
