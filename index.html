@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1864</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1867</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -1936,6 +1936,7 @@ _adcMark('script');
           <span class="mi-srch"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.8"></circle><path d="M10.4 10.4L14.5 14.5"></path></svg><input id="kwIndivTableSearch" class="kt-in" type="text" placeholder="商品番号/管理番号/商品名で検索" oninput="setKwIndivTableSearch(this.value)" style="width:230px;padding-left:28px"></span><!-- ★v1.1638★ 🔍の絵文字をやめて、全-月別データと同じ虫眼鏡 -->
           <select id="kwIndivTableSort" class="kt-in" onchange="setKwIndivTableSort(this.value)" style="cursor:pointer;padding-right:6px"><option value="problem">問題発生金額順</option><option value="itemno">商品番号順</option><option value="code">商品管理番号順</option></select>
           <span class="kt-sp"></span>
+          <button id="kwIndivTodayAx" class="kt-act" onclick="_axTodayDownload(this)" title="今、この表に出ている商品の KW のうち、対応欄に指示が出ているものと、目安−5円より高いものを、GPT に見てもらうためのデータです（毎日）。入札をいくらにするかを、もれなく決めてもらいます" style="border-color:#99f6e4;background:#f0fdfa;color:#0f766e;font-weight:700">⬇ 当日KW分析用データ</button><!-- ★v1.1867★ -->
           <button id="kwIndivResetConf" class="kt-act warn" onclick="_resetAllConfirmed()" title="「確認済」にした商品を、すべて「確認前」に戻す">↺ 確認前へ戻す</button>
           <button class="kt-act main" onclick="_openDailyWorkPages()" title="当日の広告調整に使う 楽天市場/RMS/ADcheck の各ページを新しいタブで一括オープン">↗ 必要ページ一括オープン</button>
         </div>
@@ -13126,6 +13127,9 @@ try{ _taiouMigrate(); }catch(e){}
 var _TAIOU_MARKS=[['any','すべて'],['x','✕'],['tri','△'],['checkR','✓赤'],['yellow','◯黄'],['maru40','◎'],['maruG','◯緑'],['checkG','✓緑'],['zeroImpRed','■赤'],['zeroImpBlack','■黒']];
 function _kwiMkKind(act,gui,streak){ if(act==null||gui==null||act<=0||gui<=0) return 'none'; if(act===40&&gui===40) return 'maru40'; if(act>gui) return 'x'; if(act===gui) return 'checkR'; if((streak||0)>=3) return 'tri'; if(gui>=100) return 'yellow'; var d=gui-act; if(d<=10) return 'maruG'; return 'checkG'; }
 function _taiouOpOk(op,val,x){ if(!op||val===''||val==null||isNaN(parseFloat(val))) return true; if(x==null||isNaN(x)) return false; var v=parseFloat(val); if(op==='>=')return x>=v; if(op==='<=')return x<=v; if(op==='>')return x>v; if(op==='<')return x<v; if(op==='=')return x===v; return true; }
+/* ★v1.1866★ 既存KW分析用データの「対象」を、対応欄（対応ルール）で絞る。
+   ルールごとに gpt（GPT の対象にするか）を持つ。決めていないルールは、文に「放置」「必要なし」があれば対象にしない、ほかは対象にする */
+function _taiouGptOn(r){ if(!r) return false; if(r.gpt===true||r.gpt===false) return r.gpt; return !/放置|必要なし|不要/.test(String(r.text||'')); }
 function _taiouFor(kind,vals){ for(var i=0;i<_taiouRules.length;i++){ var r=_taiouRules[i]; if(!r) continue; if(r.mark&&r.mark!=='any'&&r.mark!==kind) continue; var ok=true; var cs=r.conds||[]; for(var j=0;j<cs.length;j++){ var c=cs[j]; if(!c||!c.field) continue; if(!_taiouOpOk(c.op,c.val,vals[c.field])){ ok=false; break; } } if(ok && ((r.text||'')+'').trim()!=='') return r; } return null; }
 function _taiouTextStyle(color,weight){ var col={black:'#1a1a1a',red:'#c0392b',blue:'#1565C0'}[color||'black']||'#1a1a1a'; var w=weight||'normal'; var fw=(w==='dark')?'800':(w==='light')?'400':'600'; var op=(w==='light')?'0.6':'1'; return 'color:'+col+';font-weight:'+fw+';opacity:'+op; }
 function _taiouSel2(idx,field,cur,opts){ var h='<select onchange="_taiouSet('+idx+',\''+field+'\',this.value);_taiouApply()" style="font-size:11px;padding:2px 4px;border:1px solid var(--border);border-radius:4px;background:#fff">'; opts.forEach(function(o){ h+='<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'; }); h+='</select>'; return h; }
@@ -13181,7 +13185,8 @@ function _taiouMarkOpen(idx,btn){
   }
 }
 function _taiouMarkPick(idx,val){ _taiouSet(idx,'mark',val); _renderTaiouEditor(); _taiouApply(); }
-function _renderTaiouEditor(){ var el=document.getElementById('taiouRulesList'); if(!el) return; (function(){ var _o=document.querySelectorAll('body > [id^="taiouMarkDD"]'); for(var _i=0;_i<_o.length;_i++){ _o[_i].parentNode.removeChild(_o[_i]); } })(); if(!_taiouRules.length){ el.innerHTML='<div style="color:var(--text3);padding:10px 4px">ルールがありません。下の「ルール追加」で作成してください。</div>'; return; } var grp=function(label,inner){ return '<span style="display:inline-flex;align-items:center;gap:3px;background:#f2f4f7;border:1px solid #e4e8ee;border-radius:6px;padding:3px 8px"><span style="font-size:10px;color:#555;font-weight:700">'+label+'</span>'+inner+'</span>'; }; var h=''; _taiouRules.forEach(function(r,idx){ var mk=r.mark||'any'; var markBtn='<button type="button" onclick="_taiouMarkOpen('+idx+',this)" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:#fff;cursor:pointer;min-width:50px;justify-content:center">'+_taiouMarkGlyph(mk)+'<span style="font-size:9px;color:#999">\u25BE</span></button>'; var ddItems=''; _TAIOU_MARKS.forEach(function(m){ ddItems+='<div onclick="_taiouMarkPick('+idx+',\''+m[0]+'\')" onmouseover="this.style.background=\'#eef2f8\'" onmouseout="this.style.background=\'#fff\'" style="display:flex;align-items:center;gap:7px;padding:5px 10px;cursor:pointer;font-size:11px;white-space:nowrap;background:#fff">'+_taiouMarkGlyph(m[0])+'<span style="color:#444">'+_TAIOU_MARK_LBL[m[0]]+'</span></div>'; }); var markDD='<div id="taiouMarkDD'+idx+'" style="display:none;position:absolute;top:100%;left:0;margin-top:2px;z-index:30;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden">'+ddItems+'</div>'; var markWrap='<span style="position:relative;display:inline-block">'+markBtn+markDD+'</span>'; var conds=r.conds||[]; var condHtml=''; conds.forEach(function(c,ci){ var lbl=_TAIOU_FIELD_LBL[c.field]||c.field; condHtml+='<span style="display:inline-flex;align-items:center;gap:3px;background:#eef2f7;border:1px solid #e0e5ec;border-radius:6px;padding:3px 4px 3px 8px"><span style="font-size:10px;color:#445;font-weight:700">'+lbl+'</span>'+_taiouCondOp(idx,ci,c.op||'>=')+_taiouCondNum(idx,ci,c.val)+'<button onclick="_taiouDelCond('+idx+','+ci+')" title="削除" style="border:none;background:none;color:#b91c1c;font-size:13px;line-height:1;cursor:pointer;padding:0 2px;font-weight:900">\u00d7</button></span>'; }); var fitems=''; _TAIOU_FIELDS.forEach(function(f){ fitems+='<div onclick="_taiouCondPick('+idx+',\''+f[0]+'\')" onmouseover="this.style.background=\'#eef2f8\'" onmouseout="this.style.background=\'#fff\'" style="padding:5px 12px;cursor:pointer;font-size:11px;white-space:nowrap;background:#fff;color:#444">'+f[1]+'</div>'; }); var condAdd='<span style="position:relative;display:inline-block"><button type="button" onclick="_taiouCondMenuOpen('+idx+',this)" style="font-size:11px;padding:3px 9px;border:1px dashed #94a3b8;border-radius:6px;background:#fff;color:#475569;cursor:pointer;font-weight:700">＋条件</button><div id="taiouCondDD'+idx+'" style="display:none;position:absolute;top:100%;left:0;margin-top:2px;z-index:30;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden">'+fitems+'</div></span>'; var te=(r.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); var badge='<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#64748b;color:#fff;font-size:11px;font-weight:700;flex:none">'+(idx+1)+'</span>'; var delBtn='<button onclick="_taiouDelRule('+idx+')" style="margin-left:auto;font-size:11px;padding:4px 9px;border:1px solid #dc2626;border-radius:5px;background:#fff;color:#dc2626;cursor:pointer;white-space:nowrap;font-weight:700">削除</button>'; h+='<div style="border:1px solid #e4e8ee;border-left:3px solid #cbd3df;border-radius:8px;padding:9px 10px;margin-bottom:8px;background:#fafbfc"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+badge+grp('マーク',markWrap)+condHtml+condAdd+delBtn+'</div><div style="display:flex;align-items:flex-start;gap:6px;margin-top:8px"><span style="font-size:10px;color:#445;font-weight:700;padding-top:5px">対応</span><textarea rows="2" onchange="_taiouSet('+idx+',\'text\',this.value);_taiouApply()" style="width:240px;max-width:100%;height:46px;resize:none;font-size:12px;line-height:1.5;padding:5px 7px;border:1px solid var(--border);border-radius:5px;background:#fff;font-family:inherit;overflow:auto;'+_taiouTextStyle(r.color,r.weight)+'">'+te+'</textarea>'+'<span style="display:inline-flex;flex-direction:column;gap:3px;margin-left:8px"><span style="display:inline-flex;align-items:center;gap:3px"><span style="font-size:9px;color:#888;width:24px">色</span>'+_taiouSel2(idx,'color',r.color||'black',[['black','黒'],['red','赤'],['blue','青']])+'</span><span style="display:inline-flex;align-items:center;gap:3px"><span style="font-size:9px;color:#888;width:24px">濃さ</span>'+_taiouSel2(idx,'weight',r.weight||'normal',[['dark','濃い'],['normal','普通'],['light','薄い']])+'</span></span>'+'</div></div>'; }); el.innerHTML=h; }
+function _renderTaiouEditor(){ var el=document.getElementById('taiouRulesList'); if(!el) return; (function(){ var _o=document.querySelectorAll('body > [id^="taiouMarkDD"]'); for(var _i=0;_i<_o.length;_i++){ _o[_i].parentNode.removeChild(_o[_i]); } })(); if(!_taiouRules.length){ el.innerHTML='<div style="color:var(--text3);padding:10px 4px">ルールがありません。下の「ルール追加」で作成してください。</div>'; return; } var grp=function(label,inner){ return '<span style="display:inline-flex;align-items:center;gap:3px;background:#f2f4f7;border:1px solid #e4e8ee;border-radius:6px;padding:3px 8px"><span style="font-size:10px;color:#555;font-weight:700">'+label+'</span>'+inner+'</span>'; }; var h=''; _taiouRules.forEach(function(r,idx){ var mk=r.mark||'any'; var markBtn='<button type="button" onclick="_taiouMarkOpen('+idx+',this)" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:#fff;cursor:pointer;min-width:50px;justify-content:center">'+_taiouMarkGlyph(mk)+'<span style="font-size:9px;color:#999">\u25BE</span></button>'; var ddItems=''; _TAIOU_MARKS.forEach(function(m){ ddItems+='<div onclick="_taiouMarkPick('+idx+',\''+m[0]+'\')" onmouseover="this.style.background=\'#eef2f8\'" onmouseout="this.style.background=\'#fff\'" style="display:flex;align-items:center;gap:7px;padding:5px 10px;cursor:pointer;font-size:11px;white-space:nowrap;background:#fff">'+_taiouMarkGlyph(m[0])+'<span style="color:#444">'+_TAIOU_MARK_LBL[m[0]]+'</span></div>'; }); var markDD='<div id="taiouMarkDD'+idx+'" style="display:none;position:absolute;top:100%;left:0;margin-top:2px;z-index:30;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden">'+ddItems+'</div>'; var markWrap='<span style="position:relative;display:inline-block">'+markBtn+markDD+'</span>'; var conds=r.conds||[]; var condHtml=''; conds.forEach(function(c,ci){ var lbl=_TAIOU_FIELD_LBL[c.field]||c.field; condHtml+='<span style="display:inline-flex;align-items:center;gap:3px;background:#eef2f7;border:1px solid #e0e5ec;border-radius:6px;padding:3px 4px 3px 8px"><span style="font-size:10px;color:#445;font-weight:700">'+lbl+'</span>'+_taiouCondOp(idx,ci,c.op||'>=')+_taiouCondNum(idx,ci,c.val)+'<button onclick="_taiouDelCond('+idx+','+ci+')" title="削除" style="border:none;background:none;color:#b91c1c;font-size:13px;line-height:1;cursor:pointer;padding:0 2px;font-weight:900">\u00d7</button></span>'; }); var fitems=''; _TAIOU_FIELDS.forEach(function(f){ fitems+='<div onclick="_taiouCondPick('+idx+',\''+f[0]+'\')" onmouseover="this.style.background=\'#eef2f8\'" onmouseout="this.style.background=\'#fff\'" style="padding:5px 12px;cursor:pointer;font-size:11px;white-space:nowrap;background:#fff;color:#444">'+f[1]+'</div>'; }); var condAdd='<span style="position:relative;display:inline-block"><button type="button" onclick="_taiouCondMenuOpen('+idx+',this)" style="font-size:11px;padding:3px 9px;border:1px dashed #94a3b8;border-radius:6px;background:#fff;color:#475569;cursor:pointer;font-weight:700">＋条件</button><div id="taiouCondDD'+idx+'" style="display:none;position:absolute;top:100%;left:0;margin-top:2px;z-index:30;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);overflow:hidden">'+fitems+'</div></span>'; var te=(r.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); var badge='<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#64748b;color:#fff;font-size:11px;font-weight:700;flex:none">'+(idx+1)+'</span>'; var delBtn='<button onclick="_taiouDelRule('+idx+')" style="margin-left:auto;font-size:11px;padding:4px 9px;border:1px solid #dc2626;border-radius:5px;background:#fff;color:#dc2626;cursor:pointer;white-space:nowrap;font-weight:700">削除</button>'; h+='<div style="border:1px solid #e4e8ee;border-left:3px solid #cbd3df;border-radius:8px;padding:9px 10px;margin-bottom:8px;background:#fafbfc"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+badge+grp('マーク',markWrap)+condHtml+condAdd+delBtn+'</div><div style="display:flex;align-items:flex-start;gap:6px;margin-top:8px"><span style="font-size:10px;color:#445;font-weight:700;padding-top:5px">対応</span><textarea rows="2" onchange="_taiouSet('+idx+',\'text\',this.value);_taiouApply()" style="width:240px;max-width:100%;height:46px;resize:none;font-size:12px;line-height:1.5;padding:5px 7px;border:1px solid var(--border);border-radius:5px;background:#fff;font-family:inherit;overflow:auto;'+_taiouTextStyle(r.color,r.weight)+'">'+te+'</textarea>'+'<label title="チェックを入れると、この文が出た KW を、既存KW分析用データで GPT に見てもらう「対象」にします。「放置でOK」のように何もしないルールは、外してください" style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:10.5px;font-weight:700;color:'+(_taiouGptOn(r)?'#0f766e':'#94a3b8')+';cursor:pointer;white-space:nowrap;align-self:center"><input type="checkbox" '+(_taiouGptOn(r)?'checked ':'')+'onchange="_taiouSet('+idx+',\'gpt\',this.checked);_renderTaiouEditor()" style="margin:0;cursor:pointer">GPTの対象</label>'
+    +'<span style="display:inline-flex;flex-direction:column;gap:3px;margin-left:8px"><span style="display:inline-flex;align-items:center;gap:3px"><span style="font-size:9px;color:#888;width:24px">色</span>'+_taiouSel2(idx,'color',r.color||'black',[['black','黒'],['red','赤'],['blue','青']])+'</span><span style="display:inline-flex;align-items:center;gap:3px"><span style="font-size:9px;color:#888;width:24px">濃さ</span>'+_taiouSel2(idx,'weight',r.weight||'normal',[['dark','濃い'],['normal','普通'],['light','薄い']])+'</span></span>'+'</div></div>'; }); el.innerHTML=h; }
 function _toggleTaiouEditor(){ var el=_kwPopHere(document.getElementById('taiouEditor')); if(!el) return; var show=(el.style.display==='none'||!el.style.display); el.style.display=show?'flex':'none'; if(show){ try{_taiouEnsureZeroImp();}catch(e){} _renderTaiouEditor(); _taiouFetch().then(function(ch){ try{ if(_taiouEnsureZeroImp()) ch=true; }catch(e){} if(ch){ _renderTaiouEditor(); _taiouApply(); } }); } }
 function _toggleKwYellowCond(){ const a=document.getElementById('kwIndivTableLegend'); if(a) a.style.display='none'; const b=document.getElementById('kwIndivFixCond'); if(b) b.style.display='none'; const el=_kwPopHere(document.getElementById('kwIndivYellowCond')); if(el) el.style.display = (el.style.display==='none'||!el.style.display) ? 'block' : 'none'; }
 /* ★v1.1721★ 商品-個別データ：表は 商品-当日データと同じもの。期間は 当日・当月・前月(満了) のほかに「月を選ぶ」「日を選ぶ」。
@@ -14455,7 +14460,7 @@ function _renderKwTable(cfg){ cfg=cfg||{};
   var _searchBox=('<div style="display:inline-flex;align-items:center;gap:4px;margin-right:12px"><input type="text" id="'+_sid+'" value="'+_kwEsc(_srch)+'" placeholder="KW・商品名・商品番号で検索" onkeydown="if(event.key===\'Enter\')'+_sfn+'(this.value)" oninput="if(!event.isComposing)_kwSrchLive(this,'+_tw+')" oncompositionend="_kwSrchLive(this,'+_tw+')" style="width:200px;font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text)">'/* ★v1.1596★ 「クリア」ボタンは、検索欄の中の ✕ に置きかえた ★v1.1642★ 検索ボタンをやめて、打ち込んだら（少し止まったら）出す */+'</div>');
   var _searchNote=_srch?('<span style="font-size:11px;color:#00796b;font-weight:600;margin-left:8px">検索:「'+_kwEsc(_srch)+'」'+(_tw?'':'（実績0の登録KWも表示）')+'</span>'):'';
   var _countLbl='<div style="font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap">'+(_latestDate?('<span style="color:var(--text3);font-weight:600;margin-right:10px">'+_latestDate.slice(0,4)+'/'+_latestDate.slice(5,7)+'/'+_latestDate.slice(8,10)+'</span>'):'')+_searchNote+'</div>';   /* ★v1.1576★ 「全KW ◯件」は出さない */
-  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+(_tw?'<button onclick="_axListDownload(this,'+_tw+')" title="今この表に出ている KW（'+(_tw?('管理中の KW・'+_kwMgLabel()):(_du?'再評価日が来た KW':'メモありの KW'))+'）の分析用データをZIPで保存します（今の状態・日別・月別・入札の変更・その商品の売上と広告・調整ルール）。そのままGPTに渡せます" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 表示KW分析用データ</button>': '<button onclick="_axCandDownload(this)" title="登録中の KW 全部の中から、調整が必要なものを GPT に見つけてもらうためのデータです。今この表に出ている KW と、選んだ期間にクリックが無かった KW の両方が入ります（止めた KW は入りません）。もう管理している KW（注視・メモあり）は、再評価日の前なら、大きく変わったときだけ挙げてもらいます。見つかった KW は、入札を直してメモを貼ると 管理中-KW一覧 に入ります" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 既存KW分析用データ</button>'   /* ★v1.1846★ 既存KW（登録中の全部から見つける）と 復活KW（止めた KW から見つける）の2つ */
+  var _colBtn='<div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">'+(_tw?'<button onclick="_axListDownload(this,'+_tw+')" title="今この表に出ている KW（'+(_tw?('管理中の KW・'+_kwMgLabel()):(_du?'再評価日が来た KW':'メモありの KW'))+'）の分析用データをZIPで保存します（今の状態・日別・月別・入札の変更・その商品の売上と広告・調整ルール）。そのままGPTに渡せます" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 表示KW分析用データ</button>': '<button onclick="_axCandDownload(this)" title="対応欄には出ていないが、手を入れたほうがよい KW を、GPT にさがしてもらうためのデータです（週1回の見回り）。登録中の KW が全部入り、毎日の「当日KW分析用データ」（商品-当日データ）で対応する KW は、対象外の印が付きます。見つかった KW をもとに、対応ルールを足していきます" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 既存KW分析用データ</button>'   /* ★v1.1846★ 既存KW（登録中の全部から見つける）と 復活KW（止めた KW から見つける）の2つ */
     +'<button onclick="_axFindDownload(this)" title="止めた KW（今は登録していない KW）の中から、もう一度登録する価値があるものを、GPT に見つけてもらうためのデータです。止めた KW のうち、注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるものが入ります。くらべる材料として、同じ商品の登録中の KW も入ります。表の絞りこみには関係なく、いつも同じ中身です" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;cursor:pointer;white-space:nowrap;font-weight:700">⬇ 復活KW分析用データ</button>')   /* ★v1.1839★ ★v1.1841★ KW-全体データ＝復活させる KW を見つける（復活KW）／管理中-KW一覧＝調整する（表示KW）。注視のチェックは目視で入れる */   /* ★v1.1832★ CSV ボタンはなくした（KW-全体データ・管理中-KW一覧）。管理中-KW一覧はいつも、KW-全体データは［メモあり］の間だけ「表示KW分析用データ」を出す *//* ★v1.1640★ ★v1.1641★ 短く「CSV」（1段目を折り返さないため） */+'<button onclick="_kwtMarkLegend(this)" title="判定のマーク（◯・△・■など）の意味" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">ⓘ マークの意味</button>'   /* ★v1.1575★ */
     +'<button onclick="_openKwColPanel()" style="font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-weight:600">項目調整</button></div>';   /* ★v1.1576★ マークの意味は項目調整のすぐ左（1つにまとめた） */
   // 1段目：件数＋操作系（期間/検索/◎/並べ替え）を左に、項目調整を右端に
@@ -14481,6 +14486,7 @@ function _kwtJudgeMap(code, pfx){   /* ★v1.1813★ pfx='tbl' を渡すと、�
   const out = {};
   try{
     const blk = _buildKwTableBlock(code, true, 0, pfx || 'kwtj', false); if (!blk || !blk.html) return out;
+    try{ if (pfx === 'tbl') (window._axHasFix || (window._axHasFix = {}))[String(code)] = !!blk.hasFix; }catch(e){}   /* ★v1.1867★ 商品-当日データの「修正あり」に出る商品か（既存KW で「当日KW で対応する分」を分けるのに使う） */
     const tmp = document.createElement('div'); tmp.innerHTML = blk.html;
     tmp.querySelectorAll('tr').forEach(t => {
       const td = t.querySelector('td'); const sp = td && td.querySelector('span'); const tds = t.querySelectorAll('td');
@@ -17002,9 +17008,11 @@ function _axBuildAI(from, to, opt){
         j30 ? _axMarkTxt(j30.mk) : (reg ? (markLbl[kind] || '') : ''), acTxt, memo ? (memo.t || '') : '', memo ? (memo.at || '') : '', (pc.watchKws || []).indexOf(k) >= 0 ? 1 : 0,
         rl, off ? (off.m || '') : '', off ? (_kwOffRvLabel(off.rv, off.rvn, 1) || '') : '', off ? (off.pl || off.at || '') : '',
         a.length ? a[0].date : '', a.length ? a[a.length - 1].date : '', h.length ? h[0].d : '', h.length > 1 ? h[h.length - 1].d : '', snapDate].concat(ext)); }); });
+  /* ★v1.1865★ 目安差額調整を ADcheck が先に計算する（GPT にさがさせない）。目標＝目安CPC−5円（下限40円）。入札が目標より3円以上高いときだけ「下げる円数」を入れる。1〜2円・目標より低いときは空欄 */
+  r02.forEach(r => { const b = r[6], g = r[7]; let tg = null, dn = null; if (b != null && g != null && /^登録中/.test(String(r[5] || ''))){ tg = Math.max(40, g - 5); if (b - tg >= 3) dn = b - tg; } r.push(tg, dn); });
   add('02_KW登録情報.csv', ['店舗名','商品管理番号','自社商品コード','商品名','KW','登録状態','現在の入札額','現在の目安CPC','KWvol(月の予測)','KW割合(%)','KWvolの月','判定マーク','対応内容','メモ','メモ更新日','注視フラグ','停止の理由','停止メモ','復活の予定','停止を決めた日','初回実績日','最終実績日','入札の初回記録日','最終入札変更日','登録状態の取込日',
     '目安CPC−入札額','クリックなし連続日数','直近3日クリック','直近30日_開始日','直近30日_終了日','直近30日_クリックのあった日数','直近30日_クリック数','直近30日_広告実績額','直近30日_注文数','直近30日_広告売上','直近30日_CVR(%)','直近30日_ROAS(%)','直近30日_CTR(%)(推定)','直近30日_CTRが参考になる(1/0)',
-    '確定30日_開始日','確定30日_終了日','確定30日_クリック数','確定30日_広告実績額','確定30日_注文数','確定30日_広告売上','確定30日_ROAS(%)','対応内容(表の月の数字で決めた場合)','当てはまった対応ルール番号','注視チェック日'], r02);
+    '確定30日_開始日','確定30日_終了日','確定30日_クリック数','確定30日_広告実績額','確定30日_注文数','確定30日_広告売上','確定30日_ROAS(%)','対応内容(表の月の数字で決めた場合)','当てはまった対応ルール番号','注視チェック日','目安差額調整_目標入札(目安−5円・下限40円)','目安差額調整_下げる円数(空欄＝不要)'], r02);
 
   /* ── 03 KW別_日別実績 ── */
   const r03 = []; Object.keys(byCK).sort().forEach(c => { const p = P(c); Object.keys(byCK[c]).sort().forEach(k => { const reg = isReg(c, k); if (kwScope === 'reg' && !reg) return;
@@ -17223,11 +17231,11 @@ function _axConfSet(){ const S = new Set(); try{ Object.keys(productCache).forEa
 function _axXlsxName(zip){ return String(zip||'ADcheck-分析用データ').replace(/\.zip$/i,'').replace('分析用データ','分析結果')+'.xlsx'; }
 function _axConfNote(kind){
   /* ★v1.1855★ 3つとも同じ文にした（どのエクセルも、始める前に戻す） */
-  if (kind === 'cand' || kind === 'find' || kind === 'list') return '【対応の前に】ADcheck で［確認前へ戻す］を押してから、この表の対応を始めてください。対応が終わった商品は［確認済］を押します。';
+  if (kind === 'cand' || kind === 'find' || kind === 'list' || kind === 'today') return '【対応の前に】ADcheck で［確認前へ戻す］を押してから、この表の対応を始めてください。対応が終わった商品は［確認済］を押します。';
   return ''; }
 /* ★v1.1855★ 同じ日に先に作ったエクセルと、KW が重ならないように頼む文（既存KW・表示KW・復活KW） */
-function _axDupLines(kind){ if (kind !== 'cand' && kind !== 'find' && kind !== 'list') return [];
-  const me = kind === 'cand' ? 'ADcheck-既存KW' : kind === 'find' ? 'ADcheck-復活KW' : 'ADcheck-表示KW', all = ['ADcheck-既存KW分析結果_…（シート「調整候補一覧」）', 'ADcheck-表示KW分析結果_…（シート「調整リスト」）', 'ADcheck-復活KW分析結果_…（シート「復活候補一覧」）'].filter(x => x.indexOf(me) !== 0);
+function _axDupLines(kind){ if (kind !== 'cand' && kind !== 'find' && kind !== 'list' && kind !== 'today') return [];
+  const me = kind === 'today' ? 'ADcheck-当日KW' : kind === 'cand' ? 'ADcheck-既存KW' : kind === 'find' ? 'ADcheck-復活KW' : 'ADcheck-表示KW', all = ['ADcheck-当日KW分析結果_…（シート「調整候補一覧」）', 'ADcheck-既存KW分析結果_…（シート「調整候補一覧」）', 'ADcheck-表示KW分析結果_…（シート「調整リスト」）', 'ADcheck-復活KW分析結果_…（シート「復活候補一覧」）'].filter(x => x.indexOf(me) !== 0);
   return ['【同じ日に先に作ったエクセルがあるとき】',
     '同じ日に、ADcheck の別の依頼で作ったエクセル（ファイル名が ' + all.join('／') + '）が、このチャットの中にあるか、今回いっしょに添付されていることがあります。',
     '・そこにもう載せた KW（商品管理番号と KW が同じもの）は、今回の表に入れないでください。同じ KW に、2つの表でちがう指示が出ないようにするためです。',
@@ -17322,7 +17330,10 @@ async function _axListDownload(btn, tw){
    入れる KW：A＝今この表に出ている KW　＋　B＝止めた（今は登録KWに無い）KW のうち、注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの
    管理している＝注視に入れている か メモがある。登録中で管理している KW は「対象外」（管理中-KW一覧の 表示KW分析用データ で調整するため）。数字は入れたままにする（くらべる材料） */
 function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW）／それ以外（復活KW） */
-  const CAND = (mode === 'cand');
+  /* ★v1.1867★ 役目を2つに分けた。
+     today＝当日KW分析用データ：商品-当日データに出ている商品の KW。対象＝対応欄に指示が出ているもの＋目安差額調整。決まったものを、もれなく処理する（毎日）
+     cand ＝既存KW分析用データ：登録中の KW 全部。対象＝当日KW で対応しないもの（対応欄が空欄・何もしないルール・「修正あり」でない商品）。対応欄に引っかからないが数字がおかしいものをさがす（週1回） */
+  const TODAY = (mode === 'today'), CAND = (mode === 'cand' || TODAY);
   const rg = _axRange(), b = _axBuildAI(rg.mn, rg.mx, { kw: 'all' }), F = {}; b.files.forEach(f => { F[f.name] = f; });
   const g = n => F[n] || { header: [], rows: [] }, out = [], meta = {}, SEP = '\u0001';
   const add = (name, header, rows, dateCol, desc) => { out.push({ name, text: _axCsv(header, rows) }); let mn = '', mx = ''; if (dateCol != null) rows.forEach(r => { const d = String(r[dateCol] || '').slice(0, 10); if (/^\d{4}-\d{2}/.test(d)) { if (!mn || d < mn) mn = d; if (!mx || d > mx) mx = d; } }); meta[name] = { n: rows.length, mn, mx, desc: desc || '' }; };
@@ -17346,13 +17357,16 @@ function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW�
        A＝表に出ていた登録中の KW　C＝登録中だが表に出ていない KW（選んだ期間にクリックが無い）のうち、見る価値があるもの
        　（過去に注文が1件以上／直近120日にクリックあり／クリックが無いのに目安CPCが高い＝■赤／注視かメモあり）
        対象＝管理していない（注視もメモも無い）もの。管理しているものは対象外（くらべる材料。調整は 管理中-KW一覧 で） */
+    const _TC = new Set(pairs.map(p => String(p[0]))), _iDnT = H.findIndex(h => /^目安差額調整_下げる円数/.test(h));
     f02.rows.forEach(r => { const id = r[1] + SEP + r[4], t = T[id] || { cl: 0, sp: 0, od: 0, sa: 0, c120: 0 };
       if (!/^登録中/.test(r[iSt] || '')) return;
+      if (TODAY){ if (_TC.has(String(r[1]))){ rowsA.push(r); why[id] = '商品-当日データに出ている商品'; } else if (_iDnT >= 0 && (+r[_iDnT] || 0) > 0){ rowsC.push(r); why[id] = '商品は当日データに出ていない（目安差額調整があるので入れた）'; } return; }
       if (A.has(id)) { rowsA.push(r); why[id] = '表に出ていた'; return; }
       try{ if (_isAdNone(r[1])) return; }catch(e){}
       const w = managed(r) ? '注視かメモあり' : t.od >= 1 ? '過去に注文あり' : t.c120 > 0 ? '直近120日にクリックあり' : (r[iMk] === '■赤') ? 'クリックなしだが目安CPCが高い（■赤）' : '';
       rowsC.push(r); why[id] = '表の期間はクリックなし（' + (w || '注文もクリックも実績なし') + '）'; if (!w) nSkip++; });   /* ★v1.1846★ 既存KW：実績の無い KW も入れる（nSkip＝その数） */
-    rowsA.sort((x, y) => ord[x[1] + SEP + x[4]] - ord[y[1] + SEP + y[4]]); rowsC.sort(bySales);
+    if (TODAY){ const _po = {}; pairs.forEach((p, i) => { _po[String(p[0])] = i; }); rowsA.sort((x, y) => ((_po[String(x[1])] || 0) - (_po[String(y[1])] || 0)) || bySales(x, y)); } else rowsA.sort((x, y) => ord[x[1] + SEP + x[4]] - ord[y[1] + SEP + y[4]]);
+    rowsC.sort(bySales);
     all = rowsA.concat(rowsC);
   } else {
   f02.rows.forEach(r => { const id = r[1] + SEP + r[4], t = T[id] || { cl: 0, sp: 0, od: 0, sa: 0, c120: 0 };
@@ -17370,12 +17384,34 @@ function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW�
   /* ★v1.1857★ 既存KW の分け方（毎日2つを固定でやる形）：
      ①未管理→対象　④⑤管理中で日付なし（メモに日付が無い／注視だけ）→対象（未管理と同じように見る）
      ③管理中で再評価日が先→待つ（急に大きく変わったときだけ挙げる）　②管理中で再評価日が来た→対象外（同じ日に 管理中-KW一覧 の表示KW で調整する） */
+  /* ★v1.1866★ 既存KW の対象＝（メモなし／メモあり・再評価日なし）のうち、次のどちらか：
+       ・目安差額調整に数字がある（入札が 目安−5円 より3円以上高い）　・対応欄に文が出ていて、そのルールが「GPTの対象」
+     入札を変えて7日以内の KW は「待ち」（目安差額調整に数字があるものは別。すぐ直す）。撤退の商品は対象外。どれでもなければ「対象外（調整の指示なし）」 */
+  const _fpM = g('01_商品マスター.csv'), _iKb = _fpM.header.indexOf('区分'), KB = {}; _fpM.rows.forEach(r => { KB[String(r[1])] = _iKb >= 0 ? String(r[_iKb] || '') : ''; });
+  const _RU = (function(){ try{ return (_taiouRules || []).filter(r => r && String(r.text || '').trim() !== ''); }catch(e){ return []; } })();
+  const iRn = ix('当てはまった対応ルール番号'), iDn = H.findIndex(h => /^目安差額調整_下げる円数/.test(h)), iLc = ix('最終入札変更日');
+  let nPick = 0, nDiff = 0, nRule = 0, nRecent = 0, nNoAct = 0, nRet = 0, nToday = 0, nBlank = 0, nOffRule = 0, nNotFix = 0; const byRule = {};
   let nNone = 0; let nNoDate = 0, nWait = 0, nDue = 0; const _td = (function(){ try{ return _kmToday(); }catch(e){ return ''; } })();
   let nOut = 0, nStop = 0, nTgt = 0, nConf = 0; const CONF = new Set(), cfP = new Set();   /* ★v1.1849★ 既存KW では、確認済でも省かない（復活の対応で押した確認済が効いてしまうため）。省くのは 表示KW だけ */
   const r1 = all.map(r => { const cf = CONF.has(String(r[1])); if (cf){ nConf++; cfP.add(String(r[1])); } const t = T[r[1] + SEP + r[4]] || { cl: 0, sp: 0, od: 0, sa: 0 }, st = isStop(r), mg = managed(r), full = !CAND && st && free(r[1]) <= 0, tgt = CAND ? !mg : st; if (st) nStop++;   /* ★v1.1846★ 既存KW では、管理中も対象（nOut＝管理中の数） */ if (full){ nFull++; why[r[1] + SEP + r[4]] = '止めたKW（空き枠なし：入れかえのときだけ候補）'; }   /* ★v1.1844★ 空き枠が無い商品は、登録中の KW と入れかえるときだけ候補にする */ if (cf){} else if (!tgt) nOut++; else nTgt++;
-    let _lab = ''; if (CAND){ const _c = _kmCatOfText(r[iMemo]); _lab = _KM_TG.exist[_c]; if (_c === 'none') nNone++; else if (_c === 'nodate') nNoDate++; else if (_c === 'due') nDue++; else nWait++; }   /* ★v1.1858★ 注視だけの KW は「メモなし」 */
+    let _lab = '', _why2 = ''; if (CAND){ const _c = _kmCatOfText(r[iMemo]); _lab = _KM_TG.exist[_c];   /* ★v1.1858★ 注視だけの KW は「メモなし」 */
+      if (_c === 'due'){ nDue++; _why2 = '再評価日が来た'; } else if (_c === 'wait'){ nWait++; _why2 = '再評価日の前'; }
+      else { const _rn = +r[iRn] || 0, _ru = _rn ? _RU[_rn - 1] : null, _dn = iDn >= 0 ? (+r[iDn] || 0) : 0, _lc = String(r[iLc] || ''), _d7 = _td ? _axYmd(new Date(_axD(_td).getTime() - 7 * 86400000)) : '';
+        const _rt = _ru ? ('対応ルール' + _rn + '：' + String(_ru.text).trim()) : '';
+        if (/撤退/.test(KB[String(r[1])] || '')){ _lab = '対象外（撤退の商品）'; _why2 = '商品の区分：' + KB[String(r[1])]; nRet++; }
+        else if (TODAY){
+          if (_dn > 0){ _why2 = '目安差額調整（' + _dn + '円下げる）' + (_ru && _taiouGptOn(_ru) ? '／' + _rt : ''); nDiff++; nPick++; if (_c === 'none') nNone++; else nNoDate++; }
+          else if (_lc && _d7 && _lc >= _d7){ _lab = '待ち（入札を変えて7日以内）'; _why2 = '最終入札変更日 ' + _lc + (_rt ? '／' + _rt : ''); nRecent++; }
+          else if (_ru && _taiouGptOn(_ru)){ _why2 = _rt; nRule++; nPick++; byRule[_rn] = (byRule[_rn] || 0) + 1; if (_c === 'none') nNone++; else nNoDate++; }
+          else { _lab = '対象外（調整の指示なし）'; _why2 = _ru ? (_rt + '（GPTの対象にしないルール）') : '対応欄が空欄'; nNoAct++; } }
+        else { const _on = !!(_ru && _taiouGptOn(_ru)), _hf = !!((window._axHasFix || {})[String(r[1])]);   /* 既存KW：当日KW で対応する分は対象外。それ以外をさがす */
+          if (_dn > 0 || (_on && _hf)){ _lab = '対象外（当日KW分析用データで対応）'; _why2 = (_dn > 0 ? '目安差額調整（' + _dn + '円下げる）' + (_on ? '／' : '') : '') + (_on ? _rt : ''); nToday++; }
+          else if (_lc && _d7 && _lc >= _d7){ _lab = '待ち（入札を変えて7日以内）'; _why2 = '最終入札変更日 ' + _lc + (_rt ? '／' + _rt : ''); nRecent++; }
+          else { nPick++; if (_c === 'none') nNone++; else nNoDate++;
+            if (!_ru){ _why2 = '対応欄が空欄'; nBlank++; } else if (!_on){ _why2 = _rt + '（GPTの対象にしないルール）'; nOffRule++; } else { _why2 = _rt + '（商品が「修正あり」ではないので、当日データに出ていない）'; nNotFix++; } } } } }
+    r = r.concat([_why2]);
     return [cf ? '対象外（確認済）' : CAND ? _lab : tgt ? '対象' : '対象外', regN[r[1]] || 0, free(r[1]), mg ? 'はい' : 'いいえ', why[r[1] + SEP + r[4]] || '', _kmDue(r[iMemo]) || null, t.cl, t.sp, t.od, t.sa, pct(t.sa, t.sp), t.c120 || 0].concat(r); });
-  add('01_KW一覧_今の状態.csv', ['依頼の対象','その商品の登録KW数','その商品の空き枠(10−登録数)','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H), r1, null, CAND ? '登録中の KW 全部の今の状態。表に出ていた KW → 表に出ていない KW（選んだ期間にクリックなし）の順。依頼の対象＝「対象（メモなし）」「対象（メモあり・再評価日なし）」から見つける。「待ち（再評価日の前）」と「対象外（再評価日が来た・管理中-KW一覧で対応）」は挙げない（くらべる材料）。1行＝KW' : '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
+  add('01_KW一覧_今の状態.csv', ['依頼の対象','その商品の登録KW数','その商品の空き枠(10−登録数)','管理中','入れた理由','再評価日(メモの頭の日付)','累計クリック数','累計広告実績額','累計注文数','累計広告売上','累計ROAS(%)','直近120日クリック数'].concat(H).concat(['対象・対象外の理由']), r1, null, CAND ? '登録中の KW 全部の今の状態。表に出ていた KW → 表に出ていない KW（選んだ期間にクリックなし）の順。依頼の対象＝「対象（…）」の KW を見る（' + (TODAY ? 'ADcheck が、対応欄と目安差額調整で絞ったもの' : '当日KW分析用データで対応しない KW') + '。理由は、いちばん右の「対象・対象外の理由」の列）。「待ち（…）」「対象外（…）」は挙げない（くらべる材料）。1行＝KW' : '止めた KW（注文の実績か、メモ・理由・復活の予定があるもの。依頼の対象＝「対象」）と、同じ商品の登録中の KW（くらべる材料。「対象外」）の今の状態。1行＝KW。商品ごとに、止めた KW → 登録中の KW の順');
   /* 月別 */
   const M = {}; f03.rows.forEach(r => { const idk = r[2] + SEP + r[5]; if (!keep.has(idk)) return; const id = idk + SEP + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { c: r[2], num: r[3], kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
   const mrows = Object.keys(M).map(id => M[id]).sort((x, y) => String(x.c).localeCompare(String(y.c)) || String(x.kw).localeCompare(String(y.kw)) || (x.ym < y.ym ? -1 : 1)).map(o => [o.ym, shop, o.c, o.num, o.kw, o.d, o.cl, o.sp, o.cl > 0 ? Math.round(o.sp / o.cl) : null, o.od, o.sa, pct(o.od, o.cl), pct(o.sa, o.sp), o.g.length ? o.g[0] : null, o.g.length ? o.g[o.g.length - 1] : null, o.bid]);
@@ -17386,10 +17422,10 @@ function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW�
   const fp = g('01_商品マスター.csv'); add('05_商品.csv', fp.header, fp.rows.filter(r => codes.has(String(r[1]))), null, '商品の情報（区分・販売価格・利益率・損益分岐ROAS・在庫・SS対象月）');
   const fm = g('13_商品別_月別サマリー.csv'); add('06_商品_月別サマリー.csv', fm.header, fm.rows.filter(r => codes.has(String(r[1]))), null, '商品ごとの月別の広告と総売上');
   const fe = g('08_イベント施策履歴.csv'); add('07_イベント施策履歴.csv', fe.header, fe.rows.filter(r => r[1] === '(店舗全体)' || codes.has(String(r[1]))), 4, '店舗全体のイベント期間と、商品のスーパーSALE参加');
-  return { b, files: out, meta, rg, mode: (CAND ? 'cand' : 'revive'), nNone, nNoDate, nWait, nDue, nConf, nConfProd: cfP.size, nKw: all.length, nA: rowsA.length, nB: rowsB.length, nC: rowsC.length, nSkip, nOut, nStop, nTgt, nFull, nProd: codes.size, d0, GL };
+  return { b, files: out, meta, rg, mode: (TODAY ? 'today' : CAND ? 'cand' : 'revive'), nToday, nBlank, nOffRule, nNotFix, nPick, nDiff, nRule, nRecent, nNoAct, nRet, byRule, ruleTxt: Object.keys(byRule).sort((x, y) => x - y).map(n => 'ルール' + n + '「' + String((_RU[n - 1] || {}).text || '').trim().slice(0, 18) + '」' + byRule[n] + '件').join('、'), nNone, nNoDate, nWait, nDue, nConf, nConfProd: cfP.size, nKw: all.length, nA: rowsA.length, nB: rowsB.length, nC: rowsC.length, nSkip, nOut, nStop, nTgt, nFull, nProd: codes.size, d0, GL };
 }
 function _axFindInfo(k){
-  if (k.mode === 'cand') return _axCandInfo(k);
+  if (k.mode === 'cand' || k.mode === 'today') return _axCandInfo(k);
   const L = [], now = new Date(), ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '（日本時間）';
   L.push('ADcheck 復活KW分析用データ（楽天RPP広告・止めた KW の中から、もう一度登録する価値があるものを見つけるためのデータ）', '========================================', '',
     '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 入っている KW', '  ・止めた KW（今は登録していない。依頼の対象）：' + k.nB + ' 件（注文の実績が1件以上あるか、メモ・止めた理由・復活の予定があるもの）。うち ' + k.nFull + ' 件は、商品の登録がもう10個で空き枠が無い（登録中の KW と入れかえるときだけ候補）', '  ・同じ商品の登録中の KW（くらべる材料。対象外）：' + k.nC + ' 件', '  ・入れていない止めた KW：' + k.nSkip + ' 件（注文が一度も無く、メモ・理由・復活の予定も無いもの）',
@@ -17417,18 +17453,33 @@ function _axFindInfo(k){
 /* ★v1.1846★ 既存KW分析用データ（登録中の KW 全部の中から、調整が必要なものを見つける。v1.1845 の「候補KW」を広げたもの） */
 function _axCandInfo(k){
   const L = [], now = new Date(), ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '（日本時間）';
-  L.push('ADcheck 既存KW分析用データ（楽天RPP広告・登録中の KW 全部の中から、調整が必要なものを見つけるためのデータ）', '========================================', '',
+  const TD = (k.mode === 'today');   /* ★v1.1867★ */
+  if (TD) L.push('ADcheck 当日KW分析用データ（楽天RPP広告・対応欄に指示が出ている KW の入札を、もれなく決めるためのデータ）', '========================================', '',
+    '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 入っている KW（登録中だけ。止めた KW は入っていない）',
+    '  ・商品-当日データ の表に出ていた商品の KW：' + k.nA + ' 件',
+    '  ・表に出ていない商品の KW のうち、目安差額調整があるもの：' + k.nC + ' 件',
+    '- KW の数：' + k.nKw + '（商品 ' + k.nProd + ' つ分）',
+    '  ・対象 ' + k.nPick + ' 件（対象（メモなし） ' + k.nNone + '・対象（メモあり・再評価日なし） ' + k.nNoDate + '）。うち、目安差額調整 ' + k.nDiff + ' 件、対応欄の指示 ' + k.nRule + ' 件' + (k.ruleTxt ? '（' + k.ruleTxt + '）' : ''),
+    '  ・待ち：再評価日の前 ' + k.nWait + ' 件、入札を変えて7日以内 ' + k.nRecent + ' 件',
+    '  ・対象外：調整の指示なし ' + k.nNoAct + ' 件、撤退の商品 ' + k.nRet + ' 件、再評価日が来た（管理中-KW一覧で対応） ' + k.nDue + ' 件',
+    '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（月別は全期間。日別は直近120日 ' + k.d0 + ' 〜 ' + k.GL + '）', '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
+  else L.push('ADcheck 既存KW分析用データ（楽天RPP広告・対応欄には出ていないが、手を入れたほうがよい KW をさがすためのデータ）', '========================================', '',
     '■ 対象', '- 店舗：' + _axShopName() + '（' + _axShopId() + '）', '- 入っている KW（登録中の KW 全部。止めた KW は入っていない。広告を出していない商品の KW は、表に出ていたものだけ）',
     '  ・KW-全体データ の表に出ていた KW：' + k.nA + ' 件',
     '  ・表に出ていない KW（選んだ期間にクリックが無い）：' + k.nC + ' 件（うち ' + k.nSkip + ' 件は、注文が一度も無く、直近120日にクリックも無く、判定 ■赤 でもないもの）',
-    '- KW の数：' + k.nKw + '（対象（メモなし） ' + k.nNone + '・対象（メモあり・再評価日なし） ' + k.nNoDate + '・待ち（再評価日の前） ' + k.nWait + '・対象外（再評価日が来た・管理中-KW一覧で対応） ' + k.nDue + '。商品 ' + k.nProd + ' つ分）',
+    '- KW の数：' + k.nKw + '（商品 ' + k.nProd + ' つ分）',
+    '  ・対象 ' + k.nPick + ' 件（対象（メモなし） ' + k.nNone + '・対象（メモあり・再評価日なし） ' + k.nNoDate + '）。内わけ：対応欄が空欄 ' + k.nBlank + ' 件、何もしないルール ' + k.nOffRule + ' 件、対応欄に指示はあるが「修正あり」の商品ではない ' + k.nNotFix + ' 件',
+    '  ・待ち：再評価日の前 ' + k.nWait + ' 件、入札を変えて7日以内 ' + k.nRecent + ' 件',
+    '  ・対象外：当日KW分析用データで対応 ' + k.nToday + ' 件、撤退の商品 ' + k.nRet + ' 件、再評価日が来た（管理中-KW一覧で対応） ' + k.nDue + ' 件',
     '- エクスポート日時：' + ts, '- データの期間：' + (k.rg.mn || '-') + ' 〜 ' + (k.rg.mx || '-') + '（月別は全期間。日別は直近120日 ' + k.d0 + ' 〜 ' + k.GL + '）', '- ADcheck のバージョン：' + ((document.querySelector('.build-date') || {}).textContent || ''), '');
   L.push('■ 01 の頭の列の意味（大事）',
-    '- 依頼の対象（4つ。ADcheck が、メモと今日の日付で決めた。注視は、分け方に入れていない）',
-    '  ・「対象（メモなし）」＝登録中で、メモが無い KW（注視だけの KW もここ）。手を入れるものを、ここから見つける（主な目的）。',
-    '  ・「対象（メモあり・再評価日なし）」＝メモはあるが、頭に再評価日が書いていない KW。メモを読んだうえで、メモなしと同じように見る。',
-    '  ・「待ち（再評価日の前）」＝メモの再評価日が、まだ来ていない KW。手を入れた結果を待っているところなので、表に入れない。数字は、くらべる材料として使ってよい。',
-    '  ・「対象外（再評価日が来た・管理中-KW一覧で対応）」＝メモの再評価日が、今日かそれより前の KW。別の依頼（表示KW分析用データ）で見直すので、表に入れない。数字は、くらべる材料として使ってよい。',
+    (TD ? '- 依頼の対象（ADcheck が決めた。GPT がさがす必要は無い）' : '- 依頼の対象（ADcheck が決めた）'),
+    (TD ? '  ・「対象（メモなし）」「対象（メモあり・再評価日なし）」＝この依頼で見る KW。ADcheck が、次のどちらかに当てはまるものだけに絞ってある：①目安差額調整に数字がある（入札が「目安CPC−5円」より3円以上高い）②対応欄に文が出ていて、そのルールが「GPTの対象」。どちらに当てはまったかは、いちばん右の「対象・対象外の理由」の列にある。'
+        : '  ・「対象（メモなし）」「対象（メモあり・再評価日なし）」＝この依頼で見る KW。毎日の「当日KW分析用データ」では対応しない KW（対応欄が空欄／何もしないルール／対応欄に指示はあるが、商品が「修正あり」ではない）。この中から、手を入れたほうがよいものをさがす。理由は、いちばん右の「対象・対象外の理由」の列にある。'),
+    '  ・「待ち（再評価日の前）」＝メモの再評価日が、まだ来ていない KW。「待ち（入札を変えて7日以内）」＝最終入札変更日が7日以内の KW（メモが無くても待つ）。どちらも表に入れない。',
+    (TD ? '  ・「対象外（調整の指示なし）」＝対応欄が空欄か、何もしないルール（放置でOK など）の KW。別の依頼（既存KW分析用データ）で見回る。' : '  ・「対象外（当日KW分析用データで対応）」＝対応欄に指示が出ていて、毎日の依頼で入札を決めている KW（目安差額調整があるものも）。'),
+    '  ・「対象外（撤退の商品）」＝商品の区分が撤退。「対象外（再評価日が来た・管理中-KW一覧で対応）」＝別の依頼（表示KW分析用データ）で見直す。',
+    '  ・「対象外」「待ち」の KW は、どれも表に入れない。数字は、くらべる材料として使ってよい。',
     '- 管理中：注視フラグ＝1 か、メモがあれば「はい」。',
     '- 入れた理由：「表に出ていた」＝画面で選んでいた期間にクリックがあった KW。「表の期間はクリックなし（…）」＝その期間にクリックが無かった KW。かっこの中は、過去に注文あり／直近120日にクリックあり／クリックなしだが目安CPCが高い（■赤）／注視かメモあり／注文もクリックも実績なし。',
     '- その商品の登録KW数／空き枠：楽天RPP は、1商品に登録できる KW が10個まで。',
@@ -17446,6 +17497,25 @@ function _axCandInfo(k){
     '- 金額は円、％は％の数字（210％＝210）、日付は YYYY-MM-DD、空欄は「データなし」（0とは別）。商品管理番号＋KW で 01〜04 をつなげられる。');
   return L.join('\r\n') + '\r\n';
 }
+/* ★v1.1867★ 当日KW分析用データ（商品-当日データ）。今、表に出ている商品が入る（「修正あり」などの絞りこみ・検索のまま） */
+async function _axTodayDownload(btn){
+  const codes = ((window._kwTblCodes || {})['tbl'] || (typeof _kwTblCodes !== 'undefined' ? _kwTblCodes['tbl'] : []) || []).slice();
+  if (!codes.length){ alert('商品-当日データの表に、商品が出ていません。'); return; }
+  if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  try{ const k = _axFindBuild(codes.map(c => [c, '']), 'today');
+    if (!k.nPick){ btn.textContent = o; btn.disabled = false; alert('今、表に出ている商品には、対象の KW（対応欄に指示が出ているもの・目安−5円より高いもの）がありません。\n\n・待ち：再評価日の前 ' + k.nWait + ' 件、入札を変えて7日以内 ' + k.nRecent + ' 件\n・対象外：調整の指示なし ' + k.nNoAct + ' 件、撤退の商品 ' + k.nRet + ' 件、再評価日が来た ' + k.nDue + ' 件'); return; }
+    const _md = ({fix:'修正あり', fixx:'修正あり（✕）', yellow:'黄色あり', basic:'全体'})[(typeof _kwIndivTableMode !== 'undefined' ? _kwIndivTableMode : '')] || '表示中', _q = (typeof _kwIndivTableSearch !== 'undefined' ? String(_kwIndivTableSearch || '').trim() : '');
+    const n = new Date(), dir = 'ADcheck-当日KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + (_q ? '検索' : _md).replace(/[（）]/g, '') + '_' + k.nPick + 'KW', zip = new JSZip();
+    const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: 0, nNone: k.nNone, nNoDate: k.nNoDate, nMemoTgt: k.nNoDate, nWait: k.nWait, nDue: k.nDue, nPick: k.nPick, nDiff: k.nDiff, nRule: k.nRule, nRecent: k.nRecent, nNoAct: k.nNoAct, nRet: k.nRet, ruleTxt: k.ruleTxt, d0: k.d0, GL: k.GL }, _pr = _axPrompt('today', po);
+    zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
+    k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
+    const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
+    const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    try{ _axPromptShow('today', dir + '.zip', '商品-当日データ の［' + (_q ? '検索：' + _q : _md) + '］の商品 ' + codes.length + ' つ・KW ' + k.nKw + ' 件　・対象 ' + k.nPick + ' 件（目安差額調整 ' + k.nDiff + '・対応欄の指示 ' + k.nRule + '）／待ち＝再評価日の前 ' + k.nWait + '・入札を変えて7日以内 ' + k.nRecent + '／対象外＝調整の指示なし ' + k.nNoAct + '・撤退の商品 ' + k.nRet + '・再評価日が来た ' + k.nDue + '　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
+    btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
+  }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
+}
 async function _axCandDownload(btn){
   /* ★v1.1849★ 既存KW の対応を始める前に、残っている確認済を戻せるようにする */
   /* ★v1.1855★ 押したときの「確認前に戻しますか？」は、やめた（ZIP を先にまとめて落とすと、対応のとちゅうで戻してしまうため） */
@@ -17454,12 +17524,12 @@ async function _axCandDownload(btn){
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
   try{ const k = _axFindBuild(pairs, 'cand'); if (!k.nKw){ btn.textContent = o; btn.disabled = false; alert('登録中の KW が見つかりませんでした。'); return; }
     const n = new Date(), dir = 'ADcheck-既存KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
-    const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: k.nC, nTgt: k.nTgt, nOut: k.nOut, nNone: k.nNone, nNoDate: k.nNoDate, nWait: k.nWait, nDue: k.nDue, nConf: k.nConf, nConfProd: k.nConfProd, d0: k.d0, GL: k.GL }, _pr = _axPrompt('cand', po);
+    const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: k.nC, nTgt: k.nTgt, nOut: k.nOut, nNone: k.nNone, nNoDate: k.nNoDate, nMemoTgt: k.nNoDate, nWait: k.nWait, nDue: k.nDue, nPick: k.nPick, nDiff: k.nDiff, nRule: k.nRule, nRecent: k.nRecent, nNoAct: k.nNoAct, nRet: k.nRet, ruleTxt: k.ruleTxt, nToday: k.nToday, nBlank: k.nBlank, nOffRule: k.nOffRule, nNotFix: k.nNotFix, nConf: k.nConf, nConfProd: k.nConfProd, d0: k.d0, GL: k.GL }, _pr = _axPrompt('cand', po);
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axFindInfo(k)); zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b)); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-    try{ _axPromptShow('cand', dir + '.zip', '登録中の KW ' + k.nKw + ' 件（表の KW ' + k.nA + ' ＋ 表に無い KW ' + k.nC + '）　・対象＝メモなし ' + k.nNone + ' 件・メモあり再評価日なし ' + k.nNoDate + ' 件／対象外＝再評価日が来た ' + k.nDue + ' 件（管理中-KW一覧で対応）・待ち ' + k.nWait + ' 件' + (k.nConf ? '　・確認済の商品 ' + k.nConfProd + ' つ・KW ' + k.nConf + ' 件は対象外' : '') + '　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
+    try{ _axPromptShow('cand', dir + '.zip', '登録中の KW ' + k.nKw + ' 件（表の KW ' + k.nA + ' ＋ 表に無い KW ' + k.nC + '）　・対象 ' + k.nPick + ' 件（対応欄が空欄 ' + k.nBlank + '・何もしないルール ' + k.nOffRule + '・指示はあるが「修正あり」の商品ではない ' + k.nNotFix + '）／待ち＝再評価日の前 ' + k.nWait + '・入札を変えて7日以内 ' + k.nRecent + '／対象外＝当日KW で対応 ' + k.nToday + '・撤退の商品 ' + k.nRet + '・再評価日が来た ' + k.nDue + '（管理中-KW一覧で対応）' + (k.nConf ? '　・確認済の商品 ' + k.nConfProd + ' つ・KW ' + k.nConf + ' 件は対象外' : '') + '　・商品 ' + k.nProd + ' つ分　・' + (blob.size / 1024 / 1024).toFixed(1) + 'MB', _pr, po); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
@@ -17509,22 +17579,19 @@ function _axPrompt(kind, o){
       '・03 は、クリックがあった日だけ行があります。行が無い日を 0 として足さないでください。',
       '・損益分岐ROAS が空欄の商品は、仮に 210％ を基準にして、利益率が分からないことを明記してください。',
       '・データに無いことは「分からない」と書き、推測で数字を作らないでください。');
-  } else if (kind === 'cand'){
-    /* ★v1.1845★ 登録中で、まだ管理していない KW の中から、調整が必要なものを見つける */
+  } else if (kind === 'today'){
+    /* ★v1.1867★ 当日KW：対応欄に指示が出ている KW（ADcheck が絞ったもの）の入札を、もれなく決める（v1.1866 までの「既存KW」の依頼文） */
     const z = function(n){ return (n < 10 ? '0' : '') + n; }, rd = new Date(td.getTime() + 7 * 86400000), reDue = String(rd.getFullYear()).slice(2) + '-' + z(rd.getMonth() + 1) + z(rd.getDate()), rec = z(td.getMonth() + 1) + z(td.getDate()), fn = _axXlsxName(o.zip);
-    L.push('添付の ZIP は、楽天市場の店舗「' + shop + '」の、RPP広告のキーワード（KW）ごとのデータです（管理ツール ADcheck の「既存KW分析用データ」。登録中の KW 全部 ' + (o.nKw || 0) + ' 件。期間 ' + per + '。ファイル名：' + o.zip + '）。', '',
+    L.push('添付の ZIP は、楽天市場の店舗「' + shop + '」の、RPP広告のキーワード（KW）ごとのデータです（管理ツール ADcheck の「当日KW分析用データ」。商品-当日データに出ている商品の、登録中の KW ' + (o.nKw || 0) + ' 件。期間 ' + per + '。ファイル名：' + o.zip + '）。', '',
       '最初に、ZIP の中の 00_このデータの説明.txt と 00_広告調整ルール.md を全部読んでください。列の意味、注意点、この店舗の調整ルールが書いてあります。', '',
       '【お願い】',
-      'この中から、手を入れる KW（入札を調整して、メモで管理していくもの）を洗い出して、エクセル（.xlsx）にまとめてください。',
-      '01 の「依頼の対象」の列で、KW を4つに分けてあります（ADcheck が、メモと今日の日付で決めたものです）。',
-      (o.nNone ? '・「対象（メモなし）」（' + o.nNone + ' 件）：新しく手を入れるものを、ここから見つけてください。こちらが主な目的です。' : null),
-      (o.nNoDate ? '・「対象（メモあり・再評価日なし）」（' + o.nNoDate + ' 件）：メモを読んだうえで、メモなしと同じように見てください。' : null),
-      (o.nWait ? '・「待ち（再評価日の前）」（' + o.nWait + ' 件）：手を入れた結果を待っているところです。表に入れません。数字は、くらべる材料として使ってかまいません。' : null),
-      (o.nDue ? '・「対象外（再評価日が来た・管理中-KW一覧で対応）」（' + o.nDue + ' 件）：別の依頼（表示KW分析用データ）で見直すので、表に入れません。数字は、くらべる材料として使ってかまいません。' : null));
-    if (o.nConf) L.push('・「対象外（確認済）」（' + o.nConf + ' 件。商品 ' + (o.nConfProd || 0) + ' つ分）：ADcheck で、その商品を「確認済」にしてあります（今日もう対応したもの）。表に入れません。数字は、くらべる材料として使ってかまいません。');
-    if (o.nC) L.push('・01 の「入れた理由」が「表の期間はクリックなし」の KW（' + o.nC + ' 件）は、登録しているのに、画面で選んでいた期間にクリックが1回もありませんでした。過去に注文があったのに出なくなったもの、目安CPCが高いのに入札が足りずに出ていないもの（判定 ■赤）、注文もクリックも実績が無いものがふくまれます。入札を上げてもう一度出す価値があるもの、登録を外して枠を空けてよいものを、ここからも見つけてください。');
-    L.push('・問題のない KW、クリックが少なくて判断できない KW は、表に入れません。数は多くても20件ほどにしぼり、大事なものから並べます。',
-      '・区分が「撤退予定」「撤退済」の商品（05）の KW は、対象から外してください。',
+      '01 の「依頼の対象」が「対象（メモなし）」「対象（メモあり・再評価日なし）」の KW（合わせて ' + (o.nPick || 0) + ' 件）について、入札をいくらにするかを決めて、エクセル（.xlsx）にまとめてください。',
+      '・対象の KW は、ADcheck が先に絞ってあります。あなたがさがす必要はありません。絞った理由は、01 のいちばん右の「対象・対象外の理由」の列にあります。',
+      (o.nDiff ? '　- 目安差額調整（' + o.nDiff + ' 件）：入札が「目安CPC − 5円」より3円以上高い KW。' : null),
+      (o.nRule ? '　- 対応欄の指示（' + o.nRule + ' 件' + (o.ruleTxt ? '。' + o.ruleTxt : '') + '）：店のルール（00_広告調整ルール.md）で、対応の文が出た KW。' : null),
+      '・対象の KW は、1つ残らず見てください。数字を変えるものはシート1に、変えないと判断したものはシート3に入れます。シート1とシート3の行数を足すと、対象の件数（' + (o.nPick || 0) + ' 件）と同じになるようにしてください。件数の上限はありません。',
+      '・「待ち（…）」「対象外（…）」の KW は、表に入れません。数字は、くらべる材料として使ってかまいません。' + ((o.nWait || o.nRecent) ? '（待ち：再評価日の前 ' + (o.nWait || 0) + ' 件、入札を変えて7日以内 ' + (o.nRecent || 0) + ' 件）' : ''),
+      (o.nMemoTgt ? '・「対象（メモあり・再評価日なし）」の KW は、メモを読んでから判断してください。' : null),
       '・止めた KW（今は登録していない KW）は、このデータに入っていません。復活させるかどうかは、別の依頼で見ます。', '',
       '【データの形】',
       '・01_KW一覧_今の状態.csv：1行＝1つの KW。今の入札額・目安CPC・判定マーク・対応・直近30日・確定30日・累計。',
@@ -17533,22 +17600,23 @@ function _axPrompt(kind, o){
       '・金額は円、％は％の数字（210％＝210）。空欄は「データなし」で、0 とは別です。',
       '・直近30日の売上と注文は、あとから増えます（成約の計測が720時間のため）。ROAS は、確定30日（31〜60日前）と月別を主に見てください。',
       '・損益分岐ROAS が空欄の商品は、仮に 210％ を基準にして、利益率が分からないことを明記してください。', '',
-      '【手を入れるものの見つけ方】',
-      '・下げたいもの：広告実績額が大きいのに、ROAS が損益分岐より低い状態が続いている（確定30日と月別で見て）。',
-      '・入札が高すぎるもの：判定マークが ✕（入札額が目安CPCより高い）。目安CPC − 5円（下限40円）に合わせます。1〜2円だけの引き下げはしません。',
-      '・むだになっているもの：クリックは多いのに、注文が0のまま、またはごく少ない。',
-      '・伸ばしたいもの：ROAS が高く、注文の実績もあるのに、クリックが少ない（入札額が目安CPCよりかなり低い、判定マークが △ など）。',
-      '・出なくなったもの：過去に注文があったのに、今はクリックが無い（判定 ■赤・■黒）。入札を上げて戻す価値があるか、登録を外して枠を空けるかを見ます（1商品に登録できる KW は10個までです）。',
-      '・急に変わったもの：直近1〜2週間で、ROAS・CPC・クリックが、それまでと大きく変わった。',
+      '【入札の決め方】',
+      '・「対象・対象外の理由」に「目安差額調整」とある KW：目標＝目安CPC − 5円（40円より下になるときは40円）。入札が目標より3円以上高ければ、目標まで下げます。1〜2円だけ高いときは何もしません。入札が目標より低いときは、この決まりでは上げません（例：目安50円・入札48円→45円に下げる。目安50円・入札46円→そのまま。目安50円・入札44円→そのまま）。判定マークが ✕ でなくても、入札が目安より低くても、同じです。',
+      '　推奨入札は、01 の「目安差額調整_目標入札」の列の数字です。これは決まりなので、必ずシート1に入れてください。',   /* ★v1.1865★ */
+      '・「対象・対象外の理由」に「対応ルール」とある KW：その文（01 の「対応内容」）が、店の方針です。その方針に沿って、日別（03）・月別（02）・確定30日の数字を見て、入札をいくらにするかを決めます。',
+      '　- 上げる方針（単価を上げる・露出を目指す など）：確定30日か月別で注文の実績があり、ROAS が損益分岐より高いときに、5円上げます。上げてよい上限は「目安差額調整_目標入札」（目安CPC − 5円）までです。実績が無い・少なくて判断できないときは、上げずにシート3に入れます。',
+      '　- 下げる方針（目安を落としたい など）：広告実績額が大きく、ROAS が損益分岐より低いときに、5円下げます（下限は40円）。',
+      '　- セールで仕掛ける方針：07 のイベントが7日以内に始まるときだけ、上げる案を出します。それ以外は、シート3に入れます。',
+      '　- 入札がもう40円で、クリックがあるのに ROAS が損益分岐より低い状態が続くときは、「登録解除」を提案してかまいません。',
       '・最初の一手は、1回だけ・小さく（入札は5円きざみが目安。下限は40円）。過去に成約の実績があるものは、いきなり登録を外しません。',
       '・表に入れるのは、入札の数字を変えるもの（と、登録を外すもの）だけです。調整はせず、しばらく見るだけでよいものは、表に入れません。「様子見」「メモだけ」の行は作らないでください。',   /* ★v1.1864★ */
       '・毎日見たほうがよいもの（広告実績額が大きい・動きが大きい）は、判断根拠の最後に「注視推奨」と書きます（注視に入れるかどうかは、人が見て決めます）。',
       '・イベント（07）の期間は数字が大きく動くので、通常の時期とは分けて見てください。',
       '・提案が 00_広告調整ルール.md の対応とちがうときは、判断根拠に理由を書いてください。', '',
-      '【作ってほしいエクセル】', 'ファイル名：' + fn + '　（この名前のとおりにしてください。どのデータの分析結果かが、名前で分かるようにするためです）　シートは次の2つです。', '',
+      '【作ってほしいエクセル】', 'ファイル名：' + fn + '　（この名前のとおりにしてください。どのデータの分析結果かが、名前で分かるようにするためです）　シートは次の3つです。', '',
       '■ シート1「調整候補一覧」',
-      _axConfNoteLines('cand')[0], _axConfNoteLines('cand')[1],
-      '・1行＝手を入れる KW 1つ。入れないものは載せません。',
+      _axConfNoteLines('today')[0], _axConfNoteLines('today')[1],
+      '・1行＝入札の数字を変える KW 1つ（対象の KW のうち、変えるものだけ）。',
       '・並び：同じ商品の行は続けて並べます。商品の順は、いちばん大事な行がある商品から。同じ商品の中は、大事な順。',
       '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。調整内容と推奨入札のセルだけは、下げるものはうすい赤、上げるものはうすい緑。',
       '・列（この順）：商品管理番号／商品名／KW／調整内容／現在入札（円）／推奨入札（円）／目安CPC（円）／ADcheck用メモ（追記用）／判断根拠',
@@ -17565,6 +17633,66 @@ function _axPrompt(kind, o){
       '・列（この順）：商品管理番号／商品名／KW／集計期間／クリック数／広告実績額（円）／注文数／広告売上（円）／ROAS／CPC（円）／CVR',
       '・集計期間は、判断に使った期間を並べます。例：確定30日／直近30日（未確定）／イベント中／イベント後／入札を変える前／変えたあと。期間の名前には日付を入れます。',
       '・上の数行に、出典（この ZIP のファイル名と、実績が何日までか）と、注意（直近は売上があとから増えること など）を書きます。', '',
+      '■ シート3「入札を変えない対象」',   /* ★v1.1866★ 漏れが無いことを確かめるための表 */
+      '・対象の KW のうち、シート1に入れなかったものを、全部ここに書きます。1行＝KW 1つ。',
+      '・列（この順）：商品管理番号／商品名／KW／対象になった理由（01 の「対象・対象外の理由」をそのまま）／現在入札（円）／目安CPC（円）／変えない理由（数字を入れて1行で）',
+      '・いちばん上に、「対象 ' + (o.nPick || 0) + ' 件＝シート1 ◯件＋シート3 ◯件」と書いてください。数が合わないときは、その理由も書きます。', '',
+      '最後に、手を入れる KW の数と、いちばん優先するものを、短くまとめて教えてください。データに無いことは「分からない」と書き、推測で数字を作らないでください。');
+  } else if (kind === 'cand'){
+    /* ★v1.1867★ 既存KW：対応欄には出ていないが、手を入れたほうがよい KW をさがす（週1回の見回り）。見つかったものは「対応ルールの穴」なので、足すとよいルールも書いてもらう */
+    const z = function(n){ return (n < 10 ? '0' : '') + n; }, rd = new Date(td.getTime() + 7 * 86400000), reDue = String(rd.getFullYear()).slice(2) + '-' + z(rd.getMonth() + 1) + z(rd.getDate()), rec = z(td.getMonth() + 1) + z(td.getDate()), fn = _axXlsxName(o.zip);
+    L.push('添付の ZIP は、楽天市場の店舗「' + shop + '」の、RPP広告のキーワード（KW）ごとのデータです（管理ツール ADcheck の「既存KW分析用データ」。登録中の KW 全部 ' + (o.nKw || 0) + ' 件。期間 ' + per + '。ファイル名：' + o.zip + '）。', '',
+      '最初に、ZIP の中の 00_このデータの説明.txt と 00_広告調整ルール.md を全部読んでください。列の意味、注意点、この店舗の調整ルールが書いてあります。', '',
+      '【お願い】',
+      'この店では、毎日、店の対応ルール（00_広告調整ルール.md）に当てはまった KW の入札を調整しています。この依頼は、週1回の見回りです。',
+      '対応ルールには当てはまっていないが、手を入れたほうがよい KW を、さがしてください。',
+      '・見るのは、01 の「依頼の対象」が「対象（メモなし）」「対象（メモあり・再評価日なし）」の KW（合わせて ' + (o.nPick || 0) + ' 件）です。' + ((o.nBlank != null) ? '内わけ：対応欄が空欄 ' + (o.nBlank || 0) + ' 件、何もしないルール ' + (o.nOffRule || 0) + ' 件、対応欄に指示はあるが毎日の対象に入っていない ' + (o.nNotFix || 0) + ' 件。' : ''),
+      '・「対象外（当日KW分析用データで対応）」（' + (o.nToday || 0) + ' 件）は、毎日の依頼で入札を決めているので、表に入れません。「待ち（…）」（再評価日の前 ' + (o.nWait || 0) + ' 件、入札を変えて7日以内 ' + (o.nRecent || 0) + ' 件）と、ほかの「対象外（…）」も、表に入れません。数字は、くらべる材料として使ってかまいません。',
+      '・止めた KW（今は登録していない KW）は、このデータに入っていません。', '',
+      '【さがし方（大事）】',
+      '対象の KW は数が多いので、目で読むのではなく、プログラムで、対象の全部の行に、下の数え方を当ててください。数え方ごとに、当てはまった件数を出します。',
+      '1. 費用が大きいのに採算が合わない：確定30日の広告実績額が1,000円以上で、確定30日の ROAS が損益分岐 ROAS（05。空欄なら210）より低い。',
+      '2. クリックがむだになっている：確定30日と直近30日のクリック数を足して30回以上で、注文数の合計が0。',
+      '3. 下限まで下げても採算が合わない：今の入札額が40円で、確定30日と直近30日のクリック数を足して20回以上、確定30日の ROAS が損益分岐より低い（→ 登録解除の候補）。',
+      '4. 急に変わった：03 の日別で、直近7日と、その前の21日をくらべて、ROAS が半分より下がった、または CPC が1.5倍より上がった（直近7日のクリックが10回以上のものだけ）。',
+      '5. 伸ばせるのに動かしていない：確定30日の注文が3件以上で、ROAS が損益分岐の1.5倍以上あり、今の入札額が「目安CPC − 10円」より低い。',
+      '・この5つに当てはまらなくても、月別（02）を見て明らかにおかしいもの（去年の同じ月とくらべて大きく落ちた、など）があれば、「そのほか」として挙げてかまいません。',
+      '・当てはまった KW の日別（03）・月別（02）・入札の変更（04）・イベント（07）を見て、本当に手を入れるべきかを確かめてから、表に入れます。イベントの期間は数字が大きく動くので、通常の時期とは分けて見てください。',
+      '・表に入れるのは、入札の数字を変えるもの（と、登録を外すもの）だけです。「様子見」「メモだけ」の行は作らないでください。多くても15件ほどにしぼり、大事なものから並べます。', '',
+      '【データの形】',
+      '・01_KW一覧_今の状態.csv：1行＝1つの KW。今の入札額・目安CPC・判定マーク・対応・直近30日・確定30日・累計。いちばん右の「対象・対象外の理由」に、なぜ対象か（対象外か）が書いてあります。',
+      '・02_KW別_月別.csv：KW×月の合計（全期間）。03_KW別_日別_直近120日.csv：KW×日（' + (o.d0 || '') + ' 〜 ' + (o.GL || '') + '。クリックがあった日だけ行がある）。',
+      '・04＝入札の変更、05＝商品（損益分岐ROAS・区分）、06＝商品の月別、07＝イベント（スーパーSALE・お買い物マラソン）。',
+      '・金額は円、％は％の数字（210％＝210）。空欄は「データなし」で、0 とは別です。',
+      '・直近30日の売上と注文は、あとから増えます（成約の計測が720時間のため）。ROAS は、確定30日（31〜60日前）と月別を主に見てください。',
+      '・損益分岐ROAS が空欄の商品は、仮に 210％ を基準にして、利益率が分からないことを明記してください。', '',
+      '【入札の決め方】',
+      '・最初の一手は、1回だけ・小さく（入札は5円きざみが目安。下限は40円）。上げるときの上限は「目安CPC − 5円」までです。',
+      '・過去に成約の実績がある KW は、入札が40円より高いうちは、いきなり登録を外しません。入札がもう40円で、上の3に当てはまるときは、「登録解除」を提案してかまいません。',
+      '・毎日見たほうがよいもの（広告実績額が大きい・動きが大きい）は、判断根拠の最後に「注視推奨」と書きます（注視に入れるかどうかは、人が見て決めます）。', '',
+      '【作ってほしいエクセル】', 'ファイル名：' + fn + '　（この名前のとおりにしてください。どのデータの分析結果かが、名前で分かるようにするためです）　シートは次の3つです。', '',
+      '■ シート1「調整候補一覧」',
+      _axConfNoteLines('cand')[0], _axConfNoteLines('cand')[1],
+      '・1行＝入札の数字を変える KW 1つ。',
+      '・並び：同じ商品の行は続けて並べます。商品の順は、いちばん大事な行がある商品から。同じ商品の中は、大事な順。',
+      '・色：商品ごとに、行の地の色を変えます（どれもうすい色。となり合う商品はちがう色）。調整内容と推奨入札のセルだけは、下げるものはうすい赤、上げるものはうすい緑。',
+      '・列（この順）：商品管理番号／商品名／KW／調整内容／現在入札（円）／推奨入札（円）／目安CPC（円）／ADcheck用メモ（追記用）／判断根拠',
+      '・次の列は作らないでください：「実施状況」「管理」「優先度」（進捗も同じです）。',
+      '・調整内容：減額／増額テスト／登録解除 のような短い言葉。',
+      '・現在入札：01 の「現在の入札額」。推奨入札：円の整数（現在入札とちがう数字。「登録解除」は空欄）。',
+      '・判断根拠：どの数え方（1〜5・そのほか）で見つけたかを頭に書き、期間と、クリック・注文・ROAS などの数字を入れて、2〜3文で。',
+      '・ADcheck用メモ（追記用）：ADcheck のメモ欄にそのまま貼る1行。頭に、再評価する日を「年2けた-月日4けた＋再評価。」の形で書きます（再評価日は7日ほどあと。「' + reDue + '再評価。」）。そのあとに今日の日付「' + rec + '-」を付けて、根拠の数字と、やること（例：90円→80円に減額）を1〜2文で書きます。',
+      '　例：' + reDue + '再評価。' + rec + '-確定30日ROAS168%、直近30日も101%と低迷。90円→80円に減額し、成約力が残るかを確認する。',
+      '・見出しは濃い色の地に白い太字で、スクロールしても動かないよう固定。文は折り返して全部読めるように。', '',
+      '■ シート2「候補の実績」',
+      '・シート1に入れた KW だけを、シート1と同じ並びで載せます。1行＝KW × 集計期間。',
+      '・列（この順）：商品管理番号／商品名／KW／集計期間／クリック数／広告実績額（円）／注文数／広告売上（円）／ROAS／CPC（円）／CVR',
+      '・集計期間は、判断に使った期間を並べます。例：確定30日／直近30日（未確定）／イベント中／イベント後／直近7日／その前の21日。期間の名前には日付を入れます。',
+      '・上の数行に、出典（この ZIP のファイル名と、実績が何日までか）と、注意（直近は売上があとから増えること など）を書きます。', '',
+      '■ シート3「数え方ごとの件数と、足すとよいルール」',
+      '・1行＝数え方1つ（1〜5 と「そのほか」）。列（この順）：数え方／当てはまった件数／シート1に入れた件数／入れなかった理由（まとめて1〜2文）／対応ルールに足すなら',
+      '・「対応ルールに足すなら」：同じような KW を、これからは毎日の対応ルールで拾えるように、足すとよいルールを書いてください。ADcheck の対応ルールは「判定マーク」と「条件」と「出す文」でできています。条件に使えるのは、KWvol／KW割合／実績額／売上／CVR／ROAS／月クリック合計／直近3日クリック／目安／入札 だけで、どれも直近30日の数字です（例：マーク ◎、入札 = 40、月クリック合計 >= 30、ROAS < 150 → 「解除を検討」）。この条件では作れないときは、「今の条件では作れない（◯◯の数字が要る）」と書いてください。',
+      '・いちばん上に、「対象 ' + (o.nPick || 0) + ' 件の全部に、数え方を当てた」ことと、読んだ 01 の行数を書いてください。', '',
       '最後に、手を入れる KW の数と、いちばん優先するものを、短くまとめて教えてください。データに無いことは「分からない」と書き、推測で数字を作らないでください。');
   } else if (kind === 'find'){
     /* ★v1.1841★ 復活させる KW を見つける（注視に入れる KW さがしは、目視でやることにしたので外した） */
@@ -17666,7 +17794,7 @@ function _axPrompt(kind, o){
       '・今あるメモがある KW は、今あるメモを消さずに、新しい文を頭に足す形にしてください（「新しい文 / 今あるメモ」。今あるメモの頭の「YY-MMDD再評価。」は外す）。', '',
       '【調整の考え方】',
       '・実績調整＝ROAS・CVR などの成績による判断。',
-      '・目安差額調整＝入札額を「目安CPC − 5円」に合わせる（下限は40円。1〜2円だけの引き下げはしない）。',
+      '・目安差額調整＝入札額を「目安CPC − 5円」にそろえる。目標＝目安CPC − 5円（40円より下になるときは40円）。入札が目標より3円以上高ければ、目標まで下げます。1〜2円だけ高いときは何もしません。入札が目標より低いときは、この決まりでは上げません（例：目安50円・入札48円→45円に下げる。目安50円・入札46円→そのまま。目安50円・入札44円→そのまま）。判定マークが ✕ でなくても、入札が目安より低くても、同じです。KW の一覧の「目安差額調整_下げる円数」の列に数字がある KW が、これに当たります（ADcheck が計算ずみ。推奨入札＝「目安差額調整_目標入札」の列の数字）。',   /* ★v1.1865★ */
       '・区分が「撤退予定」「撤退済」の商品は、対象から外してください。',
       '・ROAS の判断は、確定30日（31〜60日前）と確定180日を主に使ってください。直近30日は、売上と注文があとから増えるので、未確定として扱ってください。',
       (kind === 'list' ? null : '・今あるメモの再評価日がまだ来ていない KW と、入札を変えたばかりの KW は、原則として見送りにしてください（「重要な見送り」に書く）。')   /* ★v1.1858★ 表示KW の対象は、再評価日が来たものだけなので、この文は出さない */,
@@ -17691,11 +17819,12 @@ function _axPrompt(kind, o){
 function _axPromptShow(kind, zipName, sum, text, po){
   window._axPrLast = po ? { kind: kind, o: po } : null;
   var m = document.getElementById('axPrModal'); if (!m){ m = document.createElement('div'); m.id = 'axPrModal'; m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9400;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto'; m.onclick = function(e){ if (e.target === m) _axPromptClose(); }; document.body.appendChild(m); }
-  var nm = ({shop:'店舗分析用データ', prod:'商品分析用データ', kw:'KW分析用データ', list:'表示KW分析用データ', find:'復活KW分析用データ', cand:'既存KW分析用データ'})[kind] || '分析用データ', _pol = _axPolicyGet(), esc = function(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+  var nm = ({shop:'店舗分析用データ', prod:'商品分析用データ', kw:'KW分析用データ', list:'表示KW分析用データ', find:'復活KW分析用データ', cand:'既存KW分析用データ', today:'当日KW分析用データ'})[kind] || '分析用データ', _pol = _axPolicyGet(), esc = function(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
   /* ★v1.1842★ 小窓を、いつも画面の中におさめる：箱をたて並びにして高さを画面に合わせ、依頼文の欄だけがのびちぢみする。「依頼文をコピー」は、いつも下に見える */
   m.innerHTML = '<div id="axPrBox" style="background:var(--surface);border-radius:12px;width:94vw;max-width:860px;box-shadow:0 8px 32px rgba(0,0,0,0.3);margin:0 auto;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column">'
     + '<div style="display:flex;align-items:flex-start;gap:10px;padding:14px 22px 8px;flex:none"><div style="flex:1"><div style="font-size:16px;font-weight:800">📦 ' + nm + 'をダウンロードしました</div>'
-    + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : kind === 'cand' ? '<b style="color:#0f766e">調整が必要な KW を見つける</b>ための依頼です。メモが無い KW と、メモに再評価日が無い KW の中から、新しく手を入れるものを、エクセル（調整候補一覧）にまとめてもらいます。再評価日が来た KW は、ここでは挙げません（<b>管理中-KW一覧 の［⏰ 再評価日が来た］→ 表示KW分析用データ</b> で調整します）。再評価日がまだ先の KW は「待ち」で、どこでも挙げません。見つかった KW は、入札を直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。注視に入れるかどうかは、目で見て決めます。' : kind === 'find' ? '<b style="color:#0f766e">復活させる KW を見つける</b>ための依頼です。止めた KW の中から、もう一度登録する価値があるものを、エクセル（復活候補一覧）にまとめてもらいます。見つかった KW は、楽天で登録し直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。すぐには戻さないものは、復活候補-KW一覧 に時期を入れておけます。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
+    + '<div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.7">ダウンロードした ZIP を GPT に添付し、下の依頼文を貼って送ってください。' + (kind === 'shop' ? '店舗全体を大きな目で分析して、傾向と改善案をチャットに書いてもらう依頼です。' : kind === 'today' ? '<b style="color:#0f766e">対応欄に指示が出ている KW の入札を、もれなく決める</b>ための依頼です（毎日）。今、商品-当日データに出ている商品の KW のうち、対応欄に指示が出ているものと、目安−5円より高いものだけを「対象」にします（対象は ADcheck が絞ります。どのルールを対象にするかは、［対応の編集］の「GPTの対象」で変えられます）。入札を変えて7日以内の KW と、再評価日がまだ先の KW は待ちます。再評価日が来た KW は <b>管理中-KW一覧 の［⏰ 再評価日が来た］→ 表示KW分析用データ</b> で調整します。'
+    : kind === 'cand' ? '<b style="color:#0f766e">対応欄には出ていないが、手を入れたほうがよい KW をさがす</b>ための依頼です（週1回の見回り）。毎日の <b>当日KW分析用データ</b>（商品-当日データ）で対応する KW は、対象から外してあります。見つかった KW は、対応ルールに穴があるしるしです。エクセルのシート3に、足すとよいルールを書いてもらうので、［対応の編集］に足すと、次からは毎日の当日KW で拾えます。' : kind === 'find' ? '<b style="color:#0f766e">復活させる KW を見つける</b>ための依頼です。止めた KW の中から、もう一度登録する価値があるものを、エクセル（復活候補一覧）にまとめてもらいます。見つかった KW は、楽天で登録し直してメモを貼ると 管理中-KW一覧 に入り、そのあとの調整はそちらの「表示KW分析用データ」で行います。すぐには戻さないものは、復活候補-KW一覧 に時期を入れておけます。' : '調整内容とメモを書いたエクセル（調整リスト）を作ってもらう依頼です。') + '依頼文は書き直せます。同じ文が、ZIP の中の「00_GPTへの依頼文.txt」にも入っています。</div></div>'
     + '<button onclick="_axPromptClose()" style="border:1px solid var(--border);background:var(--surface);border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;color:var(--text2);flex:none">✕</button></div>'
     + '<div style="padding:0 22px 6px;font-size:12.5px;line-height:1.8;flex:none">ファイル：<b style="color:#0f766e">' + esc(zipName) + '</b><br>' + esc(sum) + '</div>'
     + ((kind !== 'shop' && po) ? '<div style="padding:4px 22px 0;flex:none"><div style="font-size:11.5px;font-weight:700;color:var(--text2);margin-bottom:3px">今月の方針 <span style="font-weight:500;color:var(--text3)">（店舗分析で決めたことを1〜2行で。書くと保存され、依頼文に入ります。書きかえると依頼文を作り直すので、先に書いてください）</span></div><textarea id="axPrPol" onchange="_axPolicyChanged()" spellcheck="false" placeholder="例：今月は ◯◯ を伸ばす／△△ は ROAS 300% を下回ったら下げる" style="width:100%;box-sizing:border-box;height:46px;font-size:12.5px;line-height:1.6;padding:6px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:inherit;resize:vertical">' + esc(_pol ? _pol.text : '') + '</textarea></div>' : '')   /* ★v1.1839★ */
