@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1867</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1868</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17133,7 +17133,7 @@ function _axKwInfo(code, kw, k){
 async function _axKwDownload(btn){
   const code = decodeURIComponent(btn.dataset.c || ''), kw = decodeURIComponent(btn.dataset.k || ''); if (!code || !kw) return;
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
-  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axKwBuild(code, kw); const safe = String(kw).replace(/[\\\/:*?"<>|#&'()]/g, '').replace(/\s+/g, '_').slice(0, 40) || 'KW';
     const dir = 'ADcheck-KW分析用データ_' + _axShopId() + '_' + code + '_' + safe, zip = new JSZip();
     zip.file(dir + '/00_このKWの説明.txt', '\uFEFF' + _axKwInfo(code, kw, k));
@@ -17209,7 +17209,7 @@ function _axProdInfo(code, k){
 async function _axProdDownload(btn){
   const code = decodeURIComponent(btn.dataset.c || ''); if (!code) return;
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
-  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axProdBuild(code), dir = 'ADcheck-商品分析用データ_' + _axShopId() + '_' + code + (((productCache[code] || {}).itemNumber) ? '_' + String(productCache[code].itemNumber).replace(/[^A-Za-z0-9._-]/g, '') : ''), zip = new JSZip();
     zip.file(dir + '/00_この商品の説明.txt', '\uFEFF' + _axProdInfo(code, k));
     const _pn = ((productCache[code] || {}).manualName || (productCache[code] || {}).name || code), _po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: code + ' ' + _pn }, _pr = _axPrompt('prod', _po); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
@@ -17222,6 +17222,17 @@ async function _axProdDownload(btn){
 }
 /* ════════ ★v1.1826★ KW-全体データ／注視分-KW一覧の［メモあり］：表に出ている KW だけの分析用データ ════════ */
 /* ★v1.1848★ 今「確認済」になっている商品（商品名の行の［確認済］ボタン）。★v1.1855★ 今は、分析用データでは使っていない（確認済では省かない） */
+/* ★v1.1868★ 分析用データを作る前に、原価のデータ（在庫金額計算くん）を読みこむ。
+   原価は、個別-価格入力／個別-原価入力／個別-粗利益確認 を開いたときにだけ読みこまれていた。そのため、それらを開かずに ZIP を作ると、
+   商品ごとの利益率が出せず、損益分岐ROAS が全部の商品で空欄になっていた（個別-価格入力に数字が入っていても）。
+   読めなかったとき（このパソコンにキーが無い・つながらない）は、そのまま進む。window._axCostState に結果を残す */
+async function _axEnsureCost(){
+  try{ if (typeof _zk === 'undefined'){ window._axCostState = 'none'; return; }
+    if (!_zk.data && !_zk.needKey && !_zk.loading){ await Promise.race([ _zkLoad(false), new Promise(r => setTimeout(r, 12000)) ]); }
+    else if (_zk.loading){ for (let i = 0; i < 60 && _zk.loading; i++) await new Promise(r => setTimeout(r, 200)); }
+    try{ _pfRatesCache = {}; _pfCache = {}; }catch(e){}
+    window._axCostState = _zk.data ? 'ok' : (_zk.needKey ? 'nokey' : 'fail');
+  }catch(e){ console.warn('[ADcheck] 原価の読みこみ', e); window._axCostState = 'fail'; } }
 function _axConfSet(){ const S = new Set(); try{ Object.keys(productCache).forEach(c => { if (_isConf(c)) S.add(String(c)); }); }catch(e){} return S; }
 /* ★v1.1854★ 「確認前／確認済」の扱いを、覚えなくてよいようにする。
    ・既存KW／復活KW：対応の前に「確認前へ戻す」。ボタンを押したとき、確認済が残っていれば聞く（_axConfAsk）
@@ -17314,7 +17325,7 @@ async function _axListDownload(btn, tw){
   /* ★v1.1858★ 対象（再評価日が来た KW）が0件なら、ダウンロードせずに知らせる */
   if (!pairs.some(p => _kmCat(p[0], p[1]) === 'due')){ alert('表に、再評価日が来た KW がありません。\n\n・このボタンで調整するのは、再評価日が来た KW だけです。\n・メモなし・再評価日なしの KW は、KW-全体データ の［既存KW分析用データ］で見ます。\n・再評価日がまだ先の KW は「待ち」です。'); return; }
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
-  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axListBuild(pairs), n = new Date(), dir = 'ADcheck-表示KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + _tag + '_' + k.nKw + 'KW', zip = new JSZip();
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axListInfo(k, _lbl, _due, _tag));
     const _po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: _lbl, nKw: k.nKw, nDue: k.nDue, nWait: k.nWait, nNoDate: k.nNoDate, nConf: k.nConf, nConfProd: k.nConfProd }, _pr = _axPrompt('list', _po); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
@@ -17502,7 +17513,7 @@ async function _axTodayDownload(btn){
   const codes = ((window._kwTblCodes || {})['tbl'] || (typeof _kwTblCodes !== 'undefined' ? _kwTblCodes['tbl'] : []) || []).slice();
   if (!codes.length){ alert('商品-当日データの表に、商品が出ていません。'); return; }
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
-  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axFindBuild(codes.map(c => [c, '']), 'today');
     if (!k.nPick){ btn.textContent = o; btn.disabled = false; alert('今、表に出ている商品には、対象の KW（対応欄に指示が出ているもの・目安−5円より高いもの）がありません。\n\n・待ち：再評価日の前 ' + k.nWait + ' 件、入札を変えて7日以内 ' + k.nRecent + ' 件\n・対象外：調整の指示なし ' + k.nNoAct + ' 件、撤退の商品 ' + k.nRet + ' 件、再評価日が来た ' + k.nDue + ' 件'); return; }
     const _md = ({fix:'修正あり', fixx:'修正あり（✕）', yellow:'黄色あり', basic:'全体'})[(typeof _kwIndivTableMode !== 'undefined' ? _kwIndivTableMode : '')] || '表示中', _q = (typeof _kwIndivTableSearch !== 'undefined' ? String(_kwIndivTableSearch || '').trim() : '');
@@ -17521,7 +17532,7 @@ async function _axCandDownload(btn){
   /* ★v1.1855★ 押したときの「確認前に戻しますか？」は、やめた（ZIP を先にまとめて落とすと、対応のとちゅうで戻してしまうため） */
   const pairs = ((window._kwShown || {})[0] || []).slice();
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
-  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axFindBuild(pairs, 'cand'); if (!k.nKw){ btn.textContent = o; btn.disabled = false; alert('登録中の KW が見つかりませんでした。'); return; }
     const n = new Date(), dir = 'ADcheck-既存KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nKw + 'KW', zip = new JSZip();
     const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nC: k.nC, nTgt: k.nTgt, nOut: k.nOut, nNone: k.nNone, nNoDate: k.nNoDate, nMemoTgt: k.nNoDate, nWait: k.nWait, nDue: k.nDue, nPick: k.nPick, nDiff: k.nDiff, nRule: k.nRule, nRecent: k.nRecent, nNoAct: k.nNoAct, nRet: k.nRet, ruleTxt: k.ruleTxt, nToday: k.nToday, nBlank: k.nBlank, nOffRule: k.nOffRule, nNotFix: k.nNotFix, nConf: k.nConf, nConfProd: k.nConfProd, d0: k.d0, GL: k.GL }, _pr = _axPrompt('cand', po);
@@ -17536,7 +17547,7 @@ async function _axCandDownload(btn){
 async function _axFindDownload(btn){
   const pairs = [];   /* ★v1.1841★ 表の行は使わない（止めた KW が対象） */
   if (typeof JSZip === 'undefined'){ alert('ZIPの部品が読み込めていません。ページを再読み込みしてください。'); return; }
-  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30));
+  const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axFindBuild(pairs); if (!k.nB){ btn.textContent = o; btn.disabled = false; alert('止めた KW（注文の実績か、メモ・理由があるもの）が見つかりませんでした。'); return; }
     const n = new Date(), dir = 'ADcheck-復活KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + k.nB + 'KW', zip = new JSZip();
     const po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, nKw: k.nKw, nA: k.nA, nB: k.nB, nC: k.nC, nTgt: k.nTgt, nFull: k.nFull, nOut: k.nOut, nStop: k.nStop, d0: k.d0, GL: k.GL }, _pr = _axPrompt('find', po);
@@ -17841,7 +17852,11 @@ var _axPromptShow0 = _axPromptShow;
 _axPromptShow = function(kind){ _axPromptShow0.apply(this, arguments);
   try{ var t = _axConfNote(kind), box = document.getElementById('axPrBox'); if (!t || !box || document.getElementById('axPrConf')) return;
     var d = document.createElement('div'); d.id = 'axPrConf'; d.style.cssText = 'flex:none;margin:2px 22px 8px;padding:7px 12px;border-radius:7px;background:#fef9c3;border:1px solid #fde047;color:#713f12;font-size:12.5px;font-weight:700;line-height:1.6'; d.textContent = t;
-    box.insertBefore(d, box.children[1] || null); if (typeof _axPromptFit === 'function') _axPromptFit(); }catch(e){ console.error(e); } };
+    box.insertBefore(d, box.children[1] || null); if (typeof _axPromptFit === 'function') _axPromptFit(); }catch(e){ console.error(e); }
+  try{ var bx = document.getElementById('axPrBox'), cs = window._axCostState; if (bx && cs && cs !== 'ok' && !document.getElementById('axPrCost')){   /* ★v1.1868★ */
+    var c2 = document.createElement('div'); c2.id = 'axPrCost'; c2.style.cssText = 'flex:none;margin:2px 22px 8px;padding:6px 12px;border-radius:7px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;font-weight:700;line-height:1.6';
+    c2.textContent = '⚠ 原価のデータ（在庫金額計算くん）を読みこめませんでした' + (cs === 'nokey' ? '（このパソコンにキーがありません。個別-価格入力 を開いて、キーを入れてください）' : '') + '。この ZIP では、損益分岐ROAS が空欄になっています。';
+    bx.insertBefore(c2, bx.children[1] || null); if (typeof _axPromptFit === 'function') _axPromptFit(); } }catch(e){ console.error(e); } };
 function _axPromptCopy(){ var ta = document.getElementById('axPrTa'), msg = document.getElementById('axPrMsg'); if (!ta) return; var ok = function(){ if (msg){ msg.style.color = '#15803d'; msg.textContent = '✅ コピーしました。GPT のチャットに貼ってください。'; } }, ng = function(){ try{ ta.focus(); ta.select(); document.execCommand('copy'); ok(); }catch(e){ if (msg){ msg.style.color = '#c62828'; msg.textContent = 'コピーできませんでした。文をえらんで Ctrl+C でコピーしてください。'; } } };
   try{ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, ng); else ng(); }catch(e){ ng(); } }
 /* ★v1.1813★ 広告調整ルールの仕様書（ZIP に 00_広告調整ルール.md として入れる。対応ルールは今登録されているものをそのまま書く） */
@@ -18021,7 +18036,7 @@ async function _axDownload(){
   if (!from || !to || from > to){ msg.style.color = '#c62828'; msg.textContent = '期間を正しく指定してください。'; return; }
   if (typeof JSZip === 'undefined'){ msg.style.color = '#c62828'; msg.textContent = 'ZIPの部品が読み込めていません。ページを再読み込みしてください。'; return; }
   btn.disabled = true; const o = btn.textContent; btn.textContent = '作成中…'; msg.style.color = 'var(--text3)'; msg.textContent = '';
-  await new Promise(r => setTimeout(r, 30));
+  await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();   /* ★v1.1868★ */
   try{
     const rg = _axRange();
     /* ★v1.1809★ AI広告分析用の形で出す */
