@@ -1291,7 +1291,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1881</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1882</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13672,6 +13672,13 @@ var _KM_TG={
   exist:{ none:'対象（メモなし）', nodate:'対象（メモあり・再評価日なし）', due:'対象外（再評価日が来た・管理中-KW一覧で対応）', wait:'待ち（再評価日の前）' },
   adjust:{ none:'対象外（再評価日なし・既存KW分析用データで対応）', nodate:'対象外（再評価日なし・既存KW分析用データで対応）', due:'対象（再評価日が来た）', wait:'待ち（再評価日の前）' } };
 function _kwMgLabel(f){ return ({all:'全体',due:'再評価日が来た',wait:'待ち',nodate:'再評価日なし'})[f||_kwMgFilter]||'全体'; }   /* ★v1.1827★ ［再評価日が来た分］：メモの頭の日付が今日かそれより前の KW だけ（［メモあり］の中でさらに絞る） */
+/* ★v1.1882★ 様子見が続かない決まり（Amacheck v6.32 に合わせた）。
+   _kmLatestRec＝メモのいちばん新しい記録（頭から、最初の改行か「／」「 / 」まで）
+   _kmPrevWait＝その記録が様子見だったか（様子見などの言葉があり、「◯円→◯円」で金額がちがう変更が無い）
+   _kmRecDate＝その記録を書いた日（「MMDD-」。今日より先になるときは去年） */
+function _kmLatestRec(t){ t=String(t==null?'':t); var i=t.search(/\n|／| \/ /); return (i>=0?t.slice(0,i):t).trim(); }
+function _kmPrevWait(t){ var r=_kmLatestRec(t); if(!r) return false; if(!/様子見|維持|観察|検証|経過確認|確定待ち|据え置/.test(r)) return false; var re=/(\d+)\s*円?\s*(?:→|->|⇒)\s*(\d+)\s*円/g, m; while((m=re.exec(r))){ if(+m[1]!==+m[2]) return false; } return true; }
+function _kmRecDate(t){ var r=_kmLatestRec(t).replace(/^[\s\u3000]*(?:20)?\d{2}[-\/.]?\d{2}[-\/.]?\d{2}[\s\u3000]*再評価[。.．]?[\s\u3000]*/,'').replace(/^(?:卒業|様子見)[。.．]?[\s\u3000]*/,''); var m=r.match(/^(\d{2})(\d{2})[-‐－ー]/); if(!m) return ''; var td=_kmToday(), y=+td.slice(0,4), d=y+'-'+m[1]+'-'+m[2]; if(d>td) d=(y-1)+'-'+m[1]+'-'+m[2]; return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)?d:''; }
 function _kmToday(){ var d=new Date(), z=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
 function _kmIsDue(code,kw){ var d=_kmDueOf(code,kw); return !!d && d<=_kmToday(); }
 /* ★v1.1825★ ［メモあり］を入れたら、メモの頭の日付の早い順（昇順）にする。外したら、入れる前の並びにもどす */
@@ -17416,7 +17423,15 @@ function _axListBuild(pairs){
   const rk = { due: 0, wait: 1, nodate: 2, none: 3 };
   const r1 = r0.sort((a, c) => (rk[catOf(a)] - rk[catOf(c)]) || (catOf(a) === 'due' ? String(_kmDue(a[iMemo]) || '').localeCompare(String(_kmDue(c[iMemo]) || '')) : 0) || (ord[a[1] + '\u0001' + a[4]] - ord[c[1] + '\u0001' + c[4]]));
   const CONF = new Set() /* ★v1.1855★ 確認済では省かない。3つの ZIP を先に落として、次々に GPT へ投げられるようにする。重なりは依頼文で防ぐ */, cfP = new Set(); let nConf = 0; r1.forEach(r => { if (CONF.has(String(r[1]))){ nConf++; cfP.add(String(r[1])); } });   /* ★v1.1848★ */
-  /* ★v1.1880★ 前回の入札変更の、前と後の数字（基準ではなく、GPT が考えるための材料。GPT に日別から計算させない）。前＝変えた日の前14日／後＝変えた日の次の日から、KWデータの最新日まで */  const _GLx = (b.stat && b.stat.GL) || '', _dsh = (d, n) => { const x = _axD(d); x.setDate(x.getDate() + n); return _axYmd(x); }, _lastChg = {}; f07.rows.forEach(r => { if (r[9] !== '変更' || !r[0]) return; const id = r[2] + '\u0001' + r[5]; if (!_lastChg[id] || String(r[0]) > _lastChg[id].d) _lastChg[id] = { d: String(r[0]).slice(0, 10), a: r[6], z: r[7] }; });  const _dayBy = {}; f03.rows.forEach(r => { const id = r[2] + '\u0001' + r[5]; if (want.has(id)) (_dayBy[id] || (_dayBy[id] = [])).push(r); });  const EXH = ['前回の入札変更日','前回の変更(円)','変更後の日数(データの最新日まで)','変更前14日_クリック数','変更前14日_広告実績額','変更前14日_注文数','変更前14日_広告売上','変更前14日_ROAS(%)','変更後_クリック数','変更後_広告実績額','変更後_注文数','変更後_広告売上','変更後_ROAS(%)','1日あたりクリック_変更前','1日あたりクリック_変更後','1日あたり広告実績額_変更前','1日あたり広告実績額_変更後'];  const _r1 = x => Math.round(x * 10) / 10, exOf = r => { const id = r[1] + '\u0001' + r[4], c = _lastChg[id]; if (!c || !_GLx) return EXH.map(() => null); const b0 = _dsh(c.d, -14), b1 = _dsh(c.d, -1), a0 = _dsh(c.d, 1); const B = { cl: 0, sp: 0, od: 0, sa: 0 }, A = { cl: 0, sp: 0, od: 0, sa: 0 }; (_dayBy[id] || []).forEach(x => { const d = String(x[0]).slice(0, 10), o = (d >= b0 && d <= b1) ? B : (d >= a0 && d <= _GLx) ? A : null; if (!o) return; o.cl += (+x[9] || 0); o.sp += (+x[11] || 0); o.od += (+x[13] || 0); o.sa += (+x[14] || 0); }); const nA = Math.max(0, Math.round((_axD(_GLx) - _axD(c.d)) / 86400000));    return [c.d, (c.a == null || c.a === '' ? '?' : c.a) + '→' + (c.z == null || c.z === '' ? '?' : c.z), nA, B.cl, B.sp, B.od, B.sa, pct(B.sa, B.sp), nA > 0 ? A.cl : null, nA > 0 ? A.sp : null, nA > 0 ? A.od : null, nA > 0 ? A.sa : null, nA > 0 ? pct(A.sa, A.sp) : null, _r1(B.cl / 14), nA > 0 ? _r1(A.cl / nA) : null, Math.round(B.sp / 14), nA > 0 ? Math.round(A.sp / nA) : null]; };  add('01_対象KW_今の状態.csv', ['依頼の対象','再評価日(メモの頭の日付)'].concat(f02.header).concat(EXH), r1.map(r => [_KM_TG.adjust[catOf(r)], _kmDue(r[iMemo]) || null].concat(r).concat(exOf(r))), 1, '入っている KW の今の設定（入札額・目安CPC・判定・対応・メモ・注視・直近30日・確定30日）。いちばん右に、前回の入札変更の「前14日」と「後」の数字。依頼の対象＝「対象（再評価日が来た）」を調整する。「待ち」「対象外」は、くらべる材料。対象（再評価日の早い順）→ 待ち → 対象外 の順。1行＝KW');
+  /* ★v1.1880★ 前回の入札変更の、前と後の数字（基準ではなく、GPT が考えるための材料。GPT に日別から計算させない）。前＝変えた日の前14日／後＝変えた日の次の日から、KWデータの最新日まで */  const _GLx = (b.stat && b.stat.GL) || '', _dsh = (d, n) => { const x = _axD(d); x.setDate(x.getDate() + n); return _axYmd(x); }, _lastChg = {}; f07.rows.forEach(r => { if (r[9] !== '変更' || !r[0]) return; const id = r[2] + '\u0001' + r[5]; if (!_lastChg[id] || String(r[0]) > _lastChg[id].d) _lastChg[id] = { d: String(r[0]).slice(0, 10), a: r[6], z: r[7] }; });  const _dayBy = {}; f03.rows.forEach(r => { const id = r[2] + '\u0001' + r[5]; if (want.has(id)) (_dayBy[id] || (_dayBy[id] = [])).push(r); });  const EXH = ['前回の入札変更日','前回の変更(円)','変更後の日数(データの最新日まで)','変更前14日_クリック数','変更前14日_広告実績額','変更前14日_注文数','変更前14日_広告売上','変更前14日_ROAS(%)','変更後_クリック数','変更後_広告実績額','変更後_注文数','変更後_広告売上','変更後_ROAS(%)','1日あたりクリック_変更前','1日あたりクリック_変更後','1日あたり広告実績額_変更前','1日あたり広告実績額_変更後'];  const _r1 = x => Math.round(x * 10) / 10, exOf = r => { const id = r[1] + '\u0001' + r[4], c = _lastChg[id]; if (!c || !_GLx) return EXH.map(() => null); const b0 = _dsh(c.d, -14), b1 = _dsh(c.d, -1), a0 = _dsh(c.d, 1); const B = { cl: 0, sp: 0, od: 0, sa: 0 }, A = { cl: 0, sp: 0, od: 0, sa: 0 }; (_dayBy[id] || []).forEach(x => { const d = String(x[0]).slice(0, 10), o = (d >= b0 && d <= b1) ? B : (d >= a0 && d <= _GLx) ? A : null; if (!o) return; o.cl += (+x[9] || 0); o.sp += (+x[11] || 0); o.od += (+x[13] || 0); o.sa += (+x[14] || 0); }); const nA = Math.max(0, Math.round((_axD(_GLx) - _axD(c.d)) / 86400000));    return [c.d, (c.a == null || c.a === '' ? '?' : c.a) + '→' + (c.z == null || c.z === '' ? '?' : c.z), nA, B.cl, B.sp, B.od, B.sa, pct(B.sa, B.sp), nA > 0 ? A.cl : null, nA > 0 ? A.sp : null, nA > 0 ? A.od : null, nA > 0 ? A.sa : null, nA > 0 ? pct(A.sa, A.sp) : null, _r1(B.cl / 14), nA > 0 ? _r1(A.cl / nA) : null, Math.round(B.sp / 14), nA > 0 ? Math.round(A.sp / nA) : null]; };  /* ★v1.1882★ 様子見を選べるかを、ADcheck が決める。起点＝入札を変えた日と、前回のメモの日の、新しいほう。クリック＝起点の次の日から、最新日の XD 日前まで */
+  const XD = 3, MINC = (function(){ try{ return _ptConf().wait.c || 10; }catch(e){ return 10; } })(), _glx3 = _GLx ? _dsh(_GLx, -XD) : ''; let nPrev = 0, nCan = 0, nEnough = 0;
+  const EXH2 = ['判断の起点の日(入札を変えた日か前回のメモの日)','起点のあとのクリック数(新しい' + XD + '日を除く)','様子見を選べるか','対象・対象外の理由'];
+  const ex2Of = r => { const c = catOf(r), memo = r[iMemo], due = _kmDue(memo) || ''; if (c !== 'due') return [null, null, null, c === 'wait' ? '再評価日の前' : 'メモに再評価日が無い'];
+    const id = r[1] + '\u0001' + r[4], lc = (_lastChg[id] || {}).d || '', md = _kmRecDate(memo), base = (lc > md ? lc : md) || ''; let cl = null;
+    if (base && _glx3){ cl = 0; (_dayBy[id] || []).forEach(x => { const d = String(x[0]).slice(0, 10); if (d > base && d <= _glx3) cl += (+x[9] || 0); }); }
+    const pv = _kmPrevWait(memo); let can; if (pv){ can = '選べない（前回も様子見）'; nPrev++; } else if (cl != null && cl >= MINC){ can = '選べない（クリックが' + MINC + '回以上ある）'; nEnough++; } else { can = '選べる（クリックが' + MINC + '回に満たない）'; nCan++; }
+    return [base || null, cl, can, '再評価日 ' + (+due.slice(5, 7)) + '/' + (+due.slice(8, 10)) + ' が来た' + (pv ? '。前回も様子見（今回は結論を出す）' : '')]; };
+  add('01_対象KW_今の状態.csv', ['依頼の対象','再評価日(メモの頭の日付)'].concat(f02.header).concat(EXH).concat(EXH2), r1.map(r => [_KM_TG.adjust[catOf(r)], _kmDue(r[iMemo]) || null].concat(r).concat(exOf(r)).concat(ex2Of(r))), 1, '入っている KW の今の設定（入札額・目安CPC・判定・対応・メモ・注視・直近30日・確定30日）。いちばん右に、前回の入札変更の「前14日」と「後」の数字。依頼の対象＝「対象（再評価日が来た）」を調整する。「待ち」「対象外」は、くらべる材料。対象（再評価日の早い順）→ 待ち → 対象外 の順。1行＝KW');
   const day = f03.rows.filter(r => want.has(r[2] + '\u0001' + r[5]));
   add('02_対象KW_日別.csv', f03.header, day, 0, '対象 KW の日ごとの実績。クリックがあった日だけ行がある');
   const M = {}; day.forEach(r => { const id = r[2] + '\u0001' + r[5] + '\u0001' + String(r[0]).slice(0, 7), o = (M[id] || (M[id] = { c: r[2], num: r[3], kw: r[5], ym: String(r[0]).slice(0, 7), d: 0, cl: 0, sp: 0, od: 0, sa: 0, imp: 0, g: [], bid: null })); const cl = +r[9] || 0; if (cl > 0) o.d++; o.cl += cl; o.sp += (+r[11] || 0); o.od += (+r[13] || 0); o.sa += (+r[14] || 0); if (r[8] != null && r[8] !== '') o.imp += (+r[8] || 0); if (r[6] != null && r[6] !== '' && +r[6] > 0) o.g.push(+r[6]); if (r[7] != null && r[7] !== '') o.bid = r[7]; });
@@ -17430,7 +17445,7 @@ function _axListBuild(pairs){
   pas('05_商品別_日別_20円広告.csv', '09_商品_日別_20円広告.csv', 0, 'その商品の、KW以外（商品CPC）経由の広告');
   pas('13_商品別_月別サマリー.csv', '10_商品_月別サマリー.csv', null, 'その商品の月ごとの広告と総売上');
   pas('08_イベント施策履歴.csv', '11_イベント施策履歴.csv', 4, '店舗全体のイベント期間と、その商品のスーパーSALE参加');
-  return { b, files: out, meta, rg, nKw: r1.length, nProd: codes.size, r1, hdr: f02.header, CONF, nConf, nConfProd: cfP.size, cN, nDue: cN.due, nWait: cN.wait, nNoDate: cN.nodate + cN.none, nStopSkip, catOf };
+  return { b, files: out, meta, rg, nKw: r1.length, nProd: codes.size, r1, hdr: f02.header, CONF, nConf, nConfProd: cfP.size, cN, nDue: cN.due, nWait: cN.wait, nNoDate: cN.nodate + cN.none, nStopSkip, catOf, nPrev, nCan, nEnough, exDays: XD, minCl: MINC };
 }
 function _axListInfo(k, label, due, tag){
   const L = [], now = new Date(), ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + '（日本時間）', S = k.b.stat, H = k.hdr, ix = n => H.indexOf(n), td = _axYmd(now);
@@ -17443,7 +17458,13 @@ function _axListInfo(k, label, due, tag){
     '- 「対象（再評価日が来た）」＝メモの再評価日が、今日（' + td + '）かそれより前の KW。この依頼で調整するのは、これだけ。',
     '- 「待ち（再評価日の前）」＝再評価日がまだ先の KW。手を入れた結果を待っているところ。調整リストに入れない。くらべる材料として使ってよい。',
     '- 「対象外（再評価日なし・既存KW分析用データで対応）」＝メモに再評価日が無い KW と、注視だけでメモの無い KW。別の依頼で見るので、調整リストに入れない。くらべる材料として使ってよい。', '');   /* ★v1.1858★ */
-  L.push('■ 前回の入札変更の、前と後（01 のいちばん右の列。ADcheck が計算した）', '- 前回の入札変更日／前回の変更(円)：いちばん新しい入札の変更（例：50→60）。変更の記録が無い KW は空欄。', '- 変更前14日＝変えた日の前の14日。変更後＝変えた日の次の日から、KWデータの最新日まで（日数は「変更後の日数」の列）。変えた日そのものは、どちらにも入れていない。', '- 日数がちがうので、くらべるときは「1日あたり」の列を使う。', '- 変更後の売上と注文は、あとから増える（成約の計測が720時間）。変更後の ROAS は低めに出るので、変更後は、まずクリックと費用の変わり方を見る。', '- この列は材料で、合否の線ではない。メモに書いてあるねらいと合わせて読むこと。', '');  L.push('■ 対象のキーワード（再評価日が来たものだけ。日付の早い順）');
+  L.push('■ 前回の入札変更の、前と後（01 のいちばん右の列。ADcheck が計算した）', '- 前回の入札変更日／前回の変更(円)：いちばん新しい入札の変更（例：50→60）。変更の記録が無い KW は空欄。', '- 変更前14日＝変えた日の前の14日。変更後＝変えた日の次の日から、KWデータの最新日まで（日数は「変更後の日数」の列）。変えた日そのものは、どちらにも入れていない。', '- 日数がちがうので、くらべるときは「1日あたり」の列を使う。', '- 変更後の売上と注文は、あとから増える（成約の計測が720時間）。変更後の ROAS は低めに出るので、変更後は、まずクリックと費用の変わり方を見る。', '- この列は材料で、合否の線ではない。メモに書いてあるねらいと合わせて読むこと。', '');  L.push('■ 様子見を選べるか（01 のいちばん右の4列。ADcheck が決めた）',
+    '- 対象の KW は、毎回「入札を変える／様子見／卒業」のどれかにする。様子見は、続けて1回まで。',
+    '- 判断の起点の日＝入札を変えた日と、前回のメモを書いた日の、新しいほう。起点のあとのクリック数＝起点の次の日から、KWデータの最新日の ' + k.exDays + ' 日前まで（いちばん新しい ' + k.exDays + ' 日は、注文がまだ付ききっていないので除く）。',
+    '- 様子見を選べるか：「選べる」＝クリックが ' + k.minCl + ' 回に満たない（' + k.nCan + ' 件）。「選べない（クリックが' + k.minCl + '回以上ある）」（' + k.nEnough + ' 件）。「選べない（前回も様子見）」（' + k.nPrev + ' 件）。',
+    '- 前回も様子見＝メモのいちばん新しい記録に、様子見・維持・観察・検証・経過確認・確定待ち・据え置 のどれかの言葉があり、「◯円→◯円」の変更が無いもの。',
+    '- 卒業＝もう毎回見直さなくてよい KW。メモを「卒業。」で始めて、再評価日を付けない。次からこの依頼の対象から外れ、既存KW分析用データ（見回りの基準）と当日KW分析用データ（対応ルール）が見る。', '');
+  L.push('■ 対象のキーワード（再評価日が来たものだけ。日付の早い順）');
   k.r1.filter(r => k.catOf(r) === 'due').forEach(r => { const due = _kmDue(r[ix('メモ')]); L.push('- ' + (String(r[ix('注視フラグ')]) === '1' ? '[注視] ' : '') + due + '　' + r[1] + '　' + r[4] + '　入札 ' + (r[ix('現在の入札額')] ?? '-') + '／目安 ' + (r[ix('現在の目安CPC')] ?? '-') + '／判定 ' + (r[ix('判定マーク')] || '-') + '　メモ：' + String(r[ix('メモ')] || '').replace(/\s+/g, ' ')); });
   L.push('', '■ 入っているファイル（行数と日付の範囲は、ファイル全体から計算）', '- 00_広告調整ルール.md：この店舗の判定マーク・対応のルール。分析の前に読むこと');
   Object.keys(k.meta).forEach(n => { const m = k.meta[n]; L.push('- ' + n + '：' + m.n + ' 行' + (m.mn ? '／' + m.mn + ' 〜 ' + m.mx : '') + '　… ' + m.desc); });
@@ -17470,11 +17491,11 @@ async function _axListDownload(btn, tw){
   const o = btn.textContent; btn.disabled = true; btn.textContent = '作成中…'; await new Promise(r => setTimeout(r, 30)); await _axEnsureCost();
   try{ const k = _axListBuild(pairs), n = new Date(), dir = 'rakuten_ADcheck-表示KW分析用データ_' + _axShopId() + '_' + _axYmd(n).replace(/-/g, '') + '_' + _tag + '_' + k.nKw + 'KW', zip = new JSZip();
     zip.file(dir + '/00_このデータの説明.txt', '\uFEFF' + _axListInfo(k, _lbl, _due, _tag));
-    const _po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: _lbl, nKw: k.nKw, nDue: k.nDue, nWait: k.nWait, nNoDate: k.nNoDate, nConf: k.nConf, nConfProd: k.nConfProd }, _pr = _axPrompt('list', _po); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
+    const _po = { zip: dir + '.zip', from: k.rg.mn, to: k.rg.mx, label: _lbl, nKw: k.nKw, nDue: k.nDue, nWait: k.nWait, nNoDate: k.nNoDate, nConf: k.nConf, nConfProd: k.nConfProd, nPrev: k.nPrev, nCan: k.nCan, nEnough: k.nEnough, exDays: k.exDays, minCl: k.minCl }, _pr = _axPrompt('list', _po); zip.file(dir + '/00_GPTへの依頼文.txt', '\uFEFF' + _pr);   /* ★v1.1833★ */ zip.file(dir + '/00_広告調整ルール.md', '\uFEFF' + _axRulesMd(k.b));
     k.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
     const blob = await zip.generateAsync({ type:'blob', compression:'DEFLATE', compressionOptions:{ level:6 } });
     const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-    try{ _axPromptShow('list', dir + '.zip', _lbl + '　・対象＝再評価日が来た ' + k.nDue + ' 件／待ち ' + k.nWait + ' 件・再評価日なし ' + k.nNoDate + ' 件は対象外　・KW×日 ' + k.meta['02_対象KW_日別.csv'].n + ' 行　・期間 ' + k.rg.mn + ' 〜 ' + k.rg.mx, _pr, _po); }catch(e){ console.error(e); }
+    try{ _axPromptShow('list', dir + '.zip', _lbl + '　・対象＝再評価日が来た ' + k.nDue + ' 件（様子見を選べる ' + k.nCan + '・選べない ' + (k.nEnough + k.nPrev) + '。うち前回も様子見 ' + k.nPrev + '）／待ち ' + k.nWait + ' 件・再評価日なし ' + k.nNoDate + ' 件は対象外　・KW×日 ' + k.meta['02_対象KW_日別.csv'].n + ' 行　・期間 ' + k.rg.mn + ' 〜 ' + k.rg.mx, _pr, _po); }catch(e){ console.error(e); }
     btn.textContent = '✅ 保存しました'; setTimeout(() => { btn.textContent = o; btn.disabled = false; }, 1800);
   }catch(e){ console.error(e); btn.textContent = o; btn.disabled = false; alert('分析用データを作れませんでした：' + (e && e.message ? e.message : e)); }
 }
@@ -17937,7 +17958,7 @@ function _axPrompt(kind, o){
       (kind === 'list') ? '【対象】01 の「依頼の対象」の列で、KW を分けてあります（ADcheck が、メモと今日の日付で決めたものです）。' : null,
       (kind === 'list') ? ('・「対象（再評価日が来た）」（' + (o.nDue || 0) + ' 件）：調整するのは、これだけです。メモを読んで、前に手を入れたあと数字がどう変わったかを見て、次の手（さらに下げる・上げる・元にもどす・登録を外す・入札はそのまま続ける）を決めてください。') : null,
       (kind === 'list') ? '・調整リスト（シート1）に入れるのは、入札の数字を変えるもの（と、登録を外すもの）だけです。「様子見」「メモだけ」の行は、調整リストに作らないでください。' : null,
-      (kind === 'list') ? '・入札はそのまま続ける KW は、シート2の「入札は変えない KW」の表に、KW ごとに1行で書いてください（下の【エクセルの形】のとおり）。再評価日が来たままにしないために、次の再評価日を決めるためです。' : null,   /* ★v1.1864★ */
+      (kind === 'list') ? '・入札を変えない KW は、「様子見」か「卒業」のどちらかに決めて、シート2の「入札は変えない KW」の表に、KW ごとに1行で書いてください（下の【エクセルの形】【様子見の決まり】のとおり）。対象の KW は、1つ残らず、シート1か、この表のどちらかに入れます。' : null,   /* ★v1.1864★ */
       (kind === 'list' && o.nWait) ? ('・「待ち（再評価日の前）」（' + o.nWait + ' 件）：調整リストにも「重要な見送り」にも入れません。くらべる材料として使ってかまいません。') : null,
       (kind === 'list' && o.nNoDate) ? ('・「対象外（再評価日なし・既存KW分析用データで対応）」（' + o.nNoDate + ' 件）：別の依頼で見るので、入れません。くらべる材料として使ってかまいません。') : null,
       (kind === 'list') ? '' : null,
@@ -17954,7 +17975,7 @@ function _axPrompt(kind, o){
       '■ シート2「判断根拠・確認」',
       '・調整する KW ごとの判断根拠（どのファイルのどの数字を見たか。' + f1 + ' の判定マークと対応ルール、確定30日・確定180日・直近30日、イベント中とその後、入札を変えた前と後）。',
       '・「重要な見送り」（調整しないが、理由を残しておきたい KW。方針と見送り理由）。',
-      (kind === 'list') ? '・「入札は変えない KW」（対象（再評価日が来た）のうち、入札はそのまま続けるもの。列：商品管理番号／商品名／KW／現在入札／次の再評価日／ADcheck用メモ／ひとことの理由）。ADcheck用メモは、頭を次の再評価日にした1行（例：' + (function(){ var z=function(n){ return (n<10?'0':'')+n; }, rd=new Date(td.getTime()+7*86400000); return String(rd.getFullYear()).slice(2)+'-'+z(rd.getMonth()+1)+z(rd.getDate())+'再評価。'+z(td.getMonth()+1)+z(td.getDate()); })() + '-ROAS は安定。入札はそのままで、もう少し見る）。1つも無ければ「なし」と書きます。' : null,   /* ★v1.1864★ */
+      (kind === 'list') ? '・「入札は変えない KW」（対象（再評価日が来た）のうち、入札を変えないもの。列：商品管理番号／商品名／KW／区分／現在入札／次の再評価日／ADcheck用メモ／ひとことの理由）。区分は「様子見」か「卒業」。次の再評価日は、様子見は今日の7日あと、卒業は空欄です。表のすぐ上に、1行で「対象 ' + (o.nDue || 0) + ' 件＝入札を変える ◯ 件＋様子見 ◯ 件＋卒業 ◯ 件」と書いてください（3つを足すと、対象の件数と同じになります）。1つも無ければ「なし」と書きます。' : null,   /* ★v1.1864★ ★v1.1882★ */
       '・ファイル照合（各 CSV の、説明ファイルに書いてある行数と、実際に読んだ行数、最初の日・最後の日）。', '',
       '【ADcheck用メモの書き方】',
       '・ADcheck のメモ欄に、そのまま貼れる1行にしてください。',
@@ -17962,7 +17983,18 @@ function _axPrompt(kind, o){
       '・頭＝次に見直す日を「YY-MMDD再評価。」（年2けた-月日4けた）。再評価日の列と同じ日にします。',
       '・そのあと＝書いた日を「MMDD-」（月日4けた＋ハイフン。今日の日付）、根拠の数字、やったこと（◯円→◯円）、ねらい。',
       '・今あるメモがある KW は、今あるメモを消さずに、新しい文を頭に足す形にしてください（「新しい文 / 今あるメモ」。今あるメモの頭の「YY-MMDD再評価。」は外す）。', '',
-      (kind === 'list') ? '【再評価の決まりごと】' : null,      (kind === 'list') ? '対象の KW は、人がメモを書いて「この日にもう一度見る」と決めたものです。数字の線で機械的に分けず、メモのねらいと数字を合わせて、1件ずつ判断してください。考える順番は、次のとおりです。' : null,      (kind === 'list') ? '1. まず、メモに書いてあるねらい（なぜその入札にしたか、何を待っていたか）が、達成できたかを見ます。' : null,      (kind === 'list') ? '2. 前と後の数字は、01 のいちばん右の列（前回の入札変更日〜1日あたり広告実績額_変更後）を使ってください。ADcheck が計算してあります。日別から自分で計算し直す必要はありません。日数がちがうので「1日あたり」でくらべます。' : null,      (kind === 'list') ? '3. 上げたのに、クリックが増えていない → もう一度は上げません。元にもどすか、登録を外す候補にします。' : null,      (kind === 'list') ? '4. 上げてクリックは増えたが、採算が合わない → 下げます。' : null,      (kind === 'list') ? '5. 下限（40円）まで下げても、採算が合わない → 登録を外す候補にします。' : null,      (kind === 'list') ? '6. うまくいっている → 入札はそのまま続けます（シート2の「入札は変えない KW」）。次の再評価日は、先に延ばします。もう見張らなくてよいと考えるときは、「管理から外してよい」と、ひとことに書いてください。' : null,      (kind === 'list') ? '・変更後の売上と注文は、あとから増えます。変更後の ROAS だけで「採算が合わない」と決めないでください。変更後の日数が短いとき（めやす：14日より短い）は、確定30日・確定180日の ROAS も合わせて見ます。' : null,      (kind === 'list') ? '・変更の記録が無い KW（前と後の列が空欄）は、メモと、確定30日・月別の数字で判断します。' : null,      (kind === 'list') ? '・上の順番とちがう判断をしたときは、判断根拠に理由を書いてください。' : null,      (kind === 'list') ? '' : null,      '【調整の考え方】',
+      (kind === 'list') ? '【再評価の決まりごと】' : null,      (kind === 'list') ? '対象の KW は、人がメモを書いて「この日にもう一度見る」と決めたものです。数字の線で機械的に分けず、メモのねらいと数字を合わせて、1件ずつ判断してください。考える順番は、次のとおりです。' : null,      (kind === 'list') ? '1. まず、メモに書いてあるねらい（なぜその入札にしたか、何を待っていたか）が、達成できたかを見ます。' : null,      (kind === 'list') ? '2. 前と後の数字は、01 のいちばん右の列（前回の入札変更日〜1日あたり広告実績額_変更後）を使ってください。ADcheck が計算してあります。日別から自分で計算し直す必要はありません。日数がちがうので「1日あたり」でくらべます。' : null,      (kind === 'list') ? '3. 上げたのに、クリックが増えていない → もう一度は上げません。元にもどすか、登録を外す候補にします。' : null,      (kind === 'list') ? '4. 上げてクリックは増えたが、採算が合わない → 下げます。' : null,      (kind === 'list') ? '5. 下限（40円）まで下げても、採算が合わない → 登録を外す候補にします。' : null,      (kind === 'list') ? '6. うまくいっている → 卒業にします（下の【様子見の決まり】）。' : null,      (kind === 'list') ? '・変更後の売上と注文は、あとから増えます。変更後の ROAS だけで「採算が合わない」と決めないでください。変更後の日数が短いとき（めやす：14日より短い）は、確定30日・確定180日の ROAS も合わせて見ます。' : null,      (kind === 'list') ? '・変更の記録が無い KW（前と後の列が空欄）は、メモと、確定30日・月別の数字で判断します。' : null,      (kind === 'list') ? '・上の順番とちがう判断をしたときは、判断根拠に理由を書いてください。' : null,      (kind === 'list') ? '' : null,      (kind === 'list') ? '【様子見の決まり】（同じ KW が、いつまでも様子見のままにならないようにします）' : null,
+      (kind === 'list') ? '・対象の KW は、毎回「入札を変える」「様子見」「卒業」のどれかにします。' : null,
+      (kind === 'list') ? ('・様子見を選べるかどうかは、ADcheck が決めてあります。01 の「様子見を選べるか」の列を見てください（選べる ' + (o.nCan || 0) + ' 件・選べない ' + ((o.nEnough || 0) + (o.nPrev || 0)) + ' 件）。') : null,
+      (kind === 'list') ? ('　- 「選べる」＝起点（入札を変えた日か、前回のメモの日）のあとのクリックが、いちばん新しい ' + (o.exDays || 3) + ' 日を除いて ' + (o.minCl || 10) + ' 回に満たない KW。数字が足りないので、様子見にしてかまいません（変える・卒業を選んでもかまいません）。') : null,
+      (kind === 'list') ? ('　- 「選べない（クリックが' + (o.minCl || 10) + '回以上ある）」＝判断できるだけのクリックがあります。変える（下げる・上げる・元にもどす・登録を外す）か、卒業かを決めてください。') : null,
+      (kind === 'list') ? ('　- 「選べない（前回も様子見）」' + ((o.nPrev || 0) > 0 ? '（' + o.nPrev + ' 件）' : '') + '＝様子見は、続けて1回までです。今ある数字で、変えるか、卒業かを決めてください。クリックが少なすぎて決められないものは、卒業にします（見回りの基準が、あとで拾います）。') : null,
+      (kind === 'list') ? ('・「売上がまだ出そろっていないから」だけを理由に、様子見にしないでください。いちばん新しい ' + (o.exDays || 3) + ' 日を除いた数字で判断します。') : null,
+      (kind === 'list') ? ('・様子見のメモは、今日の記録を「様子見。」で始めて、次回の決め方を数字で書きます。例：「' + (function(){ var z=function(n){ return (n<10?'0':'')+n; }, rd=new Date(td.getTime()+7*86400000); return {r:String(rd.getFullYear()).slice(2)+'-'+z(rd.getMonth()+1)+z(rd.getDate())+'再評価。', t:z(td.getMonth()+1)+z(td.getDate())}; })().r + (function(){ var z=function(n){ return (n<10?'0':'')+n; }, rd=new Date(td.getTime()+7*86400000); return {r:String(rd.getFullYear()).slice(2)+'-'+z(rd.getMonth()+1)+z(rd.getDate())+'再評価。', t:z(td.getMonth()+1)+z(td.getDate())}; })().t + '-様子見。変更後は18クリック0件で判断できない。次回、変更後が' + (o.minCl || 10) + 'クリック以上でROAS◯%未満なら44円→40円に減額、以上なら卒業。」') : null,
+      (kind === 'list') ? ('・卒業＝もう毎回見直さなくてよい、という意味です。メモは再評価日を付けずに、必ず「卒業。」の字で始めます。例：「卒業。' + (function(){ var z=function(n){ return (n<10?'0':'')+n; }, rd=new Date(td.getTime()+7*86400000); return {r:String(rd.getFullYear()).slice(2)+'-'+z(rd.getMonth()+1)+z(rd.getDate())+'再評価。', t:z(td.getMonth()+1)+z(td.getDate())}; })().t + '-確定30日ROAS420%で安定。60円のまま、見回りにまかせる。」（数字で始めると、ADcheck が日付と読んでしまいます。再評価日が無くなるので、次からこの依頼の対象になりません。数字がおかしくなったら、見回りの基準と対応ルールが拾います）') : null,
+      (kind === 'list') ? '・入札を変える KW のメモは、今までどおり、頭を次の再評価日（今日の7日あと）にします。' : null,
+      (kind === 'list') ? '' : null,
+      '【調整の考え方】',
       '・実績調整＝ROAS・CVR などの成績による判断。',
       '・目安差額調整＝入札額を「目安CPC − 5円」にそろえる。目標＝目安CPC − 5円（40円より下になるときは40円）。入札が目標より3円以上高ければ、目標まで下げます。1〜2円だけ高いときは何もしません。入札が目標より低いときは、この決まりでは上げません（例：目安50円・入札48円→45円に下げる。目安50円・入札46円→そのまま。目安50円・入札44円→そのまま）。判定マークが ✕ でなくても、入札が目安より低くても、同じです。KW の一覧の「目安差額調整_下げる円数」の列に数字がある KW が、これに当たります（ADcheck が計算ずみ。推奨入札＝「目安差額調整_目標入札」の列の数字）。',   /* ★v1.1865★ */
       '・区分が「撤退予定」「撤退済」の商品は、対象から外してください。',
