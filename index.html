@@ -1284,7 +1284,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1874</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1876</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -17317,9 +17317,9 @@ var _PT_DEF=[
   {id:'loss',  n:'①', t:'費用が大きいのに採算が合わない', d:'確定30日の広告実績額が {a} 円以上で、確定30日の ROAS が損益分岐より低い', p:{a:1000}},
   {id:'waste', n:'②', t:'クリックがむだになっている', d:'確定30日＋直近30日のクリックが {a} 回以上で、注文が 0', p:{a:30}},
   {id:'floor', n:'③', t:'下限まで下げても採算が合わない', d:'入札が40円以下で、確定30日＋直近30日のクリックが {a} 回以上、確定30日の ROAS が損益分岐より低い（登録解除の候補）', p:{a:20}},
-  {id:'shift', n:'④', t:'急に変わった', d:'直近 {a} 日が、その前の {b} 日とくらべて、ROAS が {c} ％以下に下がった、または CPC が {d} ％以上に上がった（直近のクリックが {e} 回以上）', p:{a:7,b:21,c:50,d:150,e:10}},
+  {id:'shift', n:'④', t:'急に変わった', d:'直近 {a} 日が、その前の {b} 日とくらべて、ROAS が {c} ％以下に下がった、または CPC が {d} ％以上に上がった（左の「直近」の日数の間に、クリックが {e} 回以上あるものだけ）', p:{a:7,b:21,c:50,d:150,e:10}},
   {id:'grow',  n:'⑤', t:'伸ばせるのに動かしていない', d:'確定30日の注文が {a} 件以上で、ROAS が損益分岐の {b} ％以上、入札が「目安CPC − {c} 円」より低い', p:{a:3,b:150,c:10}},
-  {id:'stale', n:'⑥', t:'長く入札を変えていない', d:'最後に入札を変えてから {a} 日以上（変えた記録が無いものは、最初の記録の日から）で、直近30日の広告実績額が {b} 円以上', p:{a:60,b:3000}},
+  {id:'stale', n:'⑥', t:'長く入札を変えていない', d:'最後に入札を変えてから {a} 日以上（変えた記録が無いものは、最初の記録の日から）で、直近30日の広告実績額が {b} 円以上（入札が {c} 円以下で、目安CPCが {d} 円以下のものは出さない）', p:{a:60,b:3000,c:40,d:45}}   /* ★v1.1876★ 下限の近くで、もう動かしようが無い KW は出さない */,
   {id:'stop',  n:'⑦', t:'売れていたのに注文が止まった', d:'確定30日の注文が {a} 件以上あったのに、直近 {b} 日は、クリックが {c} 回以上あって注文が 0', p:{a:3,b:14,c:10}},
   {id:'fade',  n:'⑧', t:'クリックが大きく減った', d:'確定30日のクリックが {a} 回以上あったのに、直近30日のクリックがその {b} ％以下で、入札が目安CPCより低い', p:{a:30,b:50}}
 ];
@@ -17338,7 +17338,7 @@ function _ptEval(conf,v){ var out=[], C=conf.c, be=v.be, c60=(v.cS||0)+(v.c30||0
   if(on('shift')){ var q=P('shift'), A=v.w(q.a-1,0), B=v.w(q.a+q.b-1,q.a); if(A.cl>=q.e && B.cl>0){ var rA=A.sp>0?A.sa/A.sp*100:null, rB=B.sp>0?B.sa/B.sp*100:null, cA=A.sp/A.cl, cB=B.sp/B.cl;
       if((rA!=null&&rB!=null&&rB>0&&rA<=rB*q.c/100) || (cB>0&&cA>=cB*q.d/100)) out.push('shift'); } }
   if(on('grow')  && (v.oS||0)>=P('grow').a && rS!=null && rS>=be*P('grow').b/100 && v.bid!=null && v.gui!=null && v.bid<v.gui-P('grow').c) out.push('grow');
-  if(on('stale') && v.chgDays!=null && v.chgDays>=P('stale').a && (v.s30||0)>=P('stale').b) out.push('stale');
+  if(on('stale') && v.chgDays!=null && v.chgDays>=P('stale').a && (v.s30||0)>=P('stale').b && !(v.bid!=null && v.gui!=null && v.bid<=P('stale').c && v.gui<=P('stale').d)) out.push('stale');
   if(on('stop')){ var q2=P('stop'), W=v.w(q2.b-1,0); if((v.oS||0)>=q2.a && W.cl>=q2.c && W.od===0) out.push('stop'); }
   if(on('fade')  && (v.cS||0)>=P('fade').a && (v.c30||0)<=(v.cS||0)*P('fade').b/100 && v.bid!=null && v.gui!=null && v.bid<v.gui) out.push('fade');
   return out; }
