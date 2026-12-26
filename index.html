@@ -1013,6 +1013,15 @@ nav.tab-sub-row.tab-sub-row-2{padding-top:2px;row-gap:2px}   /* ★v1.1699★ 2�
 .form-group select { width: 100%; padding: 8px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; background: var(--surface2); color: var(--text); outline: none; cursor: pointer; }
 .form-group input[type=text], .form-group input[type=date] { width: 100%; padding: 8px 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; background: var(--surface2); color: var(--text); outline: none; }
 .form-group input:focus { border-color: var(--red); background: var(--surface); }
+/* ★v1.1884★ 日付の入力は、いつも「2026/12/26」の並びにする（ブラウザの言葉の設定で 月/日/年 にならないように）。文字の入力＋右はしのカレンダーのボタン */
+.cal-df { position: relative; display: block; }
+.cal-df.inl { display: inline-block; width: 128px; vertical-align: middle; }
+.cal-df input[type=text] { width: 100%; padding-right: 30px; font-variant-numeric: tabular-nums; }
+.cal-df.inl input[type=text] { font-size: 12px; padding: 4px 28px 4px 7px; border: 1px solid #0f766e; border-radius: 5px; font-family: inherit; background: #fff; color: var(--text); outline: none; }
+.cal-df input[type=date], .form-group .cal-df input[type=date] { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; min-width: 0; padding: 0; border: none; background: transparent; color: transparent; outline: none; cursor: pointer; }
+.cal-df input[type=date]::-webkit-datetime-edit { display: none; }
+.cal-df input[type=date]::-webkit-calendar-picker-indicator { margin: 0; padding: 2px; cursor: pointer; opacity: .65; }
+.cal-df input.bad { border-color: #dc2626 !important; background: #fef2f2 !important; }
 
 /* ── Edit Button ── */
 .edit-btn { opacity: 0; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border: 1px solid var(--border2); border-radius: 4px; background: var(--surface); color: var(--text3); font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity 0.15s; z-index: 1; padding: 0; }
@@ -1291,7 +1300,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1882</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1884</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -2169,11 +2178,11 @@ _adcMark('script');
       <div class="add-event-row" style="grid-template-columns:1fr 1fr 1.3fr">
         <div class="form-group">
           <label>開始日</label>
-          <input type="date" id="evStartDate">
+          <span class="cal-df"><input type="text" id="evStartDateT" placeholder="2026/12/26" inputmode="numeric" autocomplete="off" oninput="_calDfT(this,'evStartDate',0)" onblur="_calDfT(this,'evStartDate',1)"><input type="date" id="evStartDate" tabindex="-1" title="カレンダーから選ぶ" onchange="_calDfD(this)"></span>
         </div>
         <div class="form-group">
           <label>終了日</label>
-          <input type="date" id="evEndDate">
+          <span class="cal-df"><input type="text" id="evEndDateT" placeholder="2026/12/26" inputmode="numeric" autocomplete="off" oninput="_calDfT(this,'evEndDate',0)" onblur="_calDfT(this,'evEndDate',1)"><input type="date" id="evEndDate" tabindex="-1" title="カレンダーから選ぶ" onchange="_calDfD(this)"></span>
         </div>
         <div class="form-group">
           <label>イベント名</label>
@@ -21930,11 +21939,13 @@ function renderEventList() {
     return '<tr>'
       + '<td style="width:1%"><div class="ev-name"><span class="event-color-dot" style="background:'+mt.color+'"></span>'+esc(ev.label)+'</div></td>'
       + '<td style="width:1%"><span class="ev-short" style="background:'+mt.color+'">'+esc(mt.short)+'</span></td>'
-      + '<td style="width:1%"><span class="ev-dates">'+yr+_calMd(ev.start)+' 〜 '+_calMd(ev.end)+'</span><span class="ev-days">('+n+'日間)</span></td>'
+      + '<td style="width:1%;white-space:nowrap"><span class="ev-dates">'+yr+_calMd(ev.start)+' 〜 '+_calMd(ev.end)+'</span><span class="ev-days">('+n+'日間)</span>'+(_calEditIdx===x.i?'':' <button class="event-del-btn" onclick="_calEditStart('+x.i+')" title="開始日・終了日を直します" style="padding:2px 6px;margin-left:2px">✎ 直す</button>')+'</td>'   /* ★v1.1883★ */
       + '<td style="width:1%">'+st+'</td>'
       + '<td class="ev-note">'+ssNote(x,isPast,I)+ov+'</td>'
       + '<td style="width:1%;text-align:right;white-space:nowrap">'+(canExp?'<button class="event-del-btn ev-exp-btn'+(isOpen?' on':'')+'" onclick="_calSsToggle(\''+I.key+'\')" title="商品ごとの SS％ の一覧を'+(isOpen?'閉じます':'開きます')+'">'+(isOpen?'▲ 閉じる':'▼ 展開')+'</button> ':'')+'<button class="event-del-btn" onclick="deleteCalEvent('+x.i+')">削除</button></td>'
-      + '</tr>' + (isOpen ? ssExp(I) : '');
+      + '</tr>'
+      + (_calEditIdx===x.i ? '<tr><td colspan="6" style="background:#f0fdfa;border:1px solid #99f6e4;padding:8px 12px"><span style="font-size:12px;font-weight:700;color:#0f766e;margin-right:10px">日付を直す</span><span style="font-size:11.5px;color:var(--text2)">開始日</span> <span class="cal-df inl" style="margin-right:8px"><input type="text" id="calEdST" value="'+esc(ev.start.replace(/-/g,'/'))+'" placeholder="2026/12/26" inputmode="numeric" autocomplete="off" oninput="_calDfT(this,\'calEdS\',0)" onblur="_calDfT(this,\'calEdS\',1)"><input type="date" id="calEdS" value="'+esc(ev.start)+'" tabindex="-1" title="カレンダーから選ぶ" onchange="_calDfD(this)"></span><span style="font-size:11.5px;color:var(--text2)">終了日</span> <span class="cal-df inl" style="margin-right:10px"><input type="text" id="calEdET" value="'+esc(ev.end.replace(/-/g,'/'))+'" placeholder="2026/12/26" inputmode="numeric" autocomplete="off" oninput="_calDfT(this,\'calEdE\',0)" onblur="_calDfT(this,\'calEdE\',1)"><input type="date" id="calEdE" value="'+esc(ev.end)+'" tabindex="-1" title="カレンダーから選ぶ" onchange="_calDfD(this)"></span><button class="event-del-btn" onclick="_calEditSave('+x.i+')" style="border-color:#0f766e;background:#0f766e;color:#fff;font-weight:700;padding:4px 12px">保存</button> <button class="event-del-btn" onclick="_calEditCancel()" style="padding:4px 10px">やめる</button><span id="calEdMsg" style="font-size:11.5px;color:#b91c1c;margin-left:10px"></span></td></tr>' : '')   /* ★v1.1883★ 直すための行 */
+      + (isOpen ? ssExp(I) : '');
   };
   const up = items.filter(x => x.ev.end >= today).sort((a,b) => a.ev.start.localeCompare(b.ev.start) || a.ev.end.localeCompare(b.ev.end));
   const past = items.filter(x => x.ev.end < today).sort((a,b) => b.ev.start.localeCompare(a.ev.start));
@@ -21968,8 +21979,8 @@ function addCalendarEvent() {
   const color = _t ? _t.color : document.getElementById('evColor').value;
   const status = document.getElementById('evFormStatus');
 
-  if (!start) { status.textContent = '開始日を入力してください'; return; }
-  if (!end)   { status.textContent = '終了日を入力してください'; return; }
+  if (!start) { status.textContent = String((document.getElementById('evStartDateT')||{}).value||'').trim() ? '開始日が読めません（例：2026/12/26）' : '開始日を入力してください'; return; }
+  if (!end)   { status.textContent = String((document.getElementById('evEndDateT')||{}).value||'').trim() ? '終了日が読めません（例：2026/12/26）' : '終了日を入力してください'; return; }
   if (end < start) { status.textContent = '終了日は開始日以降にしてください'; return; }
   if (!label) { status.textContent = 'イベント名を選んでください'; return; }
 
@@ -21978,12 +21989,40 @@ function addCalendarEvent() {
   // フォームをリセット
   document.getElementById('evStartDate').value = '';
   document.getElementById('evEndDate').value = '';
+  ['evStartDateT','evEndDateT'].forEach(function(id){ var t=document.getElementById(id); if(t){ t.value=''; t.classList.remove('bad'); } });   /* ★v1.1884★ */
   document.getElementById('evLabel').selectedIndex = 0; _calEvSyncColor();
   status.textContent = '';
   renderEventList();
 }
 
+/* ★v1.1883★ 登録したイベントの日付を、あとから直す。
+   ・開始日が変わるとき：KW の「外した理由」の復活時期（rv='ev:開始日'）が、このイベントを指しているものは、新しい開始日に書きかえる（つながりが切れないように）
+   ・スーパーSALEで、開始日の「年・月」が変わるとき：SS の保存した記録は年・月でつながっているので、前の年・月のまま残る。押す前に知らせる */
+/* ★v1.1884★ 日付の入力（文字）。「2026/12/26」「2026-12-26」「20261226」「2026.12.26」「2026年12月26日」「12/26」（年が無いときは今年）を読む。
+   _calDfT＝文字が変わったら、となりのカレンダー（本当の値を持っている）に入れる。fin=1（入力を出たとき）は、文字を「2026/12/26」の形に直す。読めないときは赤くする
+   _calDfD＝カレンダーで選んだら、文字に入れる */
+function _calDfParse(v){ v=String(v||'').trim().replace(/[０-９]/g,function(c){ return String.fromCharCode(c.charCodeAt(0)-65248); }).replace(/[／．。年月]/g,'/').replace(/日/g,'').replace(/[.\-]/g,'/'); if(!v) return ''; var m=v.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/)||v.match(/^(\d{4})(\d{2})(\d{2})$/), y, mo, d;
+  if(m){ y=+m[1]; mo=+m[2]; d=+m[3]; } else { m=v.match(/^(\d{1,2})\/(\d{1,2})$/); if(!m) return null; y=new Date().getFullYear(); mo=+m[1]; d=+m[2]; }
+  var dt=new Date(y,mo-1,d); if(!(y>=2000&&y<=2100)||dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d) return null; return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function _calDfT(t,id,fin){ var d=document.getElementById(id); if(!d) return; var r=_calDfParse(t.value); if(r){ d.value=r; t.classList.remove('bad'); if(fin) t.value=r.replace(/-/g,'/'); } else { d.value=''; t.classList.toggle('bad', !!fin && r===null); } }
+function _calDfD(d){ var t=document.getElementById(d.id+'T'); if(t){ t.value=d.value?d.value.replace(/-/g,'/'):''; t.classList.remove('bad'); } }
+var _calEditIdx=-1;
+function _calEditStart(i){ _calEditIdx=i; var y=String((calEvents[i]||{}).start||'').slice(0,4), td=_calTodayStr(); if(calEvents[i]&&calEvents[i].end<td) _calPastOpen[y]=true; renderEventList(); try{ var t=document.getElementById('calEdST'); t.focus(); t.select(); }catch(e){} }
+function _calEditCancel(){ _calEditIdx=-1; renderEventList(); }
+function _calEditSave(i){ var ev=calEvents[i]; if(!ev){ _calEditCancel(); return; }
+  var s=(document.getElementById('calEdS')||{}).value||'', e=(document.getElementById('calEdE')||{}).value||'', msg=document.getElementById('calEdMsg'), say=function(t){ if(msg) msg.textContent=t; };
+  var _bad=function(id){ var t=document.getElementById(id); return !!(t&&String(t.value||'').trim()); }; if(!s){ say(_bad('calEdST')?'開始日が読めません（例：2026/12/26）':'開始日を入れてください'); return; } if(!e){ say(_bad('calEdET')?'終了日が読めません（例：2026/12/26）':'終了日を入れてください'); return; } if(e<s){ say('終了日は、開始日と同じか、あとの日にしてください'); return; }
+  if(s===ev.start&&e===ev.end){ _calEditCancel(); return; }
+  var old=ev.start, mt=_calEvMeta(ev);
+  if(mt.short==='SS'&&old.slice(0,7)!==s.slice(0,7)){ var nRec=0; try{ nRec=_ssHistAll().filter(function(r){ return r&&r.key===old.slice(0,7); }).length; }catch(_e){}
+    if(nRec>0&&!confirm('このスーパーSALEには、保存した記録が '+nRec+' 件あります。\n記録は「'+old.slice(0,7).replace('-','年')+'月」のものとして残り、新しい月（'+s.slice(0,7).replace('-','年')+'月）の行には出なくなります。\n\nそれでも日付を直しますか？')) return; }
+  ev.start=s; ev.end=e;
+  var nRv=0; if(old!==s&&!calEvents.some(function(x,k){ return k!==i&&x&&x.start===old; })){ try{ Object.keys(productCache||{}).forEach(function(c){ if(c==='__global__') return; var ko=productCache[c]&&productCache[c].kwOff; if(!ko) return; Object.keys(ko).forEach(function(k){ if(ko[k]&&ko[k].rv==='ev:'+old){ ko[k].rv='ev:'+s; nRv++; } }); }); }catch(_e){}
+    if(nRv>0){ try{ saveProductCache(); }catch(_e){} try{ clearTimeout(window._calRvSaveT); window._calRvSaveT=setTimeout(function(){ Promise.resolve().then(function(){ return saveProductCacheToGitHub(); }).catch(function(er){ console.warn('[ADcheck] 復活時期の保存（GitHub）に失敗',er); }); },800); }catch(_e){} } }
+  _calEditIdx=-1; saveCalEvents(); renderEventList();
+  try{ var st=document.getElementById('evFormStatus'); if(st){ st.textContent='✓ 日付を直しました'+(nRv>0?'（復活時期にこのセールを選んでいた KW '+nRv+' 件も、新しい日付に合わせました）':''); st.style.color='#15803d'; setTimeout(function(){ if(st){ st.textContent=''; st.style.color=''; } },6000); } }catch(_e){} }
 function deleteCalEvent(i) {
+  _calEditIdx=-1;
   calEvents.splice(i, 1);
   saveCalEvents();
   renderEventList();
