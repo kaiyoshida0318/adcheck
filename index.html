@@ -1300,7 +1300,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1895</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1896</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -21836,7 +21836,10 @@ function switchTab(tab) {
   if (tab === 'kw-indiv') { _syncKwIndivMonths(); renderKwIndiv(); _kwIndivSavedFetch().then(_renderKwIndivSavedDropdown).catch(function(){}); }
   if (tab === 'kw-all') { try{ if(_kwAllSort==='memo' && !_kwAllMemoOnly){ _kwAllSort='spend'; _kwAllSortDir='desc'; } }catch(e){} renderKwAllData(); }   /* ★v1.1830★ */
   if (tab === 'kw-indiv-table') { renderKwIndivTableAll(); }
-  if (tab === 'mar-watch') { try{ _kwAllSort='memo'; _kwAllSortDir='asc'; }catch(e){} renderKwWatch(); }   /* ★v1.1830★ 管理中-KW一覧は、開いたとき再評価日の早い順 */
+  if (tab === 'mar-watch') { try{ _kwAllSort='memo'; _kwAllSortDir='asc'; }catch(e){}
+    /* ★v1.1896★ 管理中-KW一覧を開いたときは、［⏰ 再評価日が来た］を選んだ状態にする。1件も無いときは［全体］（空の表を出さないため） */
+    try{ var _nd=0; Object.keys(productCache||{}).forEach(function(k){ if(k==='__global__') return; var pc=productCache[k]; if(!pc) return; try{ if(typeof _isAdNone==='function'&&_isAdNone(k)) return; }catch(e){} var m=pc.kwMemo||{}; Object.keys(m).forEach(function(x){ try{ if(m[x]&&String(m[x].t||'').trim()!==''&&_kmIsDue(k,x)) _nd++; }catch(e){} }); }); _kwMgFilter=_nd>0?'due':'all'; }catch(e){}
+    renderKwWatch(); }   /* ★v1.1830★ 管理中-KW一覧は、開いたとき再評価日の早い順 */
   if (tab === 'kw-revive') { renderKwRevive(); }   // ★v1.1607★
   if (tab === 'kw-watch-prod') { renderKwWatchProd(); }
   if (tab === 'kw-watch-monthly') { _kwwmSrcFn=null; _kwwmBodyId='kwWatchMonthlyBody'; _kwwmSelId='kwWatchMonthlySel'; _kwwmIdPfx='kwwm'; _kwWatchMonthlyCode='__ALL__'; renderKwWatchMonthly(); }
