@@ -1300,7 +1300,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1889</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1892</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -4646,7 +4646,16 @@ async function fetchImgFromUrl() {
 }
 
 // 保存状況をわかりやすく中央下に表示（保存中… → 保存完了）
-function _saveToast(state){
+/* ★v1.1891★ 失敗したときは、理由も出す（前は「保存に失敗しました」だけで、なぜかが分からなかった） */
+function _saveWhy(e){ var m=String((e&&e.message)||e||''); if(!m) return '';
+  if(/PAT が未設定|PAT.*未設定/.test(m)) return 'このパソコンに GitHub のキー（PAT）が入っていません。上の［⚙ 設定］から入れてください';
+  if(/\b401\b|Bad credentials/i.test(m)) return 'GitHub のキー（PAT）が正しくないか、期限が切れています。上の［⚙ 設定］から入れ直してください';
+  if(/\b403\b/.test(m)) return 'GitHub に断られました（キーの権限が足りないか、回数の上限です）。少し待って、もう一度ためしてください';
+  if(/\b404\b/.test(m)) return '保存先が見つかりません（キーが、この保存先を使えないようです）';
+  if(/Failed to fetch|NetworkError|network/i.test(m)) return 'GitHub につながりませんでした。通信を確かめて、もう一度ためしてください';
+  if(/\b409\b|sha/i.test(m)) return 'ほかのパソコンの保存と重なりました。もう一度ためしてください';
+  return m.slice(0,90); }
+function _saveToast(state, err){
   try{
     var t=document.getElementById('globalSaveToast');
     if(!t){ t=document.createElement('div'); t.id='globalSaveToast'; document.body.appendChild(t); }
@@ -4654,7 +4663,7 @@ function _saveToast(state){
     clearTimeout(t._tm);
     if(state==='saving'){ t.style.cssText=base+'background:#1565C0;color:#fff;opacity:1'; t.textContent='💾 保存中…'; }
     else if(state==='done'){ t.style.cssText=base+'background:#16a34a;color:#fff;opacity:1'; t.textContent='✅ 保存完了'; t._tm=setTimeout(function(){ t.style.opacity='0'; },1600); }
-    else if(state==='error'){ t.style.cssText=base+'background:#dc2626;color:#fff;opacity:1'; t.textContent='⚠️ 保存に失敗しました'; t._tm=setTimeout(function(){ t.style.opacity='0'; },3500); }
+    else if(state==='error'){ var why=''; try{ why=_saveWhy(err); }catch(_e){} t.style.cssText=base+'background:#dc2626;color:#fff;opacity:1;max-width:90vw;text-align:center;line-height:1.6'; t.textContent='⚠️ 保存に失敗しました'+(why?'：'+why:''); t._tm=setTimeout(function(){ t.style.opacity='0'; }, why?9000:3500); }
   }catch(e){}
 }
 function saveEditItem() {
@@ -4715,7 +4724,7 @@ function saveEditItem() {
   }).catch(err => {
     document.getElementById('editModalStatus').textContent = `❌ 保存失敗: ${err.message}`;
     document.getElementById('editModalStatus').className = 'modal-status err';
-    _saveToast('error');
+    _saveToast('error', err);
     setTimeout(closeEditModal, 2000);
   });
 }
@@ -4829,7 +4838,7 @@ function _rnwSaveNote(el){
   el.dataset.orig = v; el.title = v;
   saveProductCache();
   _saveToast('saving');
-  Promise.resolve(saveToGitHub()).then(() => _saveToast('done')).catch(() => _saveToast('error'));
+  Promise.resolve(saveToGitHub()).then(() => _saveToast('done')).catch((e) => _saveToast('error', e));
 }
 
 // 編集モーダル内の変更記録ヘルパー
@@ -12983,7 +12992,7 @@ function _kwOffSave(clear){ _kwOffUnwatched=false;
   try{ _saveToast('saving'); }catch(e){}
   Promise.resolve().then(function(){ return saveProductCacheToGitHub(); })
     .then(function(){ try{ _saveToast('done'); }catch(e){} })
-    .catch(function(e){ console.warn('[ADcheck] KWの理由の保存に失敗',e); try{ _saveToast('error'); }catch(_e){} });
+    .catch(function(e){ console.warn('[ADcheck] KWの理由の保存に失敗',e); try{ _saveToast('error', e); }catch(_e){} });
 }
 document.addEventListener('click',function(e){
   var c=e.target.closest&&e.target.closest('.kwoff-chip');
@@ -13195,8 +13204,11 @@ function _taiouRecBuild(cur){ cur=(cur||[]).filter(function(r){ return !!r; });
       if(c.op==='<'||c.op==='<='){ o.conds[i]={field:'beRatio',op:'<',val:130}; o._w='ROAS の数字をやめて、商品ごとの損益分岐とくらべる'; }
       else { o.conds[i]={field:'beRatio',op:'>=',val:130}; if(!hasF(o,'orders')) o.conds.push({field:'orders',op:'>=',val:3}); if(!/円/.test(t)) o.text=t.replace(/[。\s]+$/,'')+'（5円ずつ。目安−5円まで）。'; o._w='商品ごとの損益分岐とくらべる。注文3件以上を足す。何円上げるかを書く'; }
       o._n='chg'; out.push(o); return; }
+    if(mk==='maru40'&&t.indexOf('登録解除の候補')>=0&&hasF(r,'mclick')&&hasF(r,'beRatio')) return;   /* ★v1.1890★ 前のおすすめの「◎だけ」のルールは、印を問わないルールに置きかえる */
     o=cp(r); o._n='same'; out.push(o); });
-  if(!hasM40){ out.push({mark:'maru40',conds:[{field:'mclick',op:'>=',val:20},{field:'beRatio',op:'<',val:100}],text:'下限でも採算が合わない。登録解除の候補。',color:'red',weight:'normal',_n:'new',_w:'入札40円・目安40円で、これ以上下げられない赤字の KW'});
+  /* ★v1.1890★ 「登録解除の候補」は、◎だけでなく、入札40円以下の KW 全部に出す（◯黄・△でも、入札が下限なら同じ）。前のおすすめ（◎だけ）が入っていたら、置きかえる */
+  if(!cur.some(function(r){ return (r.mark||'any')==='any'&&String(r.text||'').indexOf('登録解除の候補')>=0; })) out.push({mark:'any',conds:[{field:'act',op:'<=',val:40},{field:'mclick',op:'>=',val:20},{field:'beRatio',op:'<',val:100}],text:'下限でも採算が合わない。登録解除の候補。',color:'red',weight:'normal',_n:'new',_w:'入札が40円以下で、これ以上下げられない赤字の KW（印は問わない）'});
+  if(!hasM40){
     out.push({mark:'maru40',conds:[{field:'orders',op:'>=',val:3},{field:'beRatio',op:'>=',val:150}],text:'好調。そのままでOK。セールで上げるのもあり。',color:'black',weight:'light',gpt:false,_n:'new',_w:'下限のままで、よく売れている KW（GPTの対象にしない）'}); }
   var ord={}; _TAIOU_MARKS.forEach(function(m,i){ ord[m[0]]=i; }); out.forEach(function(r,i){ r._i=i; }); out.sort(function(a,b){ var oa=ord[a.mark]; if(oa==null) oa=999; var ob=ord[b.mark]; if(ob==null) ob=999; return (oa-ob)||(a._i-b._i); }); out.forEach(function(r){ delete r._i; });
   return out; }
@@ -14927,7 +14939,7 @@ function _buildKwTableBlock(code, daily, idx, pfx, monthMode, xr, xrc){   /* ★
   const _thumb=_img
     ? ('<img loading="lazy" src="'+_img+'" '+_open+';width:46px;height:46px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex:none">')
     : ('<div '+_open+';width:46px;height:46px;border-radius:6px;border:1px dashed var(--border);background:var(--surface2);flex:none;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--text3)">\u{1F50D}</div>');
-  const _head='<div style="display:flex;align-items:center;gap:10px;margin:6px 0 8px;padding-top:16px;border-top:2px solid var(--border)">'+_thumb+'<div><div '+_open+';font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px">'+_kwEsc(_name)+'</div><div style="font-size:11px;color:var(--text3);font-family:\'DM Mono\',monospace">'+'<span style="user-select:all;-webkit-user-select:all">'+_kwEsc(code)+'</span>'+(_itemNo?('\u3000<span style="color:#00897B;font-weight:700">'+_kwEsc(_itemNo)+'</span>'):'')+_hdMeta+'\u3000'+_confBtns+_ssInlineBtns(code)+_axProdBtn(code)+'</div></div></div>';   /* ★v1.1567★ マラソン/SS をここへ */
+  const _head='<div style="display:flex;align-items:center;gap:10px;margin:6px 0 8px;padding-top:16px;border-top:2px solid var(--border)">'+_thumb+'<div><div '+_open+';font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;width:fit-content;max-width:100%">'+_kwEsc(_name)+'</div><div style="font-size:11px;color:var(--text3);font-family:\'DM Mono\',monospace">'+'<span style="user-select:all;-webkit-user-select:all">'+_kwEsc(code)+'</span>'+(_itemNo?('\u3000<span style="color:#00897B;font-weight:700">'+_kwEsc(_itemNo)+'</span>'):'')+_hdMeta+'\u3000'+_confBtns+_ssInlineBtns(code)+_axProdBtn(code)+'</div></div></div>';   /* ★v1.1567★ マラソン/SS をここへ */
   const _btn='<button onclick="_kwTblToggleCharts(\''+pfx+'\','+idx+',this)" style="font-size:11px;padding:5px 14px;border-radius:6px;border:1px solid #00897B;background:#fff;color:#00897B;cursor:pointer;font-weight:700;margin:2px 0 8px">グラフ・表を表示</button>';
   const _chc='<div id="kwTblCh'+pfx+'_'+idx+'" style="display:none;margin-bottom:10px"></div>';
   const _sscell='<div style="flex:0 0 220px;align-self:flex-start;border:1px solid #b9c0cc;border-radius:8px;background:#eef1f6;padding:8px 10px;box-sizing:border-box"><div style="font-size:10px;color:#445;font-weight:700;margin:0 0 5px;text-align:center">マラソン/SS</div>'+_ssCellBtns(code)+'</div>';
@@ -17339,9 +17351,9 @@ async function _axEnsureCost(){
 var _PT_DEF=[
   {id:'loss',  n:'①', t:'費用が大きいのに採算が合わない', d:'確定30日の広告実績額が {a} 円以上で、確定30日の ROAS が損益分岐より低い（直近30日の ROAS が損益分岐以上のものは、もう回復しているので出さない）', p:{a:1000}},   /* ★v1.1888★ */
   {id:'waste', n:'②', t:'クリックがむだになっている', d:'確定30日＋直近30日のクリックが {a} 回以上で、注文が 0', p:{a:30}},
-  {id:'floor', n:'③', t:'下限まで下げても採算が合わない', d:'入札が40円以下で、確定30日＋直近30日のクリックが {a} 回以上、確定30日の ROAS が損益分岐より低い（登録解除の候補。直近30日の ROAS が損益分岐以上のものは、もう回復しているので出さない）', p:{a:20}},
+  {id:'floor', n:'③', t:'下限まで下げても採算が合わない', d:'入札が40円以下で、確定30日＋直近30日のクリックが {a} 回以上、確定30日＋直近30日の注文が {b} 件以下で、確定30日の ROAS が損益分岐より低い（登録解除の候補。直近30日の ROAS が損益分岐以上のものは、もう回復しているので出さない）', p:{a:20,b:1}},   /* ★v1.1890★ 注文が2件以上ある KW は、外す話にならなかった */
   {id:'shift', n:'④', t:'CPC が急に上がった', d:'直近 {a} 日が、その前の {b} 日とくらべて、CPC が {d} ％以上に上がった（左の「直近」の日数の間に、クリックが {e} 回以上あるものだけ）', p:{a:7,b:21,d:150,e:10}},   /* ★v1.1888★ 「ROAS が下がった」はやめた（直近7日は売上がまだ付いていないので、ほとんどの KW が当たってしまう） */
-  {id:'grow',  n:'⑤', t:'伸ばせるのに動かしていない', d:'確定30日の注文が {a} 件以上で、ROAS が損益分岐の {b} ％以上、入札が「目安CPC − {c} 円」より低い', p:{a:3,b:150,c:10}},
+  {id:'grow',  n:'⑤', t:'伸ばせるのに動かしていない', d:'確定30日の注文が {a} 件以上で、ROAS が損益分岐の {b} ％以上、入札が「目安CPC − {c} 円」より低い（入札を変えてから {d} 日たっていないものは出さない）', p:{a:3,b:150,c:10,d:21}},   /* ★v1.1890★ 変えたばかりの KW は「動かしていない」に当たらない */
   {id:'stale', n:'⑥', t:'長く入札を変えていない', d:'最後に入札を変えてから {a} 日以上（変えた記録が無いものは、最初の記録の日から）で、直近30日の広告実績額が {b} 円以上（入札が {c} 円以下で、目安CPCが {d} 円以下のものは出さない）', p:{a:60,b:3000,c:40,d:45}}   /* ★v1.1876★ 下限の近くで、もう動かしようが無い KW は出さない */,
   {id:'stop',  n:'⑦', t:'売れていたのに注文が止まった', d:'確定30日の注文が {a} 件以上あったのに、直近 {b} 日は、クリックが {c} 回以上あって注文が 0（入札が {d} 円以下で、目安CPCが {e} 円以下のものは出さない）', p:{a:3,b:14,c:10,d:40,e:45}},
   {id:'fade',  n:'⑧', t:'クリックが大きく減った', d:'確定30日のクリックが {a} 回以上あったのに、直近30日のクリックがその {b} ％以下で、入札が目安CPCより低い（入札が {c} 円以下で、目安CPCが {d} 円以下のものは出さない）', p:{a:30,b:50,c:40,d:45}}
@@ -17358,10 +17370,10 @@ function _ptEval(conf,v){ var _rec=(v.r30!=null&&v.r30>=v.be), _low=function(a,b
   var on=function(id){ return C[id]&&C[id].on; }, P=function(id){ return C[id].p; };
   if(on('loss')  && (v.sS||0)>=P('loss').a && rS!=null && rS<be && !_rec) out.push('loss');
   if(on('waste') && c60>=P('waste').a && o60===0) out.push('waste');
-  if(on('floor') && v.bid!=null && v.bid<=40 && c60>=P('floor').a && rS!=null && rS<be && !_rec) out.push('floor');
+  if(on('floor') && v.bid!=null && v.bid<=40 && c60>=P('floor').a && o60<=P('floor').b && rS!=null && rS<be && !_rec) out.push('floor');
   if(on('shift')){ var q=P('shift'), A=v.w(q.a-1,0), B=v.w(q.a+q.b-1,q.a); if(A.cl>=q.e && B.cl>0){ var rA=A.sp>0?A.sa/A.sp*100:null, rB=B.sp>0?B.sa/B.sp*100:null, cA=A.sp/A.cl, cB=B.sp/B.cl;
       if(cB>0&&cA>=cB*q.d/100) out.push('shift'); } }
-  if(on('grow')  && (v.oS||0)>=P('grow').a && rS!=null && rS>=be*P('grow').b/100 && v.bid!=null && v.gui!=null && v.bid<v.gui-P('grow').c) out.push('grow');
+  if(on('grow')  && (v.oS||0)>=P('grow').a && rS!=null && rS>=be*P('grow').b/100 && v.bid!=null && v.gui!=null && v.bid<v.gui-P('grow').c && !(v.lcDays!=null && v.lcDays<P('grow').d)) out.push('grow');
   if(on('stale') && v.chgDays!=null && v.chgDays>=P('stale').a && (v.s30||0)>=P('stale').b && !(v.bid!=null && v.gui!=null && v.bid<=P('stale').c && v.gui<=P('stale').d)) out.push('stale');
   if(on('stop')){ var q2=P('stop'), W=v.w(q2.b-1,0); if((v.oS||0)>=q2.a && W.cl>=q2.c && W.od===0 && !_low(q2.d,q2.e)) out.push('stop'); }
   if(on('fade')  && (v.cS||0)>=P('fade').a && (v.c30||0)<=(v.cS||0)*P('fade').b/100 && v.bid!=null && v.gui!=null && v.bid<v.gui && !_low(P('fade').c,P('fade').d)) out.push('fade');
@@ -17585,7 +17597,7 @@ function _axFindBuild(pairs, mode){   /* ★v1.1845★ mode＝'cand'（候補KW�
   const _numv = x => (x == null || x === '') ? null : (isFinite(+x) ? +x : null);   /* ★v1.1872★ 入札を変えたあとの待ち：d日たって、その後のクリックがc回たまったら戻す。長くてもm日で戻す */  const _WT = (function(){ try{ return _ptConf().wait; }catch(e){ return { d: 7, c: 10, m: 21 }; } })(), _CLK = {}; f03.rows.forEach(r => { const id = r[2] + SEP + r[5]; (_CLK[id] || (_CLK[id] = [])).push([r[0], +r[9] || 0]); });  const _waitOf = (r, lc) => { if (!lc || !_td) return null; const days = Math.round((_axD(_td) - _axD(lc)) / 86400000); if (!(days >= 0)) return null; let cl = 0; (_CLK[r[1] + SEP + r[4]] || []).forEach(x => { if (x[0] > lc) cl += x[1]; }); if (days >= _WT.m) return null; if (days >= _WT.d && cl >= _WT.c) return null; return { days, cl }; };
   const _ptOf = r => { const id = r[1] + SEP + r[4], rows = _DY[id] || [], lc = String(r[iLc] || '') || String(r[iFb] || '');
     return _ptEval(_PT, { bid: _numv(r[iB_]), gui: _numv(r[iG_]), be: BE[String(r[1])] || _PT.be0, cS: +r[iSc] || 0, sS: +r[iSs] || 0, oS: +r[iSo] || 0, rS: _numv(r[iSr]), c30: +r[i30c] || 0, s30: +r[i30s] || 0, o30: +r[i30o] || 0, r30: ((+r[i30s] || 0) > 0 ? (_numv(r[i30r]) || 0) : null),
-      chgDays: (lc && _td) ? Math.round((_axD(_td) - _axD(lc)) / 86400000) : null,
+      chgDays: (lc && _td) ? Math.round((_axD(_td) - _axD(lc)) / 86400000) : null, lcDays: (String(r[iLc] || '') && _td) ? Math.round((_axD(_td) - _axD(String(r[iLc]))) / 86400000) : null,   /* lcDays＝本当に入札を変えた日からの日数（記録が無ければ null） */
       w: (from, to) => { const a = _dAgo(from), z = _dAgo(to), o = { cl: 0, sp: 0, od: 0, sa: 0 }; rows.forEach(x => { if (x[0] >= a && x[0] <= z){ o.cl += x[1]; o.sp += x[2]; o.od += x[3]; o.sa += x[4]; } }); return o; } }); };
   let nNone = 0; let nNoDate = 0, nWait = 0, nDue = 0; const _td = (function(){ try{ return _kmToday(); }catch(e){ return ''; } })();
   let nOut = 0, nStop = 0, nTgt = 0, nConf = 0; const CONF = new Set(), cfP = new Set();   /* ★v1.1849★ 既存KW では、確認済でも省かない（復活の対応で押した確認済が効いてしまうため）。省くのは 表示KW だけ */
@@ -23261,7 +23273,7 @@ function saveChangeLog() {
   productCache[_clCurrentCode].changeLog = _clDraft.filter(l => l.date || l.note || _clTypes(l).length);
   saveProductCache();
   _saveToast('saving');
-  Promise.resolve(saveToGitHub()).then(()=>_saveToast('done')).catch(()=>_saveToast('error'));
+  Promise.resolve(saveToGitHub()).then(()=>_saveToast('done')).catch((e)=>_saveToast('error', e));
   closeChangeLog();
   renderTable();
   if (typeof _updateRenewalCounts === 'function') _updateRenewalCounts();
