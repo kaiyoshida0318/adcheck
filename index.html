@@ -1300,7 +1300,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1896</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1897</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -13680,6 +13680,11 @@ var _kwAllDueOnly=false, _kwWatchDueOnly=false;
    _kwMgFilter＝'all'（全部）／'due'（再評価日が来た分）／'watch'（注視）／'memo'（メモあり） */
 var _kwMgFilter='all';
 function _kwMgSet(f){ _kwMgFilter=f; renderKwWatch(); }
+/* ★v1.1897★ 管理中-KW一覧：表に出す KW が1つも無いときは、表の下にひとこと出す（［再評価日が来た］が0件でも、その画面で開くようにしたので） */
+function _kwMgEmptyNote(){ var bx=document.getElementById('kwWatchBox'); if(!bx) return; var old=document.getElementById('kwMgEmpty'); if(old) old.remove(); var n=((window._kwShown||{})[1]||[]).length; if(n>0) return;
+  var t=(_kwMgFilter==='due')?'⏰ 再評価日が来た KW は、ありません。今日、見直す KW はありません。':(_kwMgFilter==='all'?'管理中の KW（注視かメモがある KW）は、ありません。':'この絞りこみに当たる KW は、ありません。');
+  var d=document.createElement('div'); d.id='kwMgEmpty'; d.style.cssText='padding:26px 16px;text-align:center;font-size:13.5px;color:var(--text2);font-weight:600'; d.textContent=t; bx.appendChild(d); }
+try{ (function(){ var _r0=renderKwWatch; renderKwWatch=function(){ var r=_r0.apply(this,arguments); try{ _kwMgEmptyNote(); }catch(e){} return r; }; })(); }catch(e){}
 /* ★v1.1858★ Amacheck v6.17 の「KW の分け方」に合わせた。
    登録中の KW を、メモと再評価日だけで4つに分ける（注視は分け方に入れない。注視だけの KW は「メモなし」）。止めた KW は別（復活KW）。
      none＝メモなし　nodate＝メモあり・再評価日なし　due＝再評価日が来た（今日をふくむ）　wait＝待ち（再評価日が先）
@@ -21837,8 +21842,8 @@ function switchTab(tab) {
   if (tab === 'kw-all') { try{ if(_kwAllSort==='memo' && !_kwAllMemoOnly){ _kwAllSort='spend'; _kwAllSortDir='desc'; } }catch(e){} renderKwAllData(); }   /* ★v1.1830★ */
   if (tab === 'kw-indiv-table') { renderKwIndivTableAll(); }
   if (tab === 'mar-watch') { try{ _kwAllSort='memo'; _kwAllSortDir='asc'; }catch(e){}
-    /* ★v1.1896★ 管理中-KW一覧を開いたときは、［⏰ 再評価日が来た］を選んだ状態にする。1件も無いときは［全体］（空の表を出さないため） */
-    try{ var _nd=0; Object.keys(productCache||{}).forEach(function(k){ if(k==='__global__') return; var pc=productCache[k]; if(!pc) return; try{ if(typeof _isAdNone==='function'&&_isAdNone(k)) return; }catch(e){} var m=pc.kwMemo||{}; Object.keys(m).forEach(function(x){ try{ if(m[x]&&String(m[x].t||'').trim()!==''&&_kmIsDue(k,x)) _nd++; }catch(e){} }); }); _kwMgFilter=_nd>0?'due':'all'; }catch(e){}
+    /* ★v1.1896★ ★v1.1897★ 管理中-KW一覧を開いたときは、いつも［⏰ 再評価日が来た］を選んだ状態にする（0件のときも） */
+    try{ _kwMgFilter='due'; }catch(e){}
     renderKwWatch(); }   /* ★v1.1830★ 管理中-KW一覧は、開いたとき再評価日の早い順 */
   if (tab === 'kw-revive') { renderKwRevive(); }   // ★v1.1607★
   if (tab === 'kw-watch-prod') { renderKwWatchProd(); }
