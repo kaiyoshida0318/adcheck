@@ -1300,7 +1300,7 @@ _adcMark('script');
         </button>
       </div>
     </div>
-    <span class="build-date">v1.1897</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
+    <span class="build-date">v1.1898</span>   <!-- ★v1.1502★ バージョンはショップ選択の右に -->
   </div>
   <div class="header-right">
     <!-- ★v1.1514★ 右側のボタンを3つに分けた：ときどき使う（運用チェック・分析用データ）｜毎日の作業（警告・在庫チェック・レポート追加）｜表示・設定。色で塗るのはレポート追加だけ -->
@@ -9816,24 +9816,54 @@ async function _skuPublish(){
       await new Promise(function(res){ setTimeout(res,700+i*600); }); }
   }catch(e){}
   return false; }
+/* ★v1.1898★ 大きい控えは、localStorage ではなく IndexedDB に置く。
+   なぜ：GitHub Pages は、同じアカウントのページ（ADcheck・Ycheck・ReviewCheck…）が、localStorage の置き場（約5MB）を分け合う。
+         ADcheck の「クーポン（商品別・KW別）」「登録KWの控え」だけで約2MB使っていて、ほかのツールの保存ができなくなっていた。
+   どう：この3つ（店ごと）を IndexedDB の 'adcheck_big' に移す。IndexedDB は別の置き場で、ずっと大きい。
+   ・_bigGet(key)＝読む（メモリの上 → まだ移していなければ localStorage）。同期で読める（今までの書き方のまま使える）
+   ・_bigSet(key,str)＝書く（メモリの上に置いて、うしろで IndexedDB に入れる。入ったら localStorage の同じ名前を消す）
+   ・_bigPreload()＝起動のとき、IndexedDB の中身を全部メモリに読み、localStorage に残っている分を移す
+   ・IndexedDB が使えないブラウザでは、今までどおり localStorage を使う
+   ・ほかのタブが書いたら、'adcheck_bigver' の合図で、その名前だけ読み直す */
+var _BIG_PFX=['adcheck_coupon_advance_kw_','adcheck_coupon_advance_','adcheck_current_kw_'];
+var _bigMem={}, _bigFail=false, _bigDbP=null, _bigReady=null;
+function _bigIs(k){ k=String(k||''); for(var i=0;i<_BIG_PFX.length;i++){ if(k.indexOf(_BIG_PFX[i])===0) return true; } return false; }
+function _bigDb(){ if(_bigDbP) return _bigDbP; _bigDbP=new Promise(function(res,rej){ try{ var r=indexedDB.open('adcheck_big',1); r.onupgradeneeded=function(){ try{ r.result.createObjectStore('kv'); }catch(e){} }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error||new Error('indexedDB open failed')); }; r.onblocked=function(){ rej(new Error('indexedDB blocked')); }; }catch(e){ rej(e); } }); _bigDbP.catch(function(){ _bigDbP=null; }); return _bigDbP; }
+function _bigPut(key,str){ return _bigDb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(str,key); tx.oncomplete=function(){ res(true); }; tx.onerror=function(){ rej(tx.error); }; tx.onabort=function(){ rej(tx.error||new Error('aborted')); }; }); }); }
+function _bigRead(key){ return _bigDb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('kv','readonly'), q=tx.objectStore('kv').get(key); q.onsuccess=function(){ res(q.result==null?null:q.result); }; q.onerror=function(){ rej(q.error); }; }); }); }
+function _bigAll(){ return _bigDb().then(function(db){ return new Promise(function(res,rej){ var out={}, tx=db.transaction('kv','readonly'), c=tx.objectStore('kv').openCursor(); c.onsuccess=function(){ var cur=c.result; if(cur){ out[cur.key]=cur.value; cur.continue(); } }; tx.oncomplete=function(){ res(out); }; tx.onerror=function(){ rej(tx.error); }; }); }); }
+function _bigGet(key){ if(Object.prototype.hasOwnProperty.call(_bigMem,key)) return _bigMem[key]; try{ return localStorage.getItem(key); }catch(e){ return null; } }
+function _bigSet(key,str){ _bigMem[key]=str;
+  if(_bigFail){ localStorage.setItem(key,str); return; }   /* IndexedDB が使えないとき：今までどおり（いっぱいなら、ここで失敗して呼んだ側が気づく） */
+  _bigPut(key,str).then(function(){ try{ localStorage.removeItem(key); }catch(e){} try{ localStorage.setItem('adcheck_bigver', key+'|'+Date.now()); }catch(e){} })
+    .catch(function(e){ console.warn('[ADcheck] 大きい控えを IndexedDB に入れられませんでした。localStorage に入れます',e); try{ localStorage.setItem(key,str); }catch(_e){} }); }
+function _bigPreload(){ if(_bigReady) return _bigReady; _bigReady=(async function(){
+    try{ var all=await _bigAll(); Object.keys(all).forEach(function(k){ if(typeof all[k]==='string') _bigMem[k]=all[k]; });
+      var ks=[]; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(_bigIs(k)) ks.push(k); } }catch(e){}
+      for(var j=0;j<ks.length;j++){ var k2=ks[j], v=null; try{ v=localStorage.getItem(k2); }catch(e){} if(v==null) continue;
+        _bigMem[k2]=v;   /* localStorage に残っている＝まだ移していないか、IndexedDB に入れられなかったときの控え。こちらが新しい */
+        try{ await _bigPut(k2,v); try{ localStorage.removeItem(k2); }catch(e){} }catch(e){ console.warn('[ADcheck] 控えを移せませんでした',k2,e); } }
+    }catch(e){ _bigFail=true; console.warn('[ADcheck] IndexedDB が使えません。大きい控えは localStorage に置きます',e); }
+    return !_bigFail; })(); return _bigReady; }
+try{ window.addEventListener('storage',function(e){ try{ if(e.key!=='adcheck_bigver'||!e.newValue||_bigFail) return; var k=String(e.newValue).split('|')[0]; if(!_bigIs(k)) return; _bigRead(k).then(function(v){ if(typeof v==='string') _bigMem[k]=v; }).catch(function(){}); }catch(_e){} }); }catch(e){}
 function _cpaKey(){ return 'adcheck_coupon_advance_'+(_shopScope()||'yukaiya'); }
 /* ★v1.1788★ クーポンのデータは「メモリの上」を正とする。
    ブラウザの保存場所（localStorage）がいっぱいだと、保存に失敗しても何も言わずに進み、
    次のファイルを読むときに古い保存から読み直して、取り込んだ日が消えていた（241日ぶん入れても数日しか入らない）。
    保存に失敗したら _cpaMemI／_cpaMemK を立てて、それ以後は古い保存から読み直さない。GitHub へはメモリの上のデータを送る */
 var _cpaMemI=false, _cpaMemK=false;
-function _cpaLoad(){ if(_cpaMemI && typeof couponAdvanceRows!=='undefined' && couponAdvanceRows && couponAdvanceRows.length) return; try{ const s=localStorage.getItem(_cpaKey()); couponAdvanceRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceRows=[]; } }
-function _cpaSave(){ try{ localStorage.setItem(_cpaKey(), JSON.stringify(couponAdvanceRows)); _cpaMemI=false; }catch(e){ _cpaMemI=true; } try{ _caMonthCache={}; }catch(e){} try{ _cpaPublishDebounced(); }catch(e){} }
+function _cpaLoad(){ if(_cpaMemI && typeof couponAdvanceRows!=='undefined' && couponAdvanceRows && couponAdvanceRows.length) return; try{ const s=_bigGet(_cpaKey()); couponAdvanceRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceRows=[]; } }
+function _cpaSave(){ try{ _bigSet(_cpaKey(), JSON.stringify(couponAdvanceRows)); _cpaMemI=false; }catch(e){ _cpaMemI=true; } try{ _caMonthCache={}; }catch(e){} try{ _cpaPublishDebounced(); }catch(e){} }
 // \u2500\u2500 \u00A73 \u767B\u9332\u6E08\u307FKW\uFF08\u73FE\u5728\u30BB\u30C3\u30C8\u3055\u308C\u3066\u3044\u308B\u5168KW\uFF09\u30B9\u30CA\u30C3\u30D7\u30B7\u30E7\u30C3\u30C8 \u2500\u2500
 // rpp_item_keyword_*.csv \u3092\u53D6\u308A\u8FBC\u307F\u3001\u5546\u54C1\u3054\u3068\u306E\u73FE\u5728\u30BB\u30C3\u30C8KW\u3092\u4FDD\u6301\u3002\u51FA\u7A3F\u4E2D/\u505C\u6B62 \u5224\u5B9A\u306B\u4F7F\u7528\uFF08\u6700\u65B0\u6708\u306E\u307F\uFF09\u3002
 var _currentKwSnap = { date:'', byCode:{} };
 function _ghCurrentKwFile(){ return _shopDataDir() + '/rpp_current_kw.json'; }
 function _currentKwLsKey(){ return 'adcheck_current_kw_' + (_shopScope() || 'yukaiya'); }
 function _loadCurrentKwLocal(){
-  try{ var s=localStorage.getItem(_currentKwLsKey()); if(s){ var o=JSON.parse(s); if(o&&o.byCode){ _currentKwSnap=o; return; } } }catch(e){}
+  try{ var s=_bigGet(_currentKwLsKey()); if(s){ var o=JSON.parse(s); if(o&&o.byCode){ _currentKwSnap=o; return; } } }catch(e){}
   _currentKwSnap={ date:'', byCode:{} };
 }
-function _saveCurrentKwLocal(){ try{ localStorage.setItem(_currentKwLsKey(), JSON.stringify(_currentKwSnap)); }catch(e){} }
+function _saveCurrentKwLocal(){ try{ _bigSet(_currentKwLsKey(), JSON.stringify(_currentKwSnap)); }catch(e){} }
 // CSV\u672C\u6587\u3092\u89E3\u6790\u3057\u3066\u73FE\u5728KW\u30B9\u30CA\u30C3\u30D7\u30B7\u30E7\u30C3\u30C8\u3092\u69CB\u7BC9\uFF08\u30D8\u30C3\u30C0\u306B \u5546\u54C1\u7BA1\u7406\u756A\u53F7 / \u30AD\u30FC\u30EF\u30FC\u30C9 \u5217\u3092\u8981\u6C42\uFF09
 function _ingestCurrentKw(text, fname){
   if(!text) return false;
@@ -10228,8 +10258,8 @@ function renderCpa(){
 }
 let couponAdvanceKwRows = [];
 function _cpaKwKey(){ return 'adcheck_coupon_advance_kw_'+(_shopScope()||'yukaiya'); }
-function _cpaLoadKw(){ if(_cpaMemK && typeof couponAdvanceKwRows!=='undefined' && couponAdvanceKwRows && couponAdvanceKwRows.length) return; try{ const s=localStorage.getItem(_cpaKwKey()); couponAdvanceKwRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceKwRows=[]; } }
-function _cpaSaveKw(){ try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; } try{ _cpaPublishDebounced(); }catch(e){} }
+function _cpaLoadKw(){ if(_cpaMemK && typeof couponAdvanceKwRows!=='undefined' && couponAdvanceKwRows && couponAdvanceKwRows.length) return; try{ const s=_bigGet(_cpaKwKey()); couponAdvanceKwRows = s?JSON.parse(s):[]; }catch(e){ couponAdvanceKwRows=[]; } }
+function _cpaSaveKw(){ try{ _bigSet(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; } try{ _cpaPublishDebounced(); }catch(e){} }
 function _cpaGhFile(){ return `${_shopDataDir()}/coupon_advance.json`; }
 let _cpaPubTimer=null;
 /* ★v1.1797★ クーポンを取り込んだ・読み直したら、今見ている表（全-月別データ・粗利の表）の数字を出し直す。前は、クーポンだけを取り込んだときに表がそのままで、「＋CA」が出なかった */
@@ -10247,8 +10277,8 @@ async function _cpaFetch(){
     if(obj && (Array.isArray(obj.item)||Array.isArray(obj.kw))){
       couponAdvanceRows = Array.isArray(obj.item)?obj.item:[];
       couponAdvanceKwRows = Array.isArray(obj.kw)?obj.kw:[];
-      try{ localStorage.setItem(_cpaKey(), JSON.stringify(couponAdvanceRows)); _cpaMemI=false; }catch(e){ _cpaMemI=true; }   /* ★v1.1788★ */
-      try{ localStorage.setItem(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; }
+      try{ _bigSet(_cpaKey(), JSON.stringify(couponAdvanceRows)); _cpaMemI=false; }catch(e){ _cpaMemI=true; }   /* ★v1.1788★ */
+      try{ _bigSet(_cpaKwKey(), JSON.stringify(couponAdvanceKwRows)); _cpaMemK=false; }catch(e){ _cpaMemK=true; }
       try{ _caMonthCache={}; }catch(e){}
       return true;
     }
@@ -26337,6 +26367,8 @@ function _miscSchedulePublish(){ if(_miscSuppress) return; if(_miscPubTimer) cle
 // ── Init ──
 window.addEventListener('DOMContentLoaded', async () => {
   _adcMark('start');
+  /* ★v1.1898★ 大きい控えを IndexedDB から読んでおく（長くても2.5秒で先へ進む） */
+  try{ await Promise.race([_bigPreload(), new Promise(function(r){ setTimeout(r, 2500); })]); }catch(e){}
   const id = localStorage.getItem('rakuten_app_id') || '';
   const ak = localStorage.getItem('rakuten_access_key') || '';
   updateApiStatus(id, ak);
